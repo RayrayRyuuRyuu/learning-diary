@@ -2047,6 +2047,70 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
   #view-read .view-tools{display:none}
 }
 #view-shelf .shelf-tools{justify-content:flex-end}
+
+/* ══ #103 사진 모서리는 직각(뾰족) — 사진·표지·포스터 프레임만, 버튼·아이콘 등 UI 는 그대로 ══ */
+.photo-grid button,
+.photo-grid.pgg button,
+.photo-grid.pgg .txt-photo,
+.read-sec .txt .txt-photo,
+.read-sec .txt .txt-thumbs .txt-photo,
+.photo-thumbs button,
+.photo-thumbs .thumb,
+.photos .pcard,
+.photos .pcard.thumb-card,
+.photos .pcard.thumb-card .pimg,
+.photos.pgg .pcard.gc,
+.rich .re-ph,
+.rich .re-ph img,
+.rich .re-ph:not(.th) img,
+.rich .re-grid>.re-ph:not(.th),
+.bk-card, .bk-cover, .bk-cv, .bk-sh-cv,
+.th-ritem, .th-rimg,
+.vid-card, .vid-cv,
+.wish-card, .wish-cv,
+.xcard, .xcv, .xd-cv,
+.rc-card, .rc-cv, .rc-ph-prev img,
+.yt-thumb,
+.memo-photos button, .memo-fig, .me-ph .mp, .mg-cv,
+.g-photo img, .wcv-prev img,
+#printArea .read-sec.pg-pin .photo-grid.pgg button,
+#printArea .read-sec.pg-pin .photo-grid.pgg .txt-photo,
+#printArea .read-sec .txt .txt-photo,
+#printArea .read-sec .txt .txt-thumbs .txt-photo
+{border-radius:0 !important}
+@media print{
+  .photo-grid button,.photo-thumbs button,
+  .read-sec .txt .txt-photo,.read-sec .txt .txt-thumbs .txt-photo,
+  #printArea .read-sec.pg-pin .photo-grid.pgg button,
+  #printArea .read-sec.pg-pin .photo-grid.pgg .txt-photo{border-radius:0 !important}
+}
+
+/* ══ #104·#106 Aa — 작은 글씨 · 줄간격 좁게 (보기·인쇄에도 그대로) ══ */
+.read-sec .txt .fs,.memo-p .fs{font-size:.84em}
+.read-sec .txt .lht,.memo-p .lht{display:block;line-height:1.3}
+.rich .fs{font-size:.86em}
+.rich .lht-e{line-height:1.3}
+@media print{
+  .read-sec .txt .fs{font-size:.84em !important}
+  .read-sec .txt .lht{line-height:1.3 !important}
+}
+
+/* ══ #105·#106 서식 줄 — 빨·파·초 큼직하게 + 나머지 색은 `+`, Aa 는 두 토글을 펼친다 ══ */
+.fmt-row{flex-wrap:wrap}
+.fmt-row .fdots{gap:6px;margin-left:2px;align-items:center;flex:0 0 auto}
+.fmt-row .fdots.fdots-base{margin-left:0}
+.fmt-row .fdot{width:22px;height:22px;border:1.5px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.fmt-row .fdot.extra{width:22px;height:22px}
+.fmt-row .fmt.aa{min-width:26px;padding:0 5px;font-size:11px;letter-spacing:-.02em}
+.fmt-row .fmt.more{min-width:22px;padding:0 4px;font-size:13px;font-weight:900;color:var(--teal-3)}
+.fmt-row .fmt-more{display:none;flex:0 0 100%;align-items:center;gap:6px;padding:4px 0 1px}
+.fmt-row.more-open .fmt-more{display:flex}
+.fmt-row .aa-panel{display:none;flex:0 0 100%;align-items:center;gap:5px;padding:4px 0 1px}
+.fmt-row.aa-open .aa-panel{display:flex}
+.fmt-row .aa-tog{height:25px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:10.5px;font-weight:800;color:var(--ink-2);display:inline-flex;align-items:center;gap:3px;letter-spacing:-.02em}
+.fmt-row .aa-tog.on{background:var(--teal-soft);border-color:var(--teal-soft-2);color:var(--teal-3)}
+.me-fmt .fdot{width:20px;height:20px}
+.me-fmt .fdots{gap:5px}
 </style>
 </head>
 <body>
@@ -2998,7 +3062,7 @@ function markPositionFor(cid, sec){
   return null;
 }
 /* 서식 표시([c:] ** __ [[사진N]] …) 한가운데에 끼어들면 글이 깨지므로, 표시 뒤로 밀어 넣는다 */
-var SNAP_TOKENS=[/\[c:#[0-9A-Fa-f]{6}\]/g, /\[\/c\]/g, /\*\*/g, /__/g, /\[b\]/g, /\[\/b\]/g, /\[u\]/g, /\[\/u\]/g, /\[\[\s*사진\s*\d{1,2}\s*\]\]/g];
+var SNAP_TOKENS=[/\[c:#[0-9A-Fa-f]{6}\]/g, /\[\/c\]/g, /\*\*/g, /__/g, /\[b\]/g, /\[\/b\]/g, /\[u\]/g, /\[\/u\]/g, /\[h\]/g, /\[\/h\]/g, /\[s\]/g, /\[\/s\]/g, /\[\[\s*사진\s*\d{1,2}\s*\]\]/g];
 function snapOutOfMarks(t, i){
   t=String(t||'');
   i=Math.max(0, Math.min(t.length, i|0));
@@ -3012,8 +3076,8 @@ function snapOutOfMarks(t, i){
   return i;
 }
 function fmtStateAt(t, p){
-  var re=/\[c:(#[0-9A-Fa-f]{6})\]|\[\/c\]|(\*\*)|(__)|(\[b\])|(\[\/b\])|(\[u\])|(\[\/u\])/g, m;
-  var st={b:false, u:false, c:''};
+  var re=/\[c:(#[0-9A-Fa-f]{6})\]|\[\/c\]|(\*\*)|(__)|(\[b\])|(\[\/b\])|(\[u\])|(\[\/u\])|(\[s\])|(\[\/s\])|(\[h\])|(\[\/h\])/g, m;
+  var st={b:false, u:false, c:'', s:false, h:false};
   while((m=re.exec(t))!==null){
     if(m.index>=p) break;
     if(m[1]) st.c=m[1].toLowerCase();
@@ -3024,6 +3088,10 @@ function fmtStateAt(t, p){
     else if(m[0]==='[/b]') st.b=false;
     else if(m[0]==='[u]') st.u=true;
     else if(m[0]==='[/u]') st.u=false;
+    else if(m[0]==='[s]') st.s=true;
+    else if(m[0]==='[/s]') st.s=false;
+    else if(m[0]==='[h]') st.h=true;
+    else if(m[0]==='[/h]') st.h=false;
   }
   return st;
 }
@@ -3036,18 +3104,22 @@ function fmtBreakInsert(t, s, e, ins){
   /* 서식 구간의 맨 앞이면 그 구간 앞으로 빼서 빈 서식 짝을 만들지 않는다 */
   for(var g=0; g<4; g++){
     var s0=fmtStateAt(t, s);
-    if(!s0.c && !s0.b && !s0.u) break;
-    var mOpen=t.slice(Math.max(0, s-16), s).match(/(\[c:#[0-9A-Fa-f]{6}\]|\[b\]|\[u\]|\*\*|__)$/);
+    if(!s0.c && !s0.b && !s0.u && !s0.s && !s0.h) break;
+    var mOpen=t.slice(Math.max(0, s-16), s).match(/(\[c:#[0-9A-Fa-f]{6}\]|\[b\]|\[u\]|\[s\]|\[h\]|\*\*|__)$/);
     if(!mOpen) break;
     s-=mOpen[0].length;
     e=Math.max(s, e-mOpen[0].length);
   }
   var st=fmtStateAt(t, s), reclose='', reopen='';
   if(st.c) reclose+='[/c]';
+  if(st.s) reclose+='[/s]';
   if(st.u) reclose+='__';
   if(st.b) reclose+='**';
+  if(st.h) reclose+='[/h]';
+  if(st.h) reopen+='[h]';
   if(st.b) reopen+='**';
   if(st.u) reopen+='__';
+  if(st.s) reopen+='[s]';
   if(st.c) reopen+='[c:'+st.c+']';
   return {text:t.slice(0,s)+reclose+ins+reopen+t.slice(e), offset:s+reclose.length+ins.length};
 }
@@ -3122,13 +3194,15 @@ function shiftPhotoMarks(text, removed){
 /* ══════════════════ #40 리치 편집기 (서식 코드 ↔ 실제 서식·사진) ══════════════════
    저장 형식은 그대로 둔다: [c:#1f6feb]…[/c] · **굵게** · __밑줄__ · [[사진N]]
    편집창(contenteditable)에서는 실제 글자색·굵기·밑줄과 사진 썸네일로 보인다.          */
-var RICH_CLOSED={b:false,u:false,c:''};
+var RICH_CLOSED={b:false,u:false,c:'',s:false,h:false};
 var RICH_RULES=[
-  {re:/\[c:(#[0-9A-Fa-f]{6})\]([\s\S]*?)\[\/c\]/g, inner:2, fmt:function(f,m){ return {b:f.b,u:f.u,c:String(m[1]).toLowerCase()}; }},
-  {re:/\*\*([^\n]{1,600}?)\*\*/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:true,u:f.u,c:f.c}; }},
-  {re:/__([^\n]{1,600}?)__/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:true,c:f.c}; }},
-  {re:/\[b\]([\s\S]*?)\[\/b\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:true,u:f.u,c:f.c}; }},
-  {re:/\[u\]([\s\S]*?)\[\/u\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:true,c:f.c}; }}
+  {re:/\[c:(#[0-9A-Fa-f]{6})\]([\s\S]*?)\[\/c\]/g, inner:2, fmt:function(f,m){ return {b:f.b,u:f.u,c:String(m[1]).toLowerCase(),s:f.s,h:f.h}; }},
+  {re:/\*\*([^\n]{1,600}?)\*\*/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:true,u:f.u,c:f.c,s:f.s,h:f.h}; }},
+  {re:/__([^\n]{1,600}?)__/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:true,c:f.c,s:f.s,h:f.h}; }},
+  {re:/\[b\]([\s\S]*?)\[\/b\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:true,u:f.u,c:f.c,s:f.s,h:f.h}; }},
+  {re:/\[u\]([\s\S]*?)\[\/u\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:true,c:f.c,s:f.s,h:f.h}; }},
+  {re:/\[h\]([\s\S]*?)\[\/h\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:f.s,h:true}; }},
+  {re:/\[s\]([\s\S]*?)\[\/s\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:true,h:f.h}; }}
 ];
 function rgbToHex6(v){
   var s=String(v||'').trim();
@@ -3186,7 +3260,7 @@ function richLeaf(text, fmt, out){
     var segs=s.split('\n');
     for(var i=0;i<segs.length;i++){
       if(i>0) out.push({k:'br', b:fmt.b, u:fmt.u, c:fmt.c});
-      if(segs[i]) out.push({k:'t', v:segs[i], b:!!fmt.b, u:!!fmt.u, c:fmt.c||''});
+      if(segs[i]) out.push({k:'t', v:segs[i], b:!!fmt.b, u:!!fmt.u, c:fmt.c||'', s:!!fmt.s, h:!!fmt.h});
     }
   }
   while((m=re.exec(text))!==null){
@@ -3238,7 +3312,7 @@ function richGridOn(ed){
 function richHTML(text, pids, opt){
   opt=opt||{};
   var ops=[];
-  richCollect(String(text==null? '' : text), {b:false,u:false,c:''}, ops, 0);
+  richCollect(String(text==null? '' : text), {b:false,u:false,c:'',s:false,h:false}, ops, 0);
   var gridOn=!!opt.grid, zoomOn=!!opt.phzoom;
   var out='';
   var lastKind=(ops.length? ops[ops.length-1].k : '');
@@ -3288,6 +3362,9 @@ function richHTML(text, pids, opt){
     if(op.u) h='<u>'+h+'</u>';
     if(op.b) h='<b>'+h+'</b>';
     if(op.c) h='<span style="color:'+op.c+'">'+h+'</span>';
+    /* #104·#106 작은 글씨·줄간격 좁게 — 편집창에서도 같은 모양으로 보인다 */
+    if(op.s) h='<span class="fs">'+h+'</span>';
+    if(op.h) h='<span class="lht-e">'+h+'</span>';
     out+=cbFmtHTML(h);
     atLineStart=false;
   }
@@ -3298,12 +3375,16 @@ function richHTML(text, pids, opt){
 function richFmtDelta(st, fmt){
   var cur=st.cur, s='';
   if(cur.c && cur.c!==fmt.c) s+='[/c]';
+  if(cur.s && !fmt.s) s+='[/s]';
   if(cur.u && !fmt.u) s+='__';
   if(cur.b && !fmt.b) s+='**';
+  if(cur.h && !fmt.h) s+='[/h]';
+  if(fmt.h && !cur.h) s+='[h]';
   if(fmt.b && !cur.b) s+='**';
   if(fmt.u && !cur.u) s+='__';
+  if(fmt.s && !cur.s) s+='[s]';
   if(fmt.c && cur.c!==fmt.c) s+='[c:'+fmt.c+']';
-  st.cur={b:!!fmt.b, u:!!fmt.u, c:fmt.c||''};
+  st.cur={b:!!fmt.b, u:!!fmt.u, c:fmt.c||'', s:!!fmt.s, h:!!fmt.h};
   return s;
 }
 function richBreak(st, soft){
@@ -3360,7 +3441,12 @@ function richWalk(node, fmt, st){
     var n=kids[i];
     if(n.nodeType===3){
       var data=n.data||'';
-      if(!data) continue;
+      /* #104 커서 자리용 제로폭 문자는 글자로 세지 않는다 */
+      if(data.indexOf('\u200b')>=0) data=data.split('\u200b').join('');
+      if(!data){
+        if(st.c && st.c.node===n && st.caretAt==null) st.caretAt=st.out.length;
+        continue;
+      }
       var parts=data.split('\n'), base=0;
       for(var k=0;k<parts.length;k++){
         if(k>0){ richBreak(st); base++; }
@@ -3381,7 +3467,7 @@ function richWalk(node, fmt, st){
     }
     if(n.classList && n.classList.contains('re-ph')){ richEmitPh(n, st); continue; }
     if(n.classList && n.classList.contains('cb-g')){ richEmitCb(n, st); continue; }
-    var f2={b:fmt.b, u:fmt.u, c:fmt.c};
+    var f2={b:fmt.b, u:fmt.u, c:fmt.c, s:fmt.s, h:fmt.h};
     try{
       var cs=window.getComputedStyle(n);
       if(cs){
@@ -3395,6 +3481,13 @@ function richWalk(node, fmt, st){
         if(String(cs.textDecorationLine||cs.textDecoration||'').indexOf('underline')>=0) f2.u=true;
         var col=rgbToHex6(cs.color);
         if(col && col!==st.base) f2.c=col;
+      }
+    }catch(e){}
+    /* #104·#106 작은 글씨·줄간격 좁게는 상자 표시로 읽는다(격자 안 사진 칩 등은 richSkipInFmt 로 따로 뺀다) */
+    try{
+      if(n.classList){
+        if(n.classList.contains('fs')) f2.s=true;
+        if(n.classList.contains('lht-e')) f2.h=true;
       }
     }catch(e){}
     if(tag==='DIV'||tag==='P'||tag==='LI'){
@@ -3414,16 +3507,21 @@ function richWalk(node, fmt, st){
 /* 편집창 DOM → 저장 글자. opt.caret(커서 위치) / opt.target(글자 오프셋)을 함께 계산한다 */
 function richTextFromEl(el, opt){
   opt=opt||{};
-  var st={out:'', cur:{b:false,u:false,c:''}, base:'', caretAt:null, hit:null,
+  var st={out:'', cur:{b:false,u:false,c:'',s:false,h:false}, base:'', caretAt:null, hit:null,
           target:(opt.target==null? null : opt.target), c:opt.caret||null};
   if(el){
     try{ st.base=rgbToHex6(window.getComputedStyle(el).color); }catch(e){}
-    richWalk(el, {b:false,u:false,c:''}, st);
+    richWalk(el, {b:false,u:false,c:'',s:false,h:false}, st);
     st.out+=richFmtDelta(st, RICH_CLOSED);
   }
   /* #79 글 끝의 빈 줄(커서 자리·브라우저가 붙인 <br>)은 내용이 아니라 모두 지운다 */
   var txt=st.out;
   while(txt.slice(-1)==='\n') txt=txt.slice(0,-1);
+  /* #104 커서 자리용 제로폭 문자는 저장 글자에 남기지 않는다 (커서 위치도 함께 당긴다) */
+  if(txt.indexOf('\u200b')>=0){
+    if(st.caretAt!=null) st.caretAt-=((txt.slice(0, st.caretAt).match(/\u200b/g)||[]).length);
+    txt=txt.split('\u200b').join('');
+  }
   if(st.caretAt!=null) st.caretAt=Math.max(0, Math.min(txt.length, st.caretAt));
   return {text:txt, caretAt:st.caretAt, hit:st.hit};
 }
@@ -4267,6 +4365,97 @@ function richClearNob(ed, r){
     el.removeAttribute('data-nob');
   });
 }
+/* #104·#106 작은 글씨(`fs`)·줄간격 좁게(`lht-e`) — 선택을 감싸고, 커서만 있으면 이어 쓸 글자에 적용 */
+function richClassOnSel(ed, cls){
+  var sel=window.getSelection();
+  if(!ed || !sel || !sel.rangeCount) return false;
+  var node=sel.getRangeAt(0).startContainer;
+  var el=(node && node.nodeType===3)? node.parentNode : node;
+  while(el && el!==ed){
+    if(el.nodeType===1 && el.classList && el.classList.contains(cls)) return true;
+    el=el.parentNode;
+  }
+  return false;
+}
+function richHitAt(ed, off){
+  var res=richTextFromEl(ed, {target:off});
+  if(!(res.hit && res.hit.node)){
+    var len=richEditorText(ed).length;
+    for(var d=1; d<=24 && !(res.hit && res.hit.node); d++) res=richTextFromEl(ed, {target:Math.min(off+d, len)});
+    for(var d2=1; d2<=24 && !(res.hit && res.hit.node); d2++) res=richTextFromEl(ed, {target:Math.max(0, off-d2)});
+  }
+  return res.hit||null;
+}
+function richRangeByOffsets(ed, s, e){
+  var a=richHitAt(ed,s), b=richHitAt(ed,e);
+  if(!a || !b || !a.node || !b.node) return null;
+  function pos(n, o){
+    if(n.nodeType===3) return Math.max(0, Math.min(o, n.data? n.data.length : 0));
+    return Math.max(0, Math.min(o, n.childNodes? n.childNodes.length : 0));
+  }
+  var r=document.createRange();
+  try{ r.setStart(a.node, pos(a.node,a.off)); r.setEnd(b.node, pos(b.node,b.off)); }
+  catch(err){ return null; }
+  return r;
+}
+/* 줄간격은 줄 단위 — 선택을 줄 경계까지 넘긴다 */
+function richExpandToLines(ed, r){
+  if(!ed || !r) return r;
+  var rs=richTextFromEl(ed, {caret:{node:r.startContainer, off:r.startOffset}});
+  var re2=richTextFromEl(ed, {caret:{node:r.endContainer, off:r.endOffset}});
+  var s=rs.caretAt, e=re2.caretAt;
+  if(s==null || e==null) return r;
+  var txt=richEditorText(ed);
+  var ls=txt.lastIndexOf('\n', Math.max(0, s-1))+1;
+  var le=txt.indexOf('\n', e); if(le<0) le=txt.length;
+  while(le>ls && txt.charAt(le-1)==='\n') le--;
+  while(ls<le && txt.charAt(ls)==='\n') ls++;
+  var nr=richRangeByOffsets(ed, ls, le);
+  return nr||r;
+}
+function richWrapRangeClass(ed, r, cls){
+  var sel=window.getSelection();
+  if(!sel || !r) return false;
+  try{
+    var el=document.createElement('span');
+    el.className=cls;
+    el.appendChild(r.extractContents());
+    r.insertNode(el);
+    var nr=document.createRange(); nr.selectNodeContents(el);
+    sel.removeAllRanges(); sel.addRange(nr);
+    return true;
+  }catch(e){ return false; }
+}
+function richUnwrapClass(ed, cls, r){
+  if(!ed) return false;
+  var hit=false;
+  Array.prototype.slice.call(ed.querySelectorAll('span.'+cls)).forEach(function(el){
+    try{ if(r && r.intersectsNode && !r.intersectsNode(el)) return; }catch(e){}
+    var p=el.parentNode;
+    if(!p) return;
+    while(el.firstChild) p.insertBefore(el.firstChild, el);
+    p.removeChild(el);
+    hit=true;
+  });
+  return hit;
+}
+/* 커서 자리에 빈 서식 상자를 둔다 — 이어 쓰는 글자가 그 안에 들어간다
+   (제로폭 문자를 한 자 두어 크롬이 커서를 상자 안에 잡게 하고, 저장할 때는 지운다) */
+function richTypingSpan(ed, r, cls){
+  var sel=window.getSelection();
+  if(!sel || !r) return false;
+  try{
+    var el=document.createElement('span');
+    el.className=cls;
+    var tn=document.createTextNode('\u200b');
+    el.appendChild(tn);
+    var rr=r.cloneRange(); rr.collapse(true);
+    rr.insertNode(el);
+    var nr=document.createRange(); nr.setStart(tn,1); nr.collapse(true);
+    sel.removeAllRanges(); sel.addRange(nr);
+    return true;
+  }catch(e){ return false; }
+}
 function richApplyFmt(ed, kind, color){
   if(!ed) return false;
   var r=richFocusRange(ed);
@@ -4311,6 +4500,25 @@ function richApplyFmt(ed, kind, color){
     var sel2=window.getSelection();
     if(!richUnwrapColor(ed, sel2.getRangeAt(0))){ toast('색을 뺄 부분을 먼저 골라 주세요'); return false; }
     return true;
+  }
+  if(kind==='s' || kind==='h'){
+    var cls=(kind==='s')? 'fs' : 'lht-e';
+    var r0=richFocusRange(ed);
+    if(!r0) return false;
+    if(richClassOnSel(ed, cls)){ richUnwrapClass(ed, cls, r0); return true; }
+    var caret=!!r0.collapsed, at=null;
+    if(caret) at=richTextFromEl(ed, {caret:{node:r0.startContainer, off:r0.startOffset}}).caretAt;
+    if(kind==='h'){
+      var rl=richExpandToLines(ed, r0);
+      if(rl && !rl.collapsed){
+        var ok=richWrapRangeClass(ed, rl, cls);
+        if(ok && caret && at!=null) richSetCaretByOffset(ed, at);
+        return ok;
+      }
+      return richTypingSpan(ed, r0, cls);
+    }
+    if(caret) return richTypingSpan(ed, r0, cls);
+    return richWrapRangeClass(ed, r0, cls);
   }
   return false;
 }
@@ -4992,17 +5200,58 @@ function secActionsHTML(c){
   out+='<button class="photo-btn" data-act="photo">📷 사진</button>';
   return out;
 }
+/* #105 색 동그라미 — 앞의 3개(빨·파·초)는 늘 보이고, 나머지는 `+` 로 펼친다 */
+function fmtDotHTML(f, memo){
+  if(memo) return '<button class="fdot" type="button" data-mfmt="c" data-mcolor="'+f.hex+'" style="--c:'+f.hex+'" aria-label="'+f.name+' 글자색" title="'+f.name+'"></button>';
+  return '<button class="fdot" type="button" data-act="fmt" data-fmt="c" data-color="'+f.hex+'" style="--c:'+f.hex+'" aria-label="'+f.name+' 글자색" title="'+f.name+'"></button>';
+}
+function fmtBaseDotHTML(memo){
+  if(memo) return '<button class="fdot base" type="button" data-mfmt="c0" aria-label="기본 글자색" title="기본 글자색"></button>';
+  return '<button class="fdot base" type="button" data-act="fmt" data-fmt="c0" aria-label="기본 글자색" title="기본 글자색"></button>';
+}
+/* #104·#106 Aa — 작은 글씨·줄간격 좁게 두 토글을 펼치는 버튼과 패널 */
+function fmtAaButtonHTML(memo){
+  return memo
+    ? '<button class="fmt aa" type="button" data-maa="1" aria-expanded="false" aria-label="글씨 크기·줄간격" title="글씨 크기·줄간격">Aa</button>'
+    : '<button class="fmt aa" type="button" data-act="aa" aria-expanded="false" aria-label="글씨 크기·줄간격" title="글씨 크기·줄간격">Aa</button>';
+}
+function fmtAaPanelHTML(memo){
+  var p=memo? ' data-mfmt="' : ' data-act="fmt" data-fmt="';
+  return '<div class="aa-panel">'
+    +'<button class="aa-tog" type="button"'+p+'s" aria-pressed="false">작은 글씨</button>'
+    +'<button class="aa-tog" type="button"'+p+'h" aria-pressed="false">↕ 줄간격 좁게</button>'
+  +'</div>';
+}
+function fmtMoreButtonHTML(memo){
+  return memo
+    ? '<button class="fmt more" type="button" data-mmore="1" aria-expanded="false" aria-label="다른 글자색" title="다른 글자색">+</button>'
+    : '<button class="fmt more" type="button" data-act="fmtmore" aria-expanded="false" aria-label="다른 글자색" title="다른 글자색">+</button>';
+}
+/* Aa 패널의 두 토글(작은 글씨·줄간격 좁게)이 지금 커서·선택에 켜져 있는지 보여 준다 */
+function syncAaChips(ed, row){
+  if(!ed || !row) return;
+  Array.prototype.forEach.call(row.querySelectorAll('.aa-tog'), function(b){
+    var k=b.getAttribute('data-fmt')||b.getAttribute('data-mfmt')||'';
+    var on=richClassOnSel(ed, (k==='s')? 'fs' : 'lht-e');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on? 'true':'false');
+  });
+}
 function fmtRowHTML(c){
   var tpl=(state.settings.templates||{})[c.id];
-  var dots=FMT_COLORS.map(function(f){
-    return '<button class="fdot" type="button" data-act="fmt" data-fmt="c" data-color="'+f.hex+'" style="--c:'+f.hex+'" aria-label="'+f.name+' 글자색" title="'+f.name+'"></button>';
-  }).join('');
+  var main=FMT_COLORS.slice(0,3).map(function(f){ return fmtDotHTML(f,false); }).join('');
+  var extra=FMT_COLORS.slice(3).map(function(f){ return fmtDotHTML(f,false); }).join('');
   return '<div class="fmt-row">'
     +'<button class="fmt routine" type="button" data-act="routine" aria-label="단골 루틴 넣기" title="저장해 둔 체크리스트를 한 번에 넣기">🧾 루틴</button>'
     +'<button class="fmt tpl'+(tpl?' has':'')+'" type="button" data-act="template" aria-label="영역 양식" title="이 영역의 양식 저장·불러오기">📋 양식</button>'
     +'<button class="fmt b" type="button" data-act="fmt" data-fmt="b" aria-label="굵게" title="굵게">B</button>'
     +'<button class="fmt u" type="button" data-act="fmt" data-fmt="u" aria-label="밑줄" title="밑줄">U</button>'
-    +'<span class="fdots">'+dots+'<button class="fdot base" type="button" data-act="fmt" data-fmt="c0" aria-label="기본 글자색" title="기본 글자색"></button></span>'
+    +fmtAaButtonHTML(false)
+    +'<span class="fdots">'+main+'</span>'
+    +'<span class="fdots fdots-base">'+fmtBaseDotHTML(false)+'</span>'
+    +fmtMoreButtonHTML(false)
+    +'<div class="fdots fmt-more">'+extra+'</div>'
+    +fmtAaPanelHTML(false)
   +'</div>';
 }
 function sectionHTML(c){
@@ -5406,13 +5655,17 @@ function richFmt(e){
   });
   s=s.replace(/\*\*([^\n]{1,600}?)\*\*/g, function(m,inner){ return inner.trim()? '<strong>'+inner+'</strong>' : m; });
   s=s.replace(/__([^\n]{1,600}?)__/g, function(m,inner){ return inner.trim()? '<u>'+inner+'</u>' : m; });
+  /* #104·#106 작은 글씨 — 줄간격([h])은 cbSkipWrap 이 줄을 모아 .lht 로 그리므로 여기서는 표시만 지운다 */
+  s=s.replace(/\[s\]([^\n]*?)\[\/s\]/g, function(m,inner){ return inner.trim()? '<span class="fs">'+inner+'</span>' : m; });
+  s=s.replace(/\[h\]/g,'').replace(/\[\/h\]/g,'');
   return s;
 }
 /* 순수 글자만 필요할 때(검색 요약·복사·인쇄 텍스트) 서식 기호를 걷어 낸다 */
 function stripFmt(t){
   return String(t==null?'':t)
     .replace(/\[c:#[0-9A-Fa-f]{6}\]/g,'').replace(/\[\/c\]/g,'')
-    .replace(/\*\*/g,'').replace(/__/g,'');
+    .replace(/\*\*/g,'').replace(/__/g,'')
+    .replace(/\[s\]/g,'').replace(/\[\/s\]/g,'').replace(/\[h\]/g,'').replace(/\[\/h\]/g,'');
 }
 function linkify(text){
   var e=richFmt(esc(text));
@@ -5450,13 +5703,42 @@ function jTagBreak(t){
 var CB_SKIP_LINE_RE=/^\s*(?:(?:\[c:#[0-9A-Fa-f]{6}\]|\[\/c\]|\*\*|__|\[b\]|\[\/b\]|\[u\]|\[\/u\])\s*)*\u2715/;
 function cbSkipWrap(text){
   var s=String(text==null? '':text);
-  if(s.indexOf(CB_SKIP)<0) return linkify(s);
-  var lines=s.split('\n'), out=[];
+  if(s.indexOf(CB_SKIP)<0 && s.indexOf('[h]')<0) return linkify(s);
+  return fmtGroupText(s, function(line){ return cbSkipLineHTML(line); });
+}
+/* #104·#106 줄간격 좁게 — [h]…[/h] 로 표시된 줄들을 모아 한 덩어리(.lht)로 그린다.
+   줄 앞뒤 공백은 그대로 두고 표시만 뺀다. */
+var TIGHT_LINE_RE=/^\s*\[h\][\s\S]*\[\/h\]\s*$/;
+function tightLineInner(line){
+  return String(line==null? '':line).replace(/^(\s*)\[h\]/,'$1').replace(/\[\/h\](\s*)$/,'$1');
+}
+function cbSkipLineHTML(line){
+  var h=linkify(line);
+  return CB_SKIP_LINE_RE.test(line)? '<span class="cb-skip">'+h+'</span>' : h;
+}
+/* 줄 단위 서식 묶음 — 줄이 아닌 덩어리(.lht) 앞뒤로는 줄바꿈을 더하지 않는다(빈 줄이 생기지 않게) */
+function fmtGroupText(text, lineFn){
+  var s=String(text==null? '':text);
+  if(s.indexOf('[h]')<0) return lineFn(s);
+  var lines=s.split('\n'), parts=[], grp=null;
+  function flush(){ if(grp){ parts.push({b:true, h:'<div class="lht">'+grp.join('\n')+'</div>'}); grp=null; } }
   for(var i=0;i<lines.length;i++){
-    var h=linkify(lines[i]);
-    out.push(CB_SKIP_LINE_RE.test(lines[i])? '<span class="cb-skip">'+h+'</span>' : h);
+    var ln=lines[i];
+    if(TIGHT_LINE_RE.test(ln)){
+      if(!grp) grp=[];
+      grp.push(lineFn(tightLineInner(ln)));
+    } else {
+      flush();
+      parts.push({b:false, h:lineFn(ln)});
+    }
   }
-  return out.join('\n');
+  flush();
+  var out='';
+  for(i=0;i<parts.length;i++){
+    if(i>0 && !parts[i-1].b) out+='\n';
+    out+=parts[i].h;
+  }
+  return out;
 }
 function renderTextWithPhotos(text, rawIds, used, opt){
   opt=opt||{};
@@ -5550,18 +5832,18 @@ function renderTextWithPhotos(text, rawIds, used, opt){
   flush();
   return out;
 }
-/* #93 사진 수에 맞는 2·3열 줄 나누기 — 2장 2열, 3장 3열, 5장 2-3, 10장 2-3-3-2 */
+/* #102 사진은 한 줄에 최대 2장 — 6칸 그리드에서 사진마다 3칸(절반)씩 차지해
+   2장이면 한 줄, 3장이면 두 줄(2+1), 5장이면 (2+2+1) 로 크게 놓인다.
+   (예전 #93 은 2·3열을 섞어 3장 이상일 때 한 줄에 3개씩 작아 보였다) */
 function pgRows(n){
-  var rows=[], left=n;
-  if(n<=2) return [n];
-  if(n%3!==0){ rows.push(2); left-=2; }
-  while(left>=3){ rows.push(3); left-=3; }
-  if(left>0) rows.push(left);
+  var rows=[], left=Math.max(0, n|0);
+  while(left>0){ var k=(left>=2)? 2 : 1; rows.push(k); left-=k; }
   return rows;
 }
 function pgSpans(n){
+  /* #102 모든 사진이 절반(3칸) — 홀수로 끝나면 마지막 한 장은 한 칸(절반)만 차지한다 */
   var out=[];
-  pgRows(n).forEach(function(k){ for(var i=0;i<k;i++) out.push(6/k); });
+  for(var i=0;i<Math.max(0, n|0);i++) out.push(3);
   return out;
 }
 /* 보기 화면 사진 배치 바 — 2장 이상일 때만 나온다 */
@@ -10975,8 +11257,8 @@ function memoToggleBlocks(src){
 }
 function memoPlainHTML(s){
   /* #40 메모 본문도 색·굵게·밑줄 표시를 실제 서식으로 보여 준다 */
-  /* #50 체크리스트도 같은 네모 상자로 */
-  return s? '<div class="memo-p">'+cbRenderHTML(linkify(s))+'</div>' : '';
+  /* #50 체크리스트도 같은 네모 상자로 · #104 작은 글씨·좁은 줄간격도 그대로 */
+  return s? '<div class="memo-p">'+cbRenderHTML(fmtGroupText(s, linkify))+'</div>' : '';
 }
 /* ── 메모 본문 문법 (2026-11-24 개편) ──
    ① `> 제목` 한 줄이 접었다 펴는 토글의 제목, 그 아래 앞을 2칸 들인 줄들이 토글 내용
@@ -11250,13 +11532,17 @@ function memoInsertText(txt, root){
   }
 }
 function memoFmtRowHTML(){
-  var dots=FMT_COLORS.map(function(f){
-    return '<button class="fdot" type="button" data-mfmt="c" data-mcolor="'+f.hex+'" style="--c:'+f.hex+'" aria-label="'+f.name+' 글자색" title="'+f.name+'"></button>';
-  }).join('');
+  var main=FMT_COLORS.slice(0,3).map(function(f){ return fmtDotHTML(f,true); }).join('');
+  var extra=FMT_COLORS.slice(3).map(function(f){ return fmtDotHTML(f,true); }).join('');
   return '<div class="fmt-row me-fmt">'
     +'<button class="fmt b" type="button" data-mfmt="b" aria-label="굵게" title="굵게">B</button>'
     +'<button class="fmt u" type="button" data-mfmt="u" aria-label="밑줄" title="밑줄">U</button>'
-    +'<span class="fdots">'+dots+'<button class="fdot base" type="button" data-mfmt="c0" aria-label="기본 글자색" title="기본 글자색"></button></span>'
+    +fmtAaButtonHTML(true)
+    +'<span class="fdots">'+main+'</span>'
+    +'<span class="fdots fdots-base">'+fmtBaseDotHTML(true)+'</span>'
+    +fmtMoreButtonHTML(true)
+    +'<div class="fdots fmt-more">'+extra+'</div>'
+    +fmtAaPanelHTML(true)
   +'</div>';
 }
 /* 메모 편집창 DOM → memoDraft.body 동기화 */
@@ -11436,11 +11722,33 @@ function openMemoEditor(id, opts){
         richSetCaretByOffset(bodyEd, Math.min(s0+2, richEditorText(bodyEd).length));
         return;
       }
+      var maa=e.target.closest('[data-maa]');
+      if(maa){
+        e.preventDefault();
+        var rowAa=maa.closest('.fmt-row');
+        if(rowAa && bodyEd){
+          var onAa=rowAa.classList.toggle('aa-open');
+          maa.setAttribute('aria-expanded', onAa? 'true':'false');
+          if(onAa) syncAaChips(bodyEd, rowAa);
+        }
+        return;
+      }
+      var mmo=e.target.closest('[data-mmore]');
+      if(mmo){
+        e.preventDefault();
+        var rowMo=mmo.closest('.fmt-row');
+        if(rowMo){
+          var onMo=rowMo.classList.toggle('more-open');
+          mmo.setAttribute('aria-expanded', onMo? 'true':'false');
+        }
+        return;
+      }
       var fm=e.target.closest('[data-mfmt]');
       if(fm){
         e.preventDefault();
         if(!bodyEd) return;
         richApplyFmt(bodyEd, fm.getAttribute('data-mfmt'), fm.getAttribute('data-mcolor')||'');
+        syncAaChips(bodyEd, fm.closest('.fmt-row'));
         memoAfterEdit(bodyEd);
         return;
       }
@@ -12858,6 +13166,26 @@ function bindEvents(){
     if(a==='fmt'){
       e.preventDefault();
       applyFmt(art, cid, act.getAttribute('data-fmt'), act.getAttribute('data-color')||'');
+      syncAaChips(art.querySelector('.sec-text'), act.closest('.fmt-row'));
+      return;
+    }
+    if(a==='aa'){
+      e.preventDefault();
+      var rowA=act.closest('.fmt-row');
+      if(rowA){
+        var onA=rowA.classList.toggle('aa-open');
+        act.setAttribute('aria-expanded', onA? 'true':'false');
+        if(onA) syncAaChips(art.querySelector('.sec-text'), rowA);
+      }
+      return;
+    }
+    if(a==='fmtmore'){
+      e.preventDefault();
+      var rowM=act.closest('.fmt-row');
+      if(rowM){
+        var onM=rowM.classList.toggle('more-open');
+        act.setAttribute('aria-expanded', onM? 'true':'false');
+      }
       return;
     }
     if(a==='template'){
