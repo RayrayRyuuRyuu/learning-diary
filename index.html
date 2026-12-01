@@ -12832,7 +12832,7 @@ function expLoad(cb){
     if(cb) cb();
   };
   try{
-    fetch('exp-data.json', {cache:'force-cache'}).then(function(r){
+    fetch('exp-data.json', {cache:'no-cache'}).then(function(r){   /* 데이터 목록은 cache-control 로 다시 확인 — force-cache 면 기기에 남은 옛 목록(57곳)이 계속 보인다 */
       if(!r.ok) throw new Error('HTTP '+r.status);
       return r.json();
     }).then(function(json){
