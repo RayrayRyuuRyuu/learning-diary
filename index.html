@@ -1211,6 +1211,22 @@ body.kb-open .actionbar{bottom:var(--kb,0px)}
 .cloud-pill:active{transform:scale(.96);background:rgba(255,255,255,.26)}
 .cloud-pill.syncing{background:rgba(255,255,255,.3)}
 .cloud-pill.err{background:#ffe3e3;color:#8c2f2f}
+/* #117 🏡 비서실 — 초록바 오른쪽 끝의 작은 이동 버튼(스와이프가 어려운 PC 마우스용) */
+.room-btn{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:2px;
+  position:relative;z-index:2;
+  height:26px;padding:0 8px;border-radius:9px;background:rgba(255,255,255,.15);
+  color:#fff;font-size:10.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;
+  transition:background .15s ease,transform .15s ease;
+}
+.room-btn:active{transform:scale(.95);background:rgba(255,255,255,.3)}
+/* 좁은 폰에서는 글자를 빼고 🏡 아이콘만 — 제목이 잘리지 않게 */
+@media (max-width:374px){
+  .room-btn{padding:0 6px}
+  .room-btn .rb-tx{display:none}
+}
+/* 320px 급 아주 좁은 화면에서는 버튼을 숨긴다(스와이프로 이동) */
+@media (max-width:339px){ .room-btn{display:none} }
 
 /* ── 🔒 로그인 게이트 ───────────────────── */
 .gate{
@@ -1454,7 +1470,11 @@ body.kb-open .backdrop-fs .sheet{padding-bottom:calc(8px + var(--kb,0px))}
 
 /* #20 🧒 아이 페이지(성장·메모장) */
 .brand-wrap{display:flex;align-items:center;gap:8px;max-height:44px;overflow:hidden;position:relative;z-index:1;transition:max-height .22s ease, opacity .16s ease, transform .2s ease, margin .2s ease}
-.topbar.hdr-min .brand-wrap{max-height:0;opacity:0;transform:translateY(-8px);pointer-events:none;margin:0}
+/* 헤더를 접어도 #117 🏡 비서실 버튼 하나는 남긴다 — 접힌 줄의 다른 것은 감추고 버튼만 오른쪽 위에 붙인다 */
+.topbar.hdr-min .brand-wrap{max-height:0;opacity:1;transform:none;pointer-events:auto;margin:0;overflow:visible;position:static}
+.topbar.hdr-min .brand-wrap > :not(.room-btn){display:none}
+.topbar.hdr-min .room-btn{position:absolute;right:14px;top:calc(6px + env(safe-area-inset-top,0px));z-index:3}
+@media (max-width:959px){ .topbar.hdr-min .tabs{margin-right:74px} }
 .brand{flex:1 1 auto;min-width:0;text-align:left;background:none;border:0;color:inherit;padding:0;font:inherit;display:flex;align-items:center;gap:9px;overflow:hidden}
 .brand .mascot{transition:transform .12s ease}
 #calCard{display:none !important}
@@ -1863,6 +1883,7 @@ body.memo-order #memoBody{padding-bottom:64px}
   .topbar{border-radius:0;padding:calc(8px + env(safe-area-inset-top,0px)) 24px 10px}
   .brand-wrap{max-width:var(--pc-wrap);margin:0 auto}
   .topbar .tabs{max-width:600px;margin:9px auto 0}
+  .topbar.hdr-min .room-btn{right:24px;top:calc(11px + env(safe-area-inset-top,0px))}
   #tipBanner{display:none !important}
   main{
     display:grid;grid-template-columns:var(--pc-side) minmax(0,1fr);gap:20px;
@@ -2182,6 +2203,7 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
       </button>
       <button class="cloud-pill" id="cloudPill" type="button" aria-label="클라우드 동기화 상태">☁️ 로그인</button>
       <button class="icon-btn" id="btnSettings" aria-label="설정 및 백업">⚙️</button>
+      <button class="room-btn" id="roomBtn" type="button" title="비서실로 이동" aria-label="비서실로 이동">🏡<span class="rb-tx"> 비서실</span></button>
     </div>
     <div class="tabs" role="tablist" aria-label="학습노트 모드">
       <button class="tab active" id="tabRecord" data-tab="record" role="tab" aria-selected="true" title="한 번 더 누르면 쓰기 ↔ 보기"><span class="tl tl-long">📝 기록</span><span class="tl tl-short">📝 기록</span></button>
@@ -5091,6 +5113,11 @@ function openTemplateSheet(cid){
 }
 
 /* ────────────────────────────── toast ────────────────────────────── */
+/* #117 맨 위 초록바 → 비서실 — 같은 사이트(GitHub Pages)의 비서실 페이지로 바로 간다 */
+var SECRETARY_ROOM_URL='https://rayrayryuuryuu.github.io/secretary-room/';
+function goSecretaryRoom(){
+  try{ location.href=SECRETARY_ROOM_URL; }catch(e){}
+}
 var toastTimer=null;
 function toast(msg, ms){
   var el=$('toast');
@@ -6012,6 +6039,11 @@ var CB_SKIP_LINE_RE=/^\s*(?:(?:\[c:#[0-9A-Fa-f]{6}\]|\[\/c\]|\*\*|__|\[b\]|\[\/b
 function cbSkipWrap(text){
   var s=String(text==null? '':text);
   if(s.indexOf(CB_SKIP)<0 && s.indexOf('[h]')<0) return linkify(s);
+  /* #116 [h]가 없는 글은 fmtGroupText 가 줄을 나누지 않고 통째로 lineFn 에 넘겼다 →
+     ✕ 줄에 연 취소선(.cb-skip)이 아래 ☑·☐ 줄까지 번졌다. 줄 단위로 적용한다. */
+  if(s.indexOf('[h]')<0){
+    return s.split('\n').map(function(line){ return cbSkipLineHTML(line); }).join('\n');
+  }
   return fmtGroupText(s, function(line){ return cbSkipLineHTML(line); });
 }
 /* #104·#106 줄간격 좁게 — [h]…[/h] 로 표시된 줄들을 모아 한 덩어리(.lht)로 그린다.
@@ -13914,6 +13946,8 @@ function bindEvents(){
     }
     function swBlocked(t){
       if(!t || !t.closest) return true;
+      /* #117 맨 위 초록바는 자기 스와이프(비서실 이동)가 따로 있다 — 날짜가 넘어가지 않게 막는다 */
+      if(t.closest('.topbar')) return true;
       /* #88 기록 칸(.sec-text)은 허용 — 그 안의 사진 칩·체크 상자·버튼은 제외 */
       if(t.closest('.re-ph,.cb-g,.crop,.sheet,.lightbox,.lb,.modal,.kidpage,#kidPage,.cal-grid,.wt-tools .search-box')) return true;
       if(t.closest('input,textarea,select,[contenteditable]:not(.sec-text)')) return true;
@@ -13980,6 +14014,48 @@ function bindEvents(){
       sw=null;
     }, {passive:true});
     document.addEventListener('touchcancel', function(){ sw=null; }, {passive:true});
+  })();
+
+  /* #117 맨 위 초록바 왼쪽 스와이프 · 🏡 비서실 버튼 → 비서실(secretary-room)로 이동
+     - 초록바 안에서만 동작하고, 왼쪽으로 48px 넘게 가로로 밀면 이동한다(세로 스크롤과 섞이지 않게 세로가 더 크면 취소)
+     - 스와이프로 인식되면 그 자리에서 이동하므로 탭·프로필 같은 버튼의 클릭은 삼킨다 */
+  (function(){
+    var btn=$('roomBtn');
+    if(btn) btn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); goSecretaryRoom(); });
+    var hd=document.querySelector('.topbar');
+    if(!hd) return;
+    var st=null, last=0;
+    function roomBlocked(){
+      if(typeof kidOpen!=='undefined' && kidOpen) return true;
+      if(typeof sheetEl!=='undefined' && sheetEl) return true;
+      var lb=$('lightbox');
+      if(lb && !lb.hidden) return true;
+      return false;
+    }
+    hd.addEventListener('touchstart', function(e){
+      st=null;
+      if(!e.touches || e.touches.length!==1) return;
+      if(roomBlocked()) return;
+      var p=e.touches[0];
+      st={x:p.clientX, y:p.clientY};
+    }, {passive:true});
+    hd.addEventListener('touchmove', function(e){
+      if(!st) return;
+      if(!e.touches || e.touches.length!==1){ st=null; return; }
+      var p=e.touches[0], dx=p.clientX-st.x, dy=p.clientY-st.y;
+      if(Math.abs(dy)>28 && Math.abs(dy)>Math.abs(dx)){ st=null; return; }
+      if(dx<=-48 && Math.abs(dx)>Math.abs(dy)*1.3){
+        st=null; last=Date.now();
+        if(e.cancelable) e.preventDefault();
+        goSecretaryRoom();
+      }
+    }, {passive:false});
+    hd.addEventListener('touchend', function(){ st=null; }, {passive:true});
+    hd.addEventListener('touchcancel', function(){ st=null; }, {passive:true});
+    /* 스와이프 직후에 따라오는 클릭(탭 전환·프로필 열기)은 실행하지 않는다 */
+    hd.addEventListener('click', function(e){
+      if(Date.now()-last<700){ e.stopPropagation(); e.preventDefault(); }
+    }, true);
   })();
 
   /* 기간 · 영역 칩 */
