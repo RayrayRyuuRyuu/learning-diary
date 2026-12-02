@@ -15250,8 +15250,9 @@ function bindEvents(){
   /* 페이지 이탈 시 저장 (#130 화면 글자까지 먼저 확정 + localStorage 사본) */
   function flushBeforeLeave(){
     try{ syncEditorsQuiet(); }catch(e){}
-    try{ hotDraftWrite(); }catch(e){}
+    if(autoDirty){ try{ hotDraftWrite(); }catch(e){} }   /* 아직 확정 안 된 편집이 있을 때만 사본 */
     try{ flushAutoSave(); }catch(e){}
+    if(!autoDirty) hotDraftClear();                      /* 이미 다 저장됐으면 사본을 남기지 않는다 */
     uiPersistNow();
     try{ localStorage.setItem(LS_STATE, JSON.stringify(state)); }catch(e){}
   }
