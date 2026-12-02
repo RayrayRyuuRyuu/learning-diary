@@ -2152,6 +2152,69 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 .fmt-row .aa-tog.on{background:var(--teal-soft);border-color:var(--teal-soft-2);color:var(--teal-3)}
 .me-fmt .fdot{width:20px;height:20px}
 .me-fmt .fdots{gap:5px}
+
+/* ══════════ #116~#125 (2026-12-02) ══════════ */
+/* #116 접힌 상단 바 — 가려진 탭 대신 지금 보고 있는 날짜 */
+.hdr-date{display:none;align-items:center;justify-content:center;gap:6px;height:34px;min-width:132px;
+  padding:0 18px;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;
+  margin:1px auto 0;position:relative;z-index:2;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);letter-spacing:-.01em}
+.hdr-date .hd-ic{font-size:12px;opacity:.92}
+.hdr-date b{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.hdr-date .hd-wd{font-size:12px;font-weight:800;color:rgba(255,255,255,.86)}
+.topbar.hdr-min.hdr-can-date .tabs{display:none}
+.topbar.hdr-min.hdr-can-date .hdr-date{display:flex}
+@media (max-width:959px){ .topbar.hdr-min.hdr-can-date .hdr-date{margin-right:auto} }
+
+/* #122 서식 줄 — 작게·줄간격 1탭 토글, 색상 1칸, 콜아웃 */
+.fmt-row .fmt.tog{min-width:29px;font-size:10.5px;font-weight:900;letter-spacing:-.03em}
+.fmt-row .fmt.tog.on{background:var(--teal-soft);border-color:var(--teal-soft-2);color:var(--teal-3)}
+.fmt-row .fmt.color{min-width:27px;padding:0 5px;font-size:12px;position:relative}
+.fmt-row .fmt.callout{min-width:27px;padding:0 5px;font-size:12px}
+/* 색상 팝오버 — 카드 밖으로 떠서(고정 위치) 줄바꿈·가림이 없다 */
+.cpop{position:fixed;z-index:120;display:flex;align-items:center;gap:7px;padding:7px 9px;
+  background:#fff;border:1px solid var(--line);border-radius:11px;box-shadow:0 10px 26px -12px rgba(22,34,32,.45);
+  animation:cpopIn .12s ease}
+@keyframes cpopIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.cpop .fdot{width:21px;height:21px;border-radius:50%;background:var(--c,#ccc);border:1.5px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.cpop .fdot.base{background:linear-gradient(135deg,#fff 44%,#c3ccc7 45%,#c3ccc7 55%,#fff 56%)}
+.cpop .fdot:active{transform:scale(.9)}
+.cpop .cpop-lab{font-size:9.5px;font-weight:800;color:var(--muted);margin-right:1px}
+
+/* #118 --- 가로 구분선 (저장 글자는 그대로 `---`) */
+.rich .hr-g{display:block;height:15px;margin:3px 0;border-top:1px solid #d9d2c4;border-radius:1px}
+.read-sec .txt hr.dv-hr,.memo-p hr.dv-hr{border:0;border-top:1px solid #d9d2c4;margin:9px 0 9px;height:0}
+
+/* #120 포스트잇형 네모칸(콜아웃) — 쓰기·보기·인쇄 같은 모양 */
+.rich .co-b{background:#fff7d1;border:1px solid #f0e0a4;border-radius:10px;padding:7px 9px;margin:6px 0;
+  min-height:34px;line-height:1.55;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.rich .co-b:empty::before,.rich .co-b:has(> br:only-child)::before{content:'여기에 메모를 적어 보세요';color:#b7a35c;font-size:11.5px;font-weight:700}
+.read-sec .txt .co-b,.memo-p .co-b{background:#fff7d1;border:1px solid #f0e0a4;border-radius:10px;padding:7px 9px;margin:6px 0;min-height:0}
+
+/* #123 사진이 첫 줄일 때 그 위에 글 쓰는 줄 */
+.rich .re-pre{min-height:1.35em;line-height:1.55}
+
+/* #124 이 날 요약 — 활성 영역 전부 (영역이 많아도 잘리지 않게) */
+.td-mini{overflow:visible}
+.td-mini .tdm-row{padding:1px 0;line-height:1.28}
+.td-mini .tdm-row.zero{opacity:.55}
+.td-mini .tdm-row.zero b{color:var(--muted);font-weight:800}
+.td-mini .tdm-row.zero .gdd{background:#cdd6d2}
+.td-mini .tdm-row.zero.other .gdd{background:#e6cfa3}
+
+/* #125 오늘 = 숫자 오른쪽 아래 빨간 점 */
+.mc-c{position:relative}
+.mc-c.today{box-shadow:none}
+.mc-c.today::after{content:'';position:absolute;right:3px;bottom:2px;width:4px;height:4px;border-radius:50%;background:#e2534d;box-shadow:0 0 0 1px rgba(255,255,255,.85)}
+.mc-c.sel.today::after{background:#ffb4ae;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.cal-cell.today .num{box-shadow:none}
+.cal-cell.today .num::after{content:'';position:absolute;right:-1px;bottom:-1px;width:5px;height:5px;border-radius:50%;background:#e2534d}
+.cal-cell.today .num{position:relative}
+.legend .lg-today{background:#e2534d;box-shadow:none}
+@media print{
+  .rich .co-b,.read-sec .txt .co-b{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .read-sec .txt hr.dv-hr{border-top-color:#c9c2b4}
+}
 </style>
 </head>
 <body>
@@ -2210,6 +2273,8 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
       <button class="tab" id="tabShelf" data-tab="shelf" role="tab" aria-selected="false"><span class="tl tl-long">📚 책장</span><span class="tl tl-short">📚 책장</span></button>
       <button class="tab" id="tabFood" data-tab="food" role="tab" aria-selected="false"><span class="tl tl-long">🍳 음식</span><span class="tl tl-short">🍳 음식</span></button>
     </div>
+    <!-- #116 스크롤로 상단 바가 접힐 때 — 가려진 탭 대신 지금 보고 있는 날짜 -->
+    <button class="hdr-date" id="hdrDate" type="button" aria-label="맨 위로" title="맨 위로"><span class="hd-ic" id="hdrDateIc">📝</span><b id="hdrDateMD">12/2</b><span class="hd-wd" id="hdrDateWD">(수)</span></button>
   </header>
 
   <!-- 🧒 아이 페이지: 래니😚 를 누르면 열린다 — 📏 성장 + 📝 메모장 -->
@@ -3323,13 +3388,15 @@ function shiftPhotoMarks(text, removed){
    편집창(contenteditable)에서는 실제 글자색·굵기·밑줄과 사진 썸네일로 보인다.          */
 var RICH_CLOSED={b:false,u:false,c:'',s:false,h:false};
 var RICH_RULES=[
-  {re:/\[c:(#[0-9A-Fa-f]{6})\]([\s\S]*?)\[\/c\]/g, inner:2, fmt:function(f,m){ return {b:f.b,u:f.u,c:String(m[1]).toLowerCase(),s:f.s,h:f.h}; }},
-  {re:/\*\*([^\n]{1,600}?)\*\*/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:true,u:f.u,c:f.c,s:f.s,h:f.h}; }},
-  {re:/__([^\n]{1,600}?)__/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:true,c:f.c,s:f.s,h:f.h}; }},
-  {re:/\[b\]([\s\S]*?)\[\/b\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:true,u:f.u,c:f.c,s:f.s,h:f.h}; }},
-  {re:/\[u\]([\s\S]*?)\[\/u\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:true,c:f.c,s:f.s,h:f.h}; }},
-  {re:/\[h\]([\s\S]*?)\[\/h\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:f.s,h:true}; }},
-  {re:/\[s\]([\s\S]*?)\[\/s\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:true,h:f.h}; }}
+  /* #120 포스트잇형 네모칸 — [box]…[/box] 안은 보기·인쇄에서도 같은 네모 상자 */
+  {re:/\[box\]([\s\S]*?)\[\/box\]/g, inner:1, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:f.s,h:f.h,box:true}; }},
+  {re:/\[c:(#[0-9A-Fa-f]{6})\]([\s\S]*?)\[\/c\]/g, inner:2, fmt:function(f,m){ return {b:f.b,u:f.u,c:String(m[1]).toLowerCase(),s:f.s,h:f.h,box:f.box}; }},
+  {re:/\*\*([^\n]{1,600}?)\*\*/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:true,u:f.u,c:f.c,s:f.s,h:f.h,box:f.box}; }},
+  {re:/__([^\n]{1,600}?)__/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:true,c:f.c,s:f.s,h:f.h,box:f.box}; }},
+  {re:/\[b\]([\s\S]*?)\[\/b\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:true,u:f.u,c:f.c,s:f.s,h:f.h,box:f.box}; }},
+  {re:/\[u\]([\s\S]*?)\[\/u\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:true,c:f.c,s:f.s,h:f.h,box:f.box}; }},
+  {re:/\[h\]([\s\S]*?)\[\/h\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:f.s,h:true,box:f.box}; }},
+  {re:/\[s\]([\s\S]*?)\[\/s\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:true,h:f.h,box:f.box}; }}
 ];
 function rgbToHex6(v){
   var s=String(v||'').trim();
@@ -3386,8 +3453,8 @@ function richLeaf(text, fmt, out){
     if(!s) return;
     var segs=s.split('\n');
     for(var i=0;i<segs.length;i++){
-      if(i>0) out.push({k:'br', b:fmt.b, u:fmt.u, c:fmt.c});
-      if(segs[i]) out.push({k:'t', v:segs[i], b:!!fmt.b, u:!!fmt.u, c:fmt.c||'', s:!!fmt.s, h:!!fmt.h});
+      if(i>0) out.push({k:'br', b:fmt.b, u:fmt.u, c:fmt.c, bx:!!fmt.box});
+      if(segs[i]) out.push({k:'t', v:segs[i], b:!!fmt.b, u:!!fmt.u, c:fmt.c||'', s:!!fmt.s, h:!!fmt.h, bx:!!fmt.box});
     }
   }
   while((m=re.exec(text))!==null){
@@ -3451,6 +3518,19 @@ function richHTML(text, pids, opt){
   opt=opt||{};
   var ops=[];
   richCollect(String(text==null? '' : text), {b:false,u:false,c:'',s:false,h:false}, ops, 0);
+  /* #120 [box]…[/box] — 문단 경계의 빈 줄은 버리고 상자 열기/닫기 표시를 심는다 */
+  for(var bi=0;bi<ops.length;bi++){
+    if(!ops[bi].bx || ops[bi].k==='boxopen') continue;
+    var bj=bi;
+    while(bj<ops.length && ops[bj].bx) bj++;
+    while(bi<bj && ops[bi].k==='br'){ ops.splice(bi,1); bj--; }
+    while(bj>bi && ops[bj-1].k==='br'){ ops.splice(bj-1,1); bj--; }
+    /* 상자 앞뒤의 줄바꿈 하나는 상자(블록)가 이미 줄을 나누므로 걸러 낸다 — 빈 줄이 생기지 않게 */
+    if(ops[bj] && ops[bj].k==='br') ops.splice(bj,1);
+    if(bi>0 && ops[bi-1] && ops[bi-1].k==='br'){ ops.splice(bi-1,1); bi--; bj--; }
+    if(bj>bi){ ops.splice(bj,0,{k:'boxclose'}); ops.splice(bi,0,{k:'boxopen'}); bi=bj+1; }
+    else { ops.splice(bi,0,{k:'boxopen'},{k:'boxclose'}); bi+=2; }
+  }
   var lay=opt.layout || (opt.grid===false? 'big':'2col');
   var gridOn=(lay!=='big'), zoomOn=!!opt.phzoom;
   var out='';
@@ -3458,7 +3538,17 @@ function richHTML(text, pids, opt){
   var skipLine=false, atLineStart=true, hideBrOnce=false;
   for(var i=0;i<ops.length;i++){
     var op=ops[i];
+    if(op.k==='boxopen'){ out+='<div class="co-b">'; atLineStart=true; continue; }
+    if(op.k==='boxclose'){ out+='</div>'; atLineStart=true; hideBrOnce=false; continue; }
     if(op.k==='br'){ out+=hideBrOnce? '<br class="lht-br">':'<br>'; hideBrOnce=false; skipLine=false; atLineStart=true; continue; }
+    /* #118 한 줄이 --- 이면 노션처럼 가로 구분선으로 보여 준다 (저장 글자는 `---` 그대로) */
+    if(atLineStart && op.k==='t' && op.v.trim()==='---'){
+      var nx0=ops[i+1];
+      if(!nx0 || nx0.k==='br' || nx0.k==='boxclose' || nx0.k==='boxopen'){
+        out+='<span class="hr-g" contenteditable="false" data-hr="1" role="separator" aria-label="가로 구분선"></span>';
+        atLineStart=false; continue;
+      }
+    }
     if(op.k==='ph'){
       var pid=(pids||[])[op.n-1];
       if(pid && PhotoCache.has(pid)){
@@ -3513,6 +3603,10 @@ function richHTML(text, pids, opt){
   }
   /* 글 끝이 줄바꿈이면 커서가 설 filler <br>을 하나 더 둔다 (#79 — 저장 글자로 되돌릴 때 줄바꿈으로 세지 않게 표시) */
   if(lastKind==='br' || /\n$/.test(String(text==null? '' : text))) out+=hideBrOnce? '<br class="lht-br" data-filler="1">' : '<br data-filler="1">';
+  /* #123 사진(또는 사진 그리드)이 맨 첫 줄이면 그 위에 글을 쓸 수 있는 빈 줄을 둔다 */
+  if(/^<span class="(re-grid|re-ph)\b/.test(out)) out='<div class="re-pre"><br></div>'+out;
+  /* #120 빈 네모칸은 커서가 설 <br> 하나를 둔다 */
+  if(out.indexOf('<div class="co-b"></div>')>=0) out=out.split('<div class="co-b"></div>').join('<div class="co-b"><br></div>');
   return out;
 }
 function richFmtDelta(st, fmt){
@@ -3610,6 +3704,35 @@ function richWalk(node, fmt, st){
     }
     if(n.classList && n.classList.contains('re-ph')){ richEmitPh(n, st); continue; }
     if(n.classList && n.classList.contains('cb-g')){ richEmitCb(n, st); continue; }
+    /* #118 가로 구분선 칩 → 저장 글자 `---` */
+    if(n.classList && n.classList.contains('hr-g')){
+      st.out+=richFmtDelta(st, RICH_CLOSED);
+      var hs=st.out.length;
+      if(st.c && st.c.node===n && st.caretAt==null) st.caretAt=hs+3;
+      st.out+='---';
+      continue;
+    }
+    /* #120 네모칸 → [box]…[/box] (안쪽 서식은 그대로) */
+    if(n.classList && n.classList.contains('co-b')){
+      st.out+=richFmtDelta(st, RICH_CLOSED);
+      if(st.out && st.out.slice(-1)!=='\n') st.out+='\n';
+      st.out+='[box]\n';
+      richWalk(n, {b:false,u:false,c:'',s:false,h:false}, st);
+      if(st.out.slice(-1)!=='\n') st.out+='\n';
+      st.out+='[/box]';
+      /* 다음이 <br>·문단이면 그쪽이 줄을 나누므로 줄바꿈을 더하지 않는다(빈 줄이 쌓이지 않게) */
+      var nxb=n.nextSibling;
+      var nb=(nxb && nxb.nodeType===1 && (nxb.tagName==='BR' || nxb.tagName==='DIV' || nxb.tagName==='P' || nxb.tagName==='LI'));
+      if(!nb) st.out+='\n';
+      continue;
+    }
+    /* #123 사진 위 빈 줄 — 비어 있으면 저장 글자에 아무것도 더하지 않는다 */
+    if(n.classList && n.classList.contains('re-pre')){
+      if(richBlankBlock(n)) continue;
+      richWalk(n, {b:false,u:false,c:'',s:false,h:false}, st);
+      if(st.out && st.out.slice(-1)!=='\n') st.out+='\n';
+      continue;
+    }
     var f2={b:fmt.b, u:fmt.u, c:fmt.c, s:fmt.s, h:fmt.h};
     try{
       var cs=window.getComputedStyle(n);
@@ -4007,21 +4130,135 @@ function richEmitCb(el, st){
   if(st.c && st.c.node===el && st.caretAt==null) st.caretAt=start+len;
   st.out+=ch;
 }
-/* '-[]' 또는 '- []' 쓰고 스페이스를 누르면 ☐ 로 바꿔 준다 */
-function checklistConvert(ed, pids){
+/* #117 편집창의 글자 지도 — 서식 태그(색·굵게)는 빼고 화면에 보이는 글자만 센다.
+   저장 글자로 바꾸면 [c:#…] 같은 표시가 줄 앞에 끼여 `-[]`·`---`를 못 알아보던 문제를 피한다. */
+function richCharMap(ed){
+  var map=[];
+  function walk(node){
+    var kids=node.childNodes||[];
+    for(var i=0;i<kids.length;i++){
+      var n=kids[i];
+      if(n.nodeType===3){
+        var d=n.data||'';
+        for(var k=0;k<d.length;k++){
+          var ch=d.charAt(k);
+          if(ch==='\u200b') continue;   /* 커서 자리용 제로폭 문자는 글자로 세지 않는다 */
+          map.push({n:n,o:k,ch:ch});
+        }
+        continue;
+      }
+      if(n.nodeType!==1) continue;
+      /* 사진·체크·구분선 칩은 글자 하나로 센다 — 줄 앞에 칩이 있으면 `-[]`·`---`로 보지 않는다 */
+      if(n.classList && (n.classList.contains('re-ph')||n.classList.contains('cb-g')||n.classList.contains('hr-g')||n.classList.contains('reph-bar')||n.classList.contains('ph-rsz'))){
+        map.push({n:n, chip:true, ch:'\u0001'});
+        continue;
+      }
+      if(n.getAttribute && n.getAttribute('contenteditable')==='false') continue;
+      if(n.tagName==='BR'){ map.push({n:n,br:true,ch:'\n'}); continue; }
+      var block=(n.tagName==='DIV'||n.tagName==='P'||n.tagName==='LI');
+      if(block && map.length && map[map.length-1].ch!=='\n') map.push({n:n,blk:true,ch:'\n'});
+      walk(n);
+    }
+  }
+  walk(ed);
+  return map;
+}
+function richLineInfoAtCaret(ed){
+  if(!ed || !ed.isConnected) return null;
+  var sel=window.getSelection();
+  if(!sel || !sel.rangeCount) return null;
+  var r=sel.getRangeAt(0);
+  if(!r.collapsed) return null;
+  if(!ed.contains(r.startContainer)) return null;
+  var map=richCharMap(ed), idx=-1, i, e;
+  if(r.startContainer.nodeType===3){
+    for(i=0;i<map.length;i++){ e=map[i]; if(e.n===r.startContainer && !e.br && !e.blk && e.o===r.startOffset){ idx=i; break; } }
+    if(idx<0){ for(i=map.length-1;i>=0;i--){ e=map[i]; if(e.n===r.startContainer && !e.br && !e.blk){ idx=i+1; break; } } }
+  } else {
+    var host=r.startContainer, pos=r.startOffset;
+    if(host===ed || (host.nodeType===1 && ed.contains(host))){
+      var before=(host.childNodes && pos>0)? host.childNodes[pos-1] : null;
+      if(!before) idx=0;
+      else {
+        for(i=map.length-1;i>=0;i--){ e=map[i]; if(e.n===before){ idx=i+1; break; } }
+      }
+    }
+  }
+  if(idx<0) return null;
+  var ls=idx; while(ls>0 && map[ls-1].ch!=='\n') ls--;
+  var le=idx; while(le<map.length && map[le].ch!=='\n') le++;
+  var pre='', suf='';
+  for(i=ls;i<idx;i++) pre+=map[i].ch;
+  for(i=idx;i<le;i++) suf+=map[i].ch;
+  return {map:map, ls:ls, le:le, idx:idx, pre:pre, suf:suf};
+}
+/* 보이는 글자 구간 [from,to) 를 칩 하나로 바꾸고 커서를 칩 뒤에 둔다 */
+function richReplaceWithChip(ed, info, from, to, chip){
+  if(!ed || !info || from>=to) return false;
+  var a=info.map[from], b=info.map[to-1];
+  if(!a || !b || a.br || b.br || a.blk || b.blk || a.chip || b.chip) return false;
+  var r=document.createRange();
+  try{ r.setStart(a.n, a.o); r.setEnd(b.n, b.o+1); }catch(e){ return false; }
+  try{ r.deleteContents(); r.insertNode(chip); }catch(e){ return false; }
+  var sel=window.getSelection();
+  try{
+    var nr=document.createRange(); nr.setStartAfter(chip); nr.collapse(true);
+    sel.removeAllRanges(); sel.addRange(nr);
+  }catch(e){}
+  return true;
+}
+/* '-[]' 또는 '- []' 쓰고 스페이스(또는 엔터)를 누르면 ☐ 로 바꿔 준다 — 색·굵게가 섞여 있어도 */
+function checklistConvert(ed, pids, fromEnter){
   if(!ed || !ed.isConnected || ed.__composing) return false;
-  var off=richCaretOffset(ed);
-  if(off==null) return false;
-  var t=richEditorText(ed);
-  var ls=t.lastIndexOf('\n', off-1)+1;
-  var m=t.slice(ls, off).match(CB_LINE_RE);
+  if(!/\[\s*[xX✓✔]?\s*\]/.test(String(ed.textContent||''))) return false;   /* 빠른 걸러내기 */
+  var info=richLineInfoAtCaret(ed);
+  if(!info) return false;
+  /* 줄 앞에서 `-[]` 를 치면 그 줄이 체크 항목이 된다 — 뒤에 글이 있어도 그대로 항목 글이 된다 */
+  var m=(info.pre+(fromEnter? ' ':'')).match(CB_LINE_RE);
   if(!m) return false;
-  /* #80 상자 칩(.cb-g)이 이미 오른쪽 여백 4px 을 갖고 있어 뒤 공백은 넣지 않는다 */
-  var head=m[1]+(m[2]? CB_ON : CB_OFF);
-  ed.innerHTML=richHTML(t.slice(0, ls)+head+t.slice(off), pids||[], {layout:richLayoutOf(ed), phzoom:true});
+  var from=info.ls+m[1].length;
+  var wrap=document.createElement('span');
+  wrap.innerHTML=cbChipHTML(m[2]? 1 : 0);
+  var chip=wrap.firstChild;
+  if(!chip) return false;
+  if(!richReplaceWithChip(ed, info, from, info.idx, chip)) return false;
   ed.classList.remove('is-empty');
+  autoGrow(ed);
+  return true;
+}
+/* #118 한 줄이 `---` 이면 노션처럼 가로 구분선 칩으로 바꾼다 (저장 글자는 `---` 그대로) */
+function dividerConvert(ed, fromEnter){
+  if(!ed || !ed.isConnected || ed.__composing) return false;
+  if(String(ed.textContent||'').indexOf('---')<0) return false;   /* 빠른 걸러내기 */
+  var info=richLineInfoAtCaret(ed);
+  if(!info) return false;
+  if(/\S/.test(info.suf)) return false;
+  if(!/^\s*---\s*$/.test(info.pre+(fromEnter? ' ' : ''))) return false;
+  var chip=document.createElement('span');
+  chip.className='hr-g'; chip.setAttribute('contenteditable','false');
+  chip.setAttribute('data-hr','1'); chip.setAttribute('role','separator'); chip.setAttribute('aria-label','가로 구분선');
+  if(!richReplaceWithChip(ed, info, info.ls, info.idx, chip)) return false;
+  autoGrow(ed);
+  return true;
+}
+/* #120 커서 자리에 포스트잇형 네모칸을 넣고 그 안에 커서를 둔다 */
+function insertCallout(ed){
+  if(!ed || !ed.isConnected) return false;
   try{ ed.focus({preventScroll:true}); }catch(e){}
-  richSetCaretByOffset(ed, Math.min(ls+head.length, richEditorText(ed).length));
+  var sel=window.getSelection();
+  var r=(sel && sel.rangeCount)? sel.getRangeAt(0) : null;
+  if(!r || !ed.contains(r.commonAncestorContainer)){ richPlaceCaretEnd(ed); r=(sel && sel.rangeCount)? sel.getRangeAt(0) : null; }
+  if(!r) return false;
+  try{ r.deleteContents(); }catch(e){}
+  var box=document.createElement('div');
+  box.className='co-b';
+  box.appendChild(document.createElement('br'));
+  try{ r.insertNode(box); }catch(e){ return false; }
+  try{
+    var nr=document.createRange(); nr.setStart(box,0); nr.collapse(true);
+    sel.removeAllRanges(); sel.addRange(nr);
+  }catch(e){}
+  ed.classList.remove('is-empty');
   autoGrow(ed);
   return true;
 }
@@ -4386,7 +4623,13 @@ function richFocusRange(ed){
   try{ ed.focus({preventScroll:true}); }catch(e){ try{ ed.focus(); }catch(_){} }
   if(sel && sel.rangeCount){
     var r0=sel.getRangeAt(0);
-    if(ed.contains(r0.commonAncestorContainer)) return r0;
+    if(ed.contains(r0.commonAncestorContainer)){
+      /* #119 PC에서 버튼을 누르는 사이 선택이 접혔더라도, 방금 잡아 둔 블록이 있으면 그 블록에 적용한다 */
+      if(r0.collapsed && lastRichRange && !lastRichRange.collapsed && ed.contains(lastRichRange.commonAncestorContainer)){
+        try{ var rb=lastRichRange.cloneRange(); sel.removeAllRanges(); sel.addRange(rb); return sel.getRangeAt(0); }catch(e){}
+      }
+      return r0;
+    }
   }
   if(lastRichRange && ed.contains(lastRichRange.commonAncestorContainer)){
     try{ sel.removeAllRanges(); sel.addRange(lastRichRange); return lastRichRange; }catch(e){}
@@ -4555,6 +4798,63 @@ function richExpandToLines(ed, r){
   while(ls<le && txt.charAt(ls)==='\n') ls++;
   var nr=richRangeByOffsets(ed, ls, le);
   return nr||r;
+}
+/* #119 블록이 줄 경계에 맞는지 — 줄 중간을 블록(.lht-e)으로 감싸면 그 줄이 갈라져 보인다.
+   저장 글자 오프셋([s]…[/s] 같은 표시가 끼면 어긋난다) 대신 화면에 보이는 글자로 따진다. */
+function richMapIndexOf(map, node, off){
+  if(!map || !node) return null;
+  var i, e, after=-1;
+  if(node.nodeType===3){
+    for(i=0;i<map.length;i++){ e=map[i]; if(e.n===node){ if(e.o===off) return i; if(e.o<off) after=i; } }
+    return after>=0? after+1 : null;
+  }
+  if(node.nodeType===1){
+    if(!(off>0)) return 0;
+    var before=(node.childNodes && off>0)? node.childNodes[off-1] : null;
+    if(!before) return null;
+    for(i=map.length-1;i>=0;i--){
+      e=map[i];
+      if(!e.n) continue;
+      if(e.n===before) return i+1;
+      if(e.n.parentNode && (e.n.parentNode===before || (before.contains && before.contains(e.n)))) return i+1;
+    }
+  }
+  return null;
+}
+/* 화면 글자 지도로 줄 범위를 만든다 — 저장 글자 오프셋([s]·\u200b)과 무관하게 정확하다 */
+function richRangeFromMap(map, from, to){
+  if(!map) return null;
+  while(from<to && (map[from].br || map[from].blk)) from++;
+  while(to>from && (map[to-1].br || map[to-1].blk)) to--;
+  if(to<=from) return null;
+  var a=map[from], b=map[to-1];
+  if(a.chip || b.chip) return null;
+  var r=document.createRange();
+  try{ r.setStart(a.n, a.o); r.setEnd(b.n, b.o+1); }catch(e){ return null; }
+  return r;
+}
+function richLineRangeDom(ed, r){
+  if(!ed || !r) return null;
+  var map=richCharMap(ed);
+  var a=richMapIndexOf(map, r.startContainer, r.startOffset);
+  var b=richMapIndexOf(map, r.endContainer, r.endOffset);
+  if(a==null || b==null) return null;
+  var ls=a; while(ls>0 && map[ls-1].ch!=='\n') ls--;
+  var le=b; while(le<map.length && map[le].ch!=='\n') le++;
+  return richRangeFromMap(map, ls, le);
+}
+function richRangeLineAligned(ed, r){
+  if(!ed || !r) return false;
+  var map=richCharMap(ed);
+  var a=richMapIndexOf(map, r.startContainer, r.startOffset);
+  var b=richMapIndexOf(map, r.endContainer, r.endOffset);
+  if(a==null || b==null) return false;
+  var ls=a; while(ls>0 && map[ls-1].ch!=='\n') ls--;
+  var le=b; while(le<map.length && map[le].ch!=='\n') le++;
+  var pre='', suf='', i;
+  for(i=ls;i<a;i++) pre+=map[i].ch;
+  for(i=b;i<le;i++) suf+=map[i].ch;
+  return !/\S/.test(pre) && !/\S/.test(suf);
 }
 function richWrapRangeClass(ed, r, cls){
   var sel=window.getSelection();
@@ -4799,13 +5099,18 @@ function richApplyFmt(ed, kind, color){
     var caret=!!r0.collapsed, at=null;
     if(caret) at=richTextFromEl(ed, {caret:{node:r0.startContainer, off:r0.startOffset}}).caretAt;
     if(kind==='h'){
-      var rl=richExpandToLines(ed, r0);
+      /* #119 블록·커서 모두 '줄 경계'로 넓혀 감싼다 — 줄 중간에 블록을 넣어 줄이 갈라지던 문제 방지.
+         화면 글자 지도(richLineRangeDom)를 먼저 쓰고, 안 되면 예전 오프셋 방식으로 물러난다. */
+      var rl=richLineRangeDom(ed, r0);
+      if(!rl) rl=richExpandToLines(ed, r0);
+      if(rl && !rl.collapsed && !richRangeLineAligned(ed, rl)) rl=null;
       if(rl && !rl.collapsed){
         var el=richWrapRangeClass(ed, rl, cls);
         if(el && el.nodeType===1){ richHideBlockBrs(el); richSyncBlockBrs(ed); }
         if(el && caret && at!=null) richSetCaretByOffset(ed, at);
         return !!el;
       }
+      if(!caret) return false;
       return richTypingSpan(ed, r0, cls);
     }
     if(caret) return richTypingSpan(ed, r0, cls);
@@ -4821,6 +5126,9 @@ function richEditorKey(e, ed, mode){
     if(composing) return;
     e.preventDefault();
     if(mode==='memo' && !e.shiftKey && memoEnterFold(ed)) return;
+    /* #117·#118 엔터로도 체크리스트·구분선 (색이 섞여 있어도) */
+    checklistConvert(ed, null, true);
+    dividerConvert(ed, true);
     richInsertText(ed, '\n');
     if(mode==='memo') memoAfterEdit(ed); else syncSectionText(ed);
     return;
@@ -4921,6 +5229,64 @@ function applyTemplate(cid, text){
     if(art.scrollIntoView) art.scrollIntoView({block:'center'});
   }
   toast(cur.trim()? '양식을 글 뒤에 붙였어요' : '양식을 불러왔어요');
+}
+/* #121 `📋 양식`·`🧾 루틴` — 짧게 누르면 저장된 것을 바로 넣고, 길게(약 450ms) 누르면 설정 창.
+   PC는 오른쪽 버튼(우클릭)으로도 설정을 연다. */
+var qTap={btn:null,x:0,y:0,timer:0,long:false}, qTapSuppress=0;
+function qTapClear(){ if(qTap.timer){ clearTimeout(qTap.timer); qTap.timer=0; } qTap.btn=null; }
+function quickTemplate(cid){
+  var tpl=(state.settings.templates||{})[cid];
+  if(tpl && String(tpl.t||'').trim()){ applyTemplate(cid, tpl.t); return true; }
+  openTemplateSheet(cid);
+  return false;
+}
+function quickRoutine(cid){
+  var list=state.settings.routines||[];
+  if(!list.length){ openRoutineSheet(cid); return false; }
+  var lastId=state.settings.lastRoutineId||'';
+  var rt=lastId? routineById(lastId) : null;
+  if(!rt || !(rt.items||[]).length) rt=list[0];
+  if(!rt || !(rt.items||[]).length){ openRoutineSheet(cid); return false; }
+  if(state.settings) state.settings.lastRoutineId=rt.id;
+  applyRoutine(cid, rt);
+  if(list.length>1) toast('🧾 ‘'+rt.name+'’ 루틴을 넣었어요 · 길게 누르면 다른 루틴', 2800);
+  return true;
+}
+function qTapOpenSettings(btn){
+  if(!btn) return;
+  var art=btn.closest? btn.closest('[data-cat]') : null;
+  var cid=art? art.getAttribute('data-cat') : '';
+  if(!cid) return;
+  if(btn.getAttribute('data-act')==='routine') openRoutineSheet(cid); else openTemplateSheet(cid);
+}
+function qTapStart(e){
+  var b=e.target && e.target.closest? e.target.closest('[data-act="routine"],[data-act="template"]') : null;
+  if(!b) return;
+  qTapClear();
+  qTap.btn=b; qTap.x=e.clientX||0; qTap.y=e.clientY||0; qTap.long=false;
+  qTap.timer=setTimeout(function(){
+    qTap.timer=0;
+    if(!qTap.btn) return;
+    qTap.long=true;
+    qTapSuppress=Date.now();
+    qTapOpenSettings(qTap.btn);
+  }, 450);
+}
+function qTapMove(e){
+  if(!qTap.btn) return;
+  if(Math.abs((e.clientX||0)-qTap.x)>12 || Math.abs((e.clientY||0)-qTap.y)>12) qTapClear();
+}
+function qTapEnd(){
+  if(!qTap.btn) return;
+  var b=qTap.btn, wasLong=qTap.long;
+  if(qTap.timer){ clearTimeout(qTap.timer); qTap.timer=0; }
+  qTap.btn=null; qTap.long=false;
+  qTapSuppress=Date.now();
+  if(wasLong || !b.isConnected) return;
+  var art=b.closest? b.closest('[data-cat]') : null;
+  var cid=art? art.getAttribute('data-cat') : '';
+  if(!cid) return;
+  if(b.getAttribute('data-act')==='routine') quickRoutine(cid); else quickTemplate(cid);
 }
 /* ══════════════════ #96 단골 루틴 — 자주 쓰는 체크리스트를 한 번에 ══════════════════ */
 function routinesTouch(){
@@ -5544,49 +5910,113 @@ function fmtBaseDotHTML(memo){
   if(memo) return '<button class="fdot base" type="button" data-mfmt="c0" aria-label="기본 글자색" title="기본 글자색"></button>';
   return '<button class="fdot base" type="button" data-act="fmt" data-fmt="c0" aria-label="기본 글자색" title="기본 글자색"></button>';
 }
-/* #104·#106 Aa — 작은 글씨·줄간격 좁게 두 토글을 펼치는 버튼과 패널 */
-function fmtAaButtonHTML(memo){
-  return memo
-    ? '<button class="fmt aa" type="button" data-maa="1" aria-expanded="false" aria-label="글씨 크기·줄간격" title="글씨 크기·줄간격">Aa</button>'
-    : '<button class="fmt aa" type="button" data-act="aa" aria-expanded="false" aria-label="글씨 크기·줄간격" title="글씨 크기·줄간격">Aa</button>';
+/* #122 서식 줄 재구성 — Aa 안에 묶여 있던 작은 글씨·줄간격을 1탭 토글로 꺼내고,
+   색 동그라미들은 색상 버튼 하나로 합쳐 누르면 플로팅 팝오버로 펼친다. */
+function fmtTogButtonHTML(kind, memo){
+  var isS=(kind==='s');
+  var attr=memo? ' data-mfmt="'+kind+'"' : ' data-act="fmt" data-fmt="'+kind+'"';
+  var name=isS? '작은 글씨' : '줄간격 좁게';
+  return '<button class="fmt tog '+(isS?'sm':'lh')+'" type="button"'+attr+' aria-pressed="false" aria-label="'+name+'" title="'+name+'">'+(isS? 'A⁻' : '↕')+'</button>';
 }
-function fmtAaPanelHTML(memo){
-  var p=memo? ' data-mfmt="' : ' data-act="fmt" data-fmt="';
-  return '<div class="aa-panel">'
-    +'<button class="aa-tog" type="button"'+p+'s" aria-pressed="false">작은 글씨</button>'
-    +'<button class="aa-tog" type="button"'+p+'h" aria-pressed="false">↕ 줄간격 좁게</button>'
-  +'</div>';
-}
-function fmtMoreButtonHTML(memo){
+function fmtColorButtonHTML(memo){
   return memo
-    ? '<button class="fmt more" type="button" data-mmore="1" aria-expanded="false" aria-label="다른 글자색" title="다른 글자색">+</button>'
-    : '<button class="fmt more" type="button" data-act="fmtmore" aria-expanded="false" aria-label="다른 글자색" title="다른 글자색">+</button>';
+    ? '<button class="fmt color" type="button" data-mcolorbtn="1" aria-label="글자색" title="글자색">🎨</button>'
+    : '<button class="fmt color" type="button" data-act="color" aria-label="글자색" title="글자색">🎨</button>';
+}
+function fmtCalloutButtonHTML(){
+  return '<button class="fmt callout" type="button" data-act="callout" aria-label="네모칸(포스트잇) 넣기" title="네모칸(포스트잇) 넣기">▭</button>';
 }
 /* Aa 패널의 두 토글(작은 글씨·줄간격 좁게)이 지금 커서·선택에 켜져 있는지 보여 준다 */
 function syncAaChips(ed, row){
   if(!ed || !row) return;
-  Array.prototype.forEach.call(row.querySelectorAll('.aa-tog'), function(b){
+  Array.prototype.forEach.call(row.querySelectorAll('.fmt.tog'), function(b){
     var k=b.getAttribute('data-fmt')||b.getAttribute('data-mfmt')||'';
     var on=richClassOnSel(ed, (k==='s')? 'fs' : 'lht-e');
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on? 'true':'false');
   });
 }
+/* 색상 팝오버 — 카드 밖(화면 고정)에 떠서 PC에서도 줄바꿈되지 않는다 */
+var colorPopEl=null;
+function closeColorPop(){
+  if(!colorPopEl) return;
+  try{ colorPopEl.remove(); }catch(e){}
+  colorPopEl=null;
+  document.removeEventListener('pointerdown', colorPopOutside, true);
+  document.removeEventListener('keydown', colorPopKey, true);
+}
+function colorPopOutside(e){
+  if(colorPopEl && !colorPopEl.contains(e.target)) closeColorPop();
+}
+function colorPopKey(e){ if(e.key==='Escape') closeColorPop(); }
+function openColorPop(btn, memo){
+  if(!btn) return;
+  if(colorPopEl && colorPopEl.__for===btn){ closeColorPop(); return; }
+  closeColorPop();
+  var pop=document.createElement('div');
+  pop.className='cpop';
+  pop.__for=btn;
+  pop.__memo=!!memo;
+  var html='<span class="cpop-lab">글자색</span>'
+    +'<button class="fdot base" type="button" data-cpop="c0" aria-label="기본 글자색" title="기본 글자색"></button>';
+  FMT_COLORS.forEach(function(f){
+    html+='<button class="fdot" type="button" data-cpop="'+f.hex+'" style="--c:'+f.hex+'" aria-label="'+f.name+'" title="'+f.name+'"></button>';
+  });
+  pop.innerHTML=html;
+  document.body.appendChild(pop);
+  var r=btn.getBoundingClientRect(), w=pop.offsetWidth, h=pop.offsetHeight;
+  var vw=window.innerWidth||document.documentElement.clientWidth;
+  var vh=window.innerHeight||document.documentElement.clientHeight;
+  var left=Math.min(Math.max(6, r.right-w), Math.max(6, vw-w-6));
+  var top=r.bottom+6;
+  if(top+h>vh-6) top=Math.max(6, r.top-h-6);
+  pop.style.left=Math.round(left)+'px';
+  pop.style.top=Math.round(top)+'px';
+  colorPopEl=pop;
+  pop.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); }, true);
+  pop.addEventListener('click', function(e){
+    var d=e.target.closest? e.target.closest('[data-cpop]') : null;
+    if(!d) return;
+    e.preventDefault(); e.stopPropagation();
+    var v=d.getAttribute('data-cpop')||'c0';
+    var memo2=!!pop.__memo, anchor=pop.__for;
+    closeColorPop();
+    applyColorChoice(memo2, v, anchor);
+  });
+  setTimeout(function(){
+    document.addEventListener('pointerdown', colorPopOutside, true);
+    document.addEventListener('keydown', colorPopKey, true);
+  }, 0);
+}
+function applyColorChoice(memo, v, anchor){
+  var kind=(v==='c0')? 'c0' : 'c';
+  var hex=(v==='c0')? '' : v;
+  if(memo){
+    var ed=document.querySelector('#memoBodyIn');
+    if(!ed || !memoDraft) return;
+    richApplyFmt(ed, kind, hex);
+    try{ memoAfterEdit(ed); }catch(e){}
+    return;
+  }
+  var art=anchor && anchor.closest? anchor.closest('[data-cat]') : null;
+  var ed2=art? art.querySelector('.sec-text') : null;
+  if(!ed2) return;
+  try{ ed2.focus({preventScroll:true}); }catch(e){}
+  richApplyFmt(ed2, kind, hex);
+  syncSectionText(ed2);
+  syncAaChips(ed2, art.querySelector('.fmt-row'));
+}
 function fmtRowHTML(c){
   var tpl=(state.settings.templates||{})[c.id];
-  var main=FMT_COLORS.slice(0,3).map(function(f){ return fmtDotHTML(f,false); }).join('');
-  var extra=FMT_COLORS.slice(3).map(function(f){ return fmtDotHTML(f,false); }).join('');
   return '<div class="fmt-row">'
-    +'<button class="fmt routine" type="button" data-act="routine" aria-label="단골 루틴 넣기" title="저장해 둔 체크리스트를 한 번에 넣기">🧾 루틴</button>'
-    +'<button class="fmt tpl'+(tpl?' has':'')+'" type="button" data-act="template" aria-label="영역 양식" title="이 영역의 양식 저장·불러오기">📋 양식</button>'
+    +'<button class="fmt routine" type="button" data-act="routine" aria-label="단골 루틴 넣기" title="짧게 누르면 바로 넣기 · 길게 누르면 편집">🧾 루틴</button>'
+    +'<button class="fmt tpl'+(tpl?' has':'')+'" type="button" data-act="template" aria-label="영역 양식" title="짧게 누르면 바로 넣기 · 길게 누르면 설정">📋 양식</button>'
     +'<button class="fmt b" type="button" data-act="fmt" data-fmt="b" aria-label="굵게" title="굵게">B</button>'
     +'<button class="fmt u" type="button" data-act="fmt" data-fmt="u" aria-label="밑줄" title="밑줄">U</button>'
-    +fmtAaButtonHTML(false)
-    +'<span class="fdots">'+main+'</span>'
-    +'<span class="fdots fdots-base">'+fmtBaseDotHTML(false)+'</span>'
-    +fmtMoreButtonHTML(false)
-    +'<div class="fdots fmt-more">'+extra+'</div>'
-    +fmtAaPanelHTML(false)
+    +fmtTogButtonHTML('s', false)
+    +fmtTogButtonHTML('h', false)
+    +fmtColorButtonHTML(false)
+    +fmtCalloutButtonHTML()
   +'</div>';
 }
 function sectionHTML(c){
@@ -5883,26 +6313,30 @@ function updateTodayAnalysis(){
   renderMiniSummary();
   updateWeekAnalysis();
 }
-/* #45 달력 오른쪽 — 영역별 진행시간만 보는 미니 Today 요약 (비중·% 막대와 3개 총시간 박스 없음) */
+/* #45 달력 오른쪽 — 영역별 진행시간만 보는 미니 Today 요약 (비중·% 막대와 3개 총시간 박스 없음)
+   #124 했든 안 했든 활성 영역을 모두 보여 준다(안 한 영역은 0분·흐리게). PC·휴대폰 공통. */
 var MINI_LIMIT=7;
 function miniTodayHTML(secs){
-  var rows=[], tot=0;
+  var rows=[], tot=0, done=0;
   visibleCats().forEach(function(c){
     var s=secs? secs[c.id] : null;
     var m=s? Math.max(0, Math.round(Number(s.m)||0)) : 0;
-    if(m>0) rows.push({c:c, m:m});
+    if(m>0) done++;
+    tot+=m;
+    rows.push({c:c, m:m});
   });
-  rows.forEach(function(r){ tot+=r.m; });
   if(!rows.length){
-    return '<div class="tdm-h">Today</div><div class="tdm-empty">아직 기록이 없어요.<br>영역별 시간을 적으면 여기에 모여요.</div>';
+    return '<div class="tdm-h">Today</div><div class="tdm-empty">보이는 영역이 없어요.<br>영역 추가에서 영역을 만들어 보세요.</div>';
   }
-  var head='<div class="tdm-h">이 날 <b>'+rows.length+'</b>개 영역 · <b>'+fmtMin(tot)+'</b></div>';
-  var body=rows.slice(0,MINI_LIMIT).map(function(r){
+  /* 기록한 영역을 시간순으로 위에, 0분 영역은 아래에 */
+  rows.sort(function(a,b){ return (b.m-a.m) || ((a.c.order||0)-(b.c.order||0)); });
+  var head='<div class="tdm-h">이 날 <b>'+done+'</b>/<b>'+rows.length+'</b> 영역 · <b>'+fmtMin(tot)+'</b></div>';
+  var body=rows.map(function(r){
     /* #73 영역 줄을 누르면 오른쪽 본문의 그 영역 카드로 이동 */
-    return '<div class="tdm-row'+(isEnglish(r.c)?'':' other')+'" role="button" tabindex="0" data-tdmcat="'+esc(r.c.id)+'" title="'+esc(catBase(r.c)+' 영역으로 이동')+'"><i class="gdd"></i><span class="nmm">'+esc(catBase(r.c))+'</span><b>'+fmtMin(r.m)+'</b></div>';
+    var zero=(r.m<=0);
+    return '<div class="tdm-row'+(isEnglish(r.c)?'':' other')+(zero?' zero':'')+'" role="button" tabindex="0" data-tdmcat="'+esc(r.c.id)+'" title="'+esc(catBase(r.c)+' 영역으로 이동')+'"><i class="gdd"></i><span class="nmm">'+esc(catBase(r.c))+'</span><b>'+(zero? '0분' : fmtMin(r.m))+'</b></div>';
   }).join('');
-  var more=rows.length>MINI_LIMIT? '<div class="tdm-more">+'+(rows.length-MINI_LIMIT)+'개 더</div>' : '';
-  return head+body+more;
+  return head+body;
 }
 function readMiniSections(){
   if(viewRange==='day') return sectionsOf(selected);
@@ -5993,11 +6427,13 @@ function richFmt(e){
   /* #104·#106 작은 글씨 — 줄간격([h])은 cbSkipWrap 이 줄을 모아 .lht 로 그리므로 여기서는 표시만 지운다 */
   s=s.replace(/\[s\]([^\n]*?)\[\/s\]/g, function(m,inner){ return inner.trim()? '<span class="fs">'+inner+'</span>' : m; });
   s=s.replace(/\[h\]/g,'').replace(/\[\/h\]/g,'');
+  s=s.replace(/\[box\]/g,'').replace(/\[\/box\]/g,'');
   return s;
 }
 /* 순수 글자만 필요할 때(검색 요약·복사·인쇄 텍스트) 서식 기호를 걷어 낸다 */
 function stripFmt(t){
   return String(t==null?'':t)
+    .replace(/\[box\]/g,'').replace(/\[\/box\]/g,'')
     .replace(/\[c:#[0-9A-Fa-f]{6}\]/g,'').replace(/\[\/c\]/g,'')
     .replace(/\*\*/g,'').replace(/__/g,'')
     .replace(/\[s\]/g,'').replace(/\[\/s\]/g,'').replace(/\[h\]/g,'').replace(/\[\/h\]/g,'');
@@ -6038,7 +6474,7 @@ function jTagBreak(t){
 var CB_SKIP_LINE_RE=/^\s*(?:(?:\[c:#[0-9A-Fa-f]{6}\]|\[\/c\]|\*\*|__|\[b\]|\[\/b\]|\[u\]|\[\/u\])\s*)*\u2715/;
 function cbSkipWrap(text){
   var s=String(text==null? '':text);
-  if(s.indexOf(CB_SKIP)<0 && s.indexOf('[h]')<0) return linkify(s);
+  if(s.indexOf(CB_SKIP)<0 && s.indexOf('[h]')<0 && s.indexOf('---')<0) return linkify(s);
   /* #116 [h]가 없는 글은 fmtGroupText 가 줄을 나누지 않고 통째로 lineFn 에 넘겼다 →
      ✕ 줄에 연 취소선(.cb-skip)이 아래 ☑·☐ 줄까지 번졌다. 줄 단위로 적용한다. */
   if(s.indexOf('[h]')<0){
@@ -6053,8 +6489,15 @@ function tightLineInner(line){
   return String(line==null? '':line).replace(/^(\s*)\[h\]/,'$1').replace(/\[\/h\](\s*)$/,'$1');
 }
 function cbSkipLineHTML(line){
-  var h=linkify(line);
-  return CB_SKIP_LINE_RE.test(line)? '<span class="cb-skip">'+h+'</span>' : h;
+  var raw=String(line==null? '':line);
+  /* #118 한 줄이 `---` 이면 가로 구분선 — 굵게·색 표시가 묶여 있어도 */
+  if(raw.indexOf('---')>=0){
+    var plain=raw.replace(/\[c:#[0-9A-Fa-f]{6}\]/g,'').replace(/\[\/c\]/g,'')
+      .replace(/\[\/?[bus h]\]/g,'').replace(/\*\*/g,'').replace(/__/g,'');
+    if(plain.trim()==='---') return '<hr class="dv-hr">';
+  }
+  var h=linkify(raw);
+  return CB_SKIP_LINE_RE.test(raw)? '<span class="cb-skip">'+h+'</span>' : h;
 }
 /* 줄 단위 서식 묶음 — 줄이 아닌 덩어리(.lht) 앞뒤로는 줄바꿈을 더하지 않는다(빈 줄이 생기지 않게) */
 function fmtGroupText(text, lineFn){
@@ -6083,6 +6526,21 @@ function fmtGroupText(text, lineFn){
 function renderTextWithPhotos(text, rawIds, used, opt){
   opt=opt||{};
   var src=String(text||'');
+  /* #120 네모칸 [box]…[/box] — 안쪽도 같은 규칙으로 그리고 상자로 감싼다 */
+  if(src.indexOf('[box]')>=0){
+    var bre=/\[box\]([\s\S]*?)\[\/box\]/g, bout='', blast=0, bm, bhit=false;
+    while((bm=bre.exec(src))!==null){
+      bhit=true;
+      if(bm.index>blast) bout+=renderTextWithPhotos(src.slice(blast, bm.index), rawIds, used, opt);
+      var inner=String(bm[1]||'').replace(/^\n+/,'').replace(/\n+$/,'');
+      bout+='<div class="co-b">'+(inner.trim()? renderTextWithPhotos(inner, rawIds, used, opt) : '<br>')+'</div>';
+      blast=bm.index+bm[0].length;
+    }
+    if(bhit){
+      if(blast<src.length) bout+=renderTextWithPhotos(src.slice(blast), rawIds, used, opt);
+      return bout;
+    }
+  }
   var pids=rawIds.filter(function(id){ return PhotoCache.has(id); });
   var re=new RegExp(PHOTO_MARK_RE.source,'g');
   var tokens=[], last=0, m;
@@ -7363,7 +7821,12 @@ function openSheet(html, mount, key){
   b.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';
   document.body.appendChild(b);
   sheetEl=b; sheetKey=key||'sheet';
-  b.addEventListener('click', function(e){ if(e.target===b) closeSheetUI(); });
+  b.__openedAt=Date.now();
+  b.addEventListener('click', function(e){
+    /* 방금 연 시트가 같은 손가락·마우스의 남은 클릭으로 곧바로 닫히지 않게 */
+    if(Date.now()-b.__openedAt<450) return;
+    if(e.target===b) closeSheetUI();
+  });
   Array.prototype.forEach.call(b.querySelectorAll('[data-close]'), function(x){
     x.addEventListener('click', function(){ closeSheetUI(); });
   });
@@ -8633,6 +9096,7 @@ function selectDate(ds){
   updateDraftBadge();
   if(activeTab==='read') renderRead();
   renderPcSide();
+  syncHdrDate();
   if(changed) histPushNav();
   uiPersistNow();
 }
@@ -8689,6 +9153,7 @@ function switchTab(name){
   }
   window.scrollTo(0,0);
   renderPcSide();
+  syncHdrDate();
   if(changed) histPushNav();
   uiPersistNow();
 }
@@ -8709,6 +9174,7 @@ function renderAll(){
   renderExp();
   renderCumStats();
   applyTip();
+  syncHdrDate();
 }
 function applyTip(){
   $('tipBanner').hidden = !!state.settings.tipDismissed;
@@ -11764,7 +12230,20 @@ function memoToggleBlocks(src){
 function memoPlainHTML(s){
   /* #40 메모 본문도 색·굵게·밑줄 표시를 실제 서식으로 보여 준다 */
   /* #50 체크리스트도 같은 네모 상자로 · #104 작은 글씨·좁은 줄간격도 그대로 */
-  return s? '<div class="memo-p">'+cbRenderHTML(fmtGroupText(s, linkify))+'</div>' : '';
+  /* #120 [box]…[/box] 는 네모칸으로 */
+  var src=String(s==null? '':s);
+  if(src.indexOf('[box]')>=0){
+    var re=/\[box\]([\s\S]*?)\[\/box\]/g, out='', last=0, m, hit=false;
+    while((m=re.exec(src))!==null){
+      hit=true;
+      if(m.index>last) out+=memoPlainHTML(src.slice(last, m.index));
+      var inner=String(m[1]||'').replace(/^\n+/,'').replace(/\n+$/,'');
+      out+='<div class="co-b">'+(inner.trim()? memoPlainHTML(inner) : '<br>')+'</div>';
+      last=m.index+m[0].length;
+    }
+    if(hit){ if(last<src.length) out+=memoPlainHTML(src.slice(last)); return out; }
+  }
+  return s? '<div class="memo-p">'+cbRenderHTML(cbSkipWrap(s))+'</div>' : '';
 }
 /* ── 메모 본문 문법 (2026-11-24 개편) ──
    ① `> 제목` 한 줄이 접었다 펴는 토글의 제목, 그 아래 앞을 2칸 들인 줄들이 토글 내용
@@ -12038,17 +12517,13 @@ function memoInsertText(txt, root){
   }
 }
 function memoFmtRowHTML(){
-  var main=FMT_COLORS.slice(0,3).map(function(f){ return fmtDotHTML(f,true); }).join('');
-  var extra=FMT_COLORS.slice(3).map(function(f){ return fmtDotHTML(f,true); }).join('');
   return '<div class="fmt-row me-fmt">'
     +'<button class="fmt b" type="button" data-mfmt="b" aria-label="굵게" title="굵게">B</button>'
     +'<button class="fmt u" type="button" data-mfmt="u" aria-label="밑줄" title="밑줄">U</button>'
-    +fmtAaButtonHTML(true)
-    +'<span class="fdots">'+main+'</span>'
-    +'<span class="fdots fdots-base">'+fmtBaseDotHTML(true)+'</span>'
-    +fmtMoreButtonHTML(true)
-    +'<div class="fdots fmt-more">'+extra+'</div>'
-    +fmtAaPanelHTML(true)
+    +fmtTogButtonHTML('s', true)
+    +fmtTogButtonHTML('h', true)
+    +fmtColorButtonHTML(true)
+    +'<button class="fmt callout" type="button" data-mcallout="1" aria-label="네모칸(포스트잇) 넣기" title="네모칸(포스트잇) 넣기">▭</button>'
   +'</div>';
 }
 /* 메모 편집창 DOM → memoDraft.body 동기화 */
@@ -12154,10 +12629,11 @@ function openMemoEditor(id, opts){
         richInsertText(bodyEd, '\n');
         memoAfterEdit(bodyEd);
       });
-      /* #50 '-[]' 쓰고 스페이스 → 체크 상자 */
+      /* #50 '-[]' 쓰고 스페이스 → 체크 상자 · #118 '---' → 가로 구분선 */
       bodyEd.addEventListener('input', function(){
         if(bodyEd.__composing) return;
         if(checklistConvert(bodyEd, (memoDraft&&memoDraft.photos)||[])) noteSel();
+        if(dividerConvert(bodyEd)) noteSel();
       });
       bodyEd.addEventListener('paste', function(e){
         var cd=e.clipboardData||window.clipboardData;
@@ -12228,25 +12704,18 @@ function openMemoEditor(id, opts){
         richSetCaretByOffset(bodyEd, Math.min(s0+2, richEditorText(bodyEd).length));
         return;
       }
-      var maa=e.target.closest('[data-maa]');
+      var maa=e.target.closest('[data-mcolorbtn]');
       if(maa){
         e.preventDefault();
-        var rowAa=maa.closest('.fmt-row');
-        if(rowAa && bodyEd){
-          var onAa=rowAa.classList.toggle('aa-open');
-          maa.setAttribute('aria-expanded', onAa? 'true':'false');
-          if(onAa) syncAaChips(bodyEd, rowAa);
-        }
+        openColorPop(maa, true);
         return;
       }
-      var mmo=e.target.closest('[data-mmore]');
-      if(mmo){
+      var mcall=e.target.closest('[data-mcallout]');
+      if(mcall){
         e.preventDefault();
-        var rowMo=mmo.closest('.fmt-row');
-        if(rowMo){
-          var onMo=rowMo.classList.toggle('more-open');
-          mmo.setAttribute('aria-expanded', onMo? 'true':'false');
-        }
+        if(!bodyEd) return;
+        insertCallout(bodyEd);
+        memoAfterEdit(bodyEd);
         return;
       }
       var fm=e.target.closest('[data-mfmt]');
@@ -13503,6 +13972,7 @@ function bindEvents(){
     if(t.classList && t.classList.contains('sec-text')){
       var secCb=ensureSec(cid);
       if(secCb) checklistConvert(t, secCb.p);
+      dividerConvert(t);
       syncSectionText(t);
       return;
     }
@@ -13570,10 +14040,34 @@ function bindEvents(){
     syncSectionText(ed);
   }
   $('sections').addEventListener('beforeinput', richBeforeInput);
-  /* 서식 버튼을 눌러도 편집창 선택이 풀리지 않게 */
+  /* 서식 버튼을 눌러도 편집창 선택이 풀리지 않게 + #119 선택을 누르기 전에 기억 */
   $('sections').addEventListener('mousedown', function(e){
-    if(e.target.closest && e.target.closest('.fmt-row')) e.preventDefault();
+    var row=e.target.closest? e.target.closest('.fmt-row') : null;
+    if(!row) return;
+    try{
+      richRememberRange();
+      var s0=window.getSelection();
+      var art0=row.closest('[data-cat]');
+      var ed0=art0? art0.querySelector('.sec-text') : null;
+      if(s0 && s0.rangeCount && ed0){
+        var r0=s0.getRangeAt(0);
+        if(!r0.collapsed && ed0.contains(r0.commonAncestorContainer)) lastRichRange=r0.cloneRange();
+      }
+    }catch(_){}
+    e.preventDefault();
   }, true);
+  /* #121 양식·루틴 — 짧게 누르면 바로 넣기, 길게 누르면 설정 */
+  $('sections').addEventListener('pointerdown', qTapStart, true);
+  document.addEventListener('pointermove', qTapMove, true);
+  document.addEventListener('pointerup', qTapEnd, true);
+  document.addEventListener('pointercancel', qTapEnd, true);
+  $('sections').addEventListener('contextmenu', function(e){
+    var b=e.target.closest? e.target.closest('[data-act="routine"],[data-act="template"]') : null;
+    if(!b) return;
+    e.preventDefault();
+    qTapSuppress=Date.now();
+    qTapOpenSettings(b);
+  });
 
   /* 빈 영역 카드 — 누르거나 포커스하면 그 카드만 펼친다 */
   $('sections').addEventListener('pointerdown', function(e){
@@ -13699,32 +14193,28 @@ function bindEvents(){
       syncAaChips(art.querySelector('.sec-text'), act.closest('.fmt-row'));
       return;
     }
-    if(a==='aa'){
+    if(a==='color'){
       e.preventDefault();
-      var rowA=act.closest('.fmt-row');
-      if(rowA){
-        var onA=rowA.classList.toggle('aa-open');
-        act.setAttribute('aria-expanded', onA? 'true':'false');
-        if(onA) syncAaChips(art.querySelector('.sec-text'), rowA);
-      }
+      openColorPop(act, false);
       return;
     }
-    if(a==='fmtmore'){
+    if(a==='callout'){
       e.preventDefault();
-      var rowM=act.closest('.fmt-row');
-      if(rowM){
-        var onM=rowM.classList.toggle('more-open');
-        act.setAttribute('aria-expanded', onM? 'true':'false');
-      }
+      var edC=art.querySelector('.sec-text');
+      if(!edC) return;
+      insertCallout(edC);
+      syncSectionText(edC);
       return;
     }
     if(a==='template'){
       e.preventDefault();
+      if(Date.now()-qTapSuppress<700) return;   /* #121 방금 짧게/길게 눌러 처리했다 */
       openTemplateSheet(cid);
       return;
     }
     if(a==='routine'){
       e.preventDefault();
+      if(Date.now()-qTapSuppress<700) return;
       openRoutineSheet(cid);
       return;
     }
@@ -14367,14 +14857,27 @@ function syncHeaderCollapse(force){
   if(kb) on=true;
   else if(hdrCollapsed) on=(y>20);   /* 펴는 기준 */
   else on=(y>80);                    /* 접는 기준 */
-  if(on===hdrCollapsed){ return; }
+  if(on===hdrCollapsed){ syncHdrDate(); return; }
   var now=Date.now();
   if(!force && now-hdrLockT<200) return;   /* 한 번 바뀐 뒤 0.2초 안의 흔들림은 무시 */
   hdrLockT=now;
   hdrCollapsed=on;
   head.classList.toggle('hdr-min', on);
+  syncHdrDate();
   syncStickyTop();
   setTimeout(syncStickyTop, 280);
+}
+/* #116 접힌 상단 바 — 가려진 탭 대신 지금 보고 있는 다이어리 날짜를 보여 준다.
+   기록·보기 화면에서만 날짜로 바꾸고, 책장·음식 화면은 탭을 그대로 둔다(탭 없이는 못 옮기므로). */
+function syncHdrDate(){
+  var head=document.querySelector('.topbar');
+  if(!head) return;
+  var can=(activeTab==='write' || activeTab==='read');
+  head.classList.toggle('hdr-can-date', can);
+  var md=$('hdrDateMD'), wd=$('hdrDateWD'), ic=$('hdrDateIc');
+  if(md) md.textContent=fmtMD(selected);
+  if(wd) wd.textContent='('+DOW[parseYmd(selected).getDay()]+')';
+  if(ic) ic.textContent=(activeTab==='read')? '📖' : '📝';
 }
 function bindHeaderCollapse(){
   var raf=false;
@@ -14386,7 +14889,10 @@ function bindHeaderCollapse(){
   window.addEventListener('scroll', queue, {passive:true});
   window.addEventListener('resize', queue);
   window.addEventListener('orientationchange', function(){ setTimeout(syncHeaderCollapse, 260); });
+  var hb=$('hdrDate');
+  if(hb) hb.addEventListener('click', function(){ try{ window.scrollTo({top:0, behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); } });
   syncHeaderCollapse();
+  syncHdrDate();
 }
 
 /* ══════════════════════════ ☁️ 클라우드 (Supabase) ══════════════════════════
