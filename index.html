@@ -4423,6 +4423,7 @@ function hrDeselect(){
 /* 선을 지우면 앞뒤 <br> 하나를 함께 지워 빈 줄이 생기지 않게 하고 커서를 그 자리에 둔다 */
 function hrDeleteChip(chip){
   if(!chip || !chip.parentNode) return false;
+  if(!chip.isConnected){ hrDeselect(); return false; }   /* 다시 그려진 뒤 남은 참조 */
   var ed=hrEditorOf(chip), par=chip.parentNode;
   var nx=chip.nextSibling, pv=chip.previousSibling;
   if(nx && nx.nodeType===1 && nx.tagName==='BR'){
