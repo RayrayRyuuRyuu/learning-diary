@@ -2001,11 +2001,10 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
   .actionbar .btn.primary{min-width:96px;height:42px;font-size:13px;padding:0 14px}
   .actionbar .btn.ghost{width:48px;height:48px;font-size:10.5px}
 }
-/* #90 `🔍 검색·필터` — 오른쪽 요약 카드(미니 Today) 아래 빈 공간에 */
+/* #90·#126 `🔍 검색·필터` 는 왼쪽 미니 달력 아래로 옮겼다(.wt-left) */
 .td-mini-wrap{display:flex;flex-direction:column;gap:4px;min-width:0;min-height:156px;
   border:1px solid var(--line);border-radius:10px;background:#fff;padding:5px 7px 6px}
 .td-mini-wrap .td-mini{border:0;background:transparent;padding:0;border-radius:0;min-height:0;flex:1 1 auto;gap:2px;overflow:visible}
-.td-mini-wrap .vt-fold-btn{margin:auto 0 0;width:100%;justify-content:center;height:26px;border-radius:8px}
 /* #85 미니달력 연도 이동 `«` `»` — 월 이동 ‹ › 바깥쪽, 조금 작게 */
 .mc-nav.mc-year{font-size:9px;color:#8fa8a2}
 #pcSide .pcs-cal .mc-nav.mc-year{font-size:11px}
@@ -2036,9 +2035,6 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
     color:var(--teal-3);background:#fff;border:1px solid var(--line)}
   .vt-fold-btn.on{background:var(--teal-soft);border-color:var(--teal-soft-2)}
   .vt-fold-btn .ffdot{width:6px;height:6px;border-radius:50%;background:#e2725b;display:block}
-  #view-read .view-tools.vt-closed .vt-right,
-  #view-read .view-tools.vt-closed .vt-cats{display:none}
-  #view-read .view-tools.vt-closed{padding-bottom:9px}
 }
 @media (max-width:360px){
   .vt-fold-btn{font-size:10px;padding:0 7px;gap:4px}
@@ -2215,6 +2211,65 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
   .rich .co-b,.read-sec .txt .co-b{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .read-sec .txt hr.dv-hr{border-top-color:#c9c2b4}
 }
+
+/* ══════════ #126 · #127 · #128 · #129 (2026-12-02) ══════════ */
+/* #126 📝 기록 — `🔍 검색·필터` 를 왼쪽 미니 달력 아래 빈 공간으로 (오른쪽 `이 날 N개 영역` 요약은 그대로) */
+.wt-left{display:flex;flex-direction:column;gap:6px;min-width:0}
+.wt-left .vt-cal{flex:0 0 auto}
+@media (max-width:959px){
+  .wt-left .vt-fold-btn{display:flex;margin:0;width:100%;justify-content:center;height:28px;border-radius:9px;font-size:10.5px;gap:4px}
+}
+/* #129 📖 보기 — 맨 위 한 줄 날짜 바 (기본은 접힘) */
+#view-read .rv-topbar{display:flex;align-items:center;gap:7px;width:100%;height:46px;padding:0 13px;margin:0 0 8px;
+  border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-sm);
+  color:var(--ink);text-align:left;letter-spacing:-.02em;cursor:pointer}
+#view-read .rv-topbar:active{background:var(--teal-soft)}
+#view-read .rv-topbar .rtb-ic{flex:0 0 auto;font-size:14px;line-height:1}
+#view-read .rv-topbar b{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-read .rv-topbar .rtb-dot{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:#e2725b}
+#view-read .rv-topbar .rtb-cv{flex:0 0 auto;font-size:11px;line-height:1;color:var(--muted);transition:transform .16s ease}
+#view-read .rv-topbar[aria-expanded="true"] .rtb-cv{transform:rotate(180deg)}
+#view-read .rv-topbar.on{border-color:var(--teal-soft-2)}
+/* 접혔을 때 — 달력·검색 카드와 날짜 요약·이번 주 요약 카드를 감춘다 */
+#view-read.rv-closed .view-tools{display:none}
+#view-read.rv-closed #readContent .read-head,
+#view-read.rv-closed #readContent .wk-card{display:none}
+/* 펼쳤을 때 — 왼쪽 미니 달력 · 오른쪽에 검색창·기간 버튼·하이라이트·복사/PDF·영역 필터 */
+#view-read .vt-rcol{display:flex;flex-direction:column;gap:5px;min-width:0}
+#view-read .view-tools .vt-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+#view-read .vt-grid .vt-right{margin-top:0}
+#view-read .vt-rcol .hl-row{margin-top:0}
+#view-read .vt-rcol .hl-chip{flex:1 1 100%;white-space:normal;font-size:9.5px;line-height:1.25;padding:4px 5px;text-align:left}
+#view-read .vt-rcol .vt-acts{gap:4px}
+#view-read .vt-rcol .vt-acts .act-btn{font-size:9px;padding:5px 1px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+#view-read .vt-rcol .vt-cats{flex-wrap:wrap;align-items:flex-start;gap:4px;min-height:0}
+#view-read .vt-rcol .vt-cats .result-count{flex:1 1 100%;font-size:9.5px;line-height:1.3}
+#view-read .vt-rcol .vt-cats .cat-chips{flex:1 1 100%;flex-wrap:wrap;overflow:visible;gap:3px}
+#view-read .vt-rcol .cat-chips .cchip{font-size:9.5px;padding:3px 5px;line-height:1.25;white-space:normal;text-align:left}
+@media (max-width:959px){
+  #view-read .vt-rcol .range-chips{gap:3px}
+  #view-read .vt-rcol .rchip{font-size:9px;height:21px;line-height:19px;padding:0 5px}
+  #view-read .vt-rcol .range-custom{flex-wrap:wrap;gap:3px}
+  #view-read .vt-rcol .range-custom .date-inp{flex:1 1 100%;width:100%;min-width:0;height:26px;font-size:10px}
+  #view-read .vt-rcol .range-custom .tilde{display:none}
+  #view-read .vt-rcol .range-custom .mini-btn{flex:1 1 100%}
+  #view-read .vt-rcol .search-box{height:28px;padding:0 7px}
+  #view-read .vt-rcol .search-box input{font-size:11.5px}
+}
+@media (min-width:960px){
+  /* #129 PC — 접으면 왼쪽 사이드바를 감추고 본문을 넓게 쓴다 */
+  body.rv-fold #pcSide{display:none}
+  body.rv-fold #view-read{grid-column:1/-1}
+  #view-read .rv-topbar{max-width:520px}
+}
+/* #127 가로 구분선 — 탭/클릭하면 ✕ 삭제 버튼이 뜬다 */
+.rich .hr-g{cursor:pointer}
+.rich .hr-g.hr-sel{background:var(--teal-soft);box-shadow:0 0 0 2px var(--teal-soft)}
+.hr-x{position:fixed;z-index:9999;display:none;align-items:center;justify-content:center;
+  width:24px;height:24px;padding:0;border-radius:50%;background:#fff;border:1px solid var(--line);
+  color:#c0392b;font-size:12px;font-weight:900;line-height:1;box-shadow:0 4px 12px -4px rgba(20,40,36,.45)}
+.hr-x:active{background:#fee}
+@media print{ .hr-x{display:none !important} }
 </style>
 </head>
 <body>
@@ -2384,11 +2439,13 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
     <section id="view-write">
       <div class="card wt-top">
         <div class="vt-grid">
-          <div class="vt-cal" id="wtCal" aria-label="미니 달력"></div>
-          <!-- #90 오른쪽 요약 카드 아래 빈 공간에 `🔍 검색·필터` (#81) -->
+          <!-- #126 `🔍 검색·필터` 를 왼쪽 미니 달력 아래 빈 공간으로 (오른쪽은 `이 날 N개 영역` 요약) -->
+          <div class="wt-left">
+            <div class="vt-cal" id="wtCal" aria-label="미니 달력"></div>
+            <button class="vt-fold-btn" id="wtFoldBtn" type="button" aria-expanded="false" aria-controls="wtTools">🔍 검색·필터</button>
+          </div>
           <div class="td-mini-wrap">
             <div class="td-mini" id="wtMini" aria-live="polite"></div>
-            <button class="vt-fold-btn" id="wtFoldBtn" type="button" aria-expanded="false" aria-controls="wtTools">🔍 검색·필터</button>
           </div>
         </div>
         <!-- #84 좌우 스와이프·미니달력으로 날짜를 옮기므로 ‹ › 는 없앴다. #83 `오늘로` 는 맨 아래 떠 있는 버튼 -->
@@ -2431,48 +2488,52 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 
     <!-- ══ 보기 ══ -->
     <section id="view-read" hidden>
-      <div class="card view-tools">
+      <!-- #129 맨 위 한 줄 날짜 바 — 기본은 접힘(들어가자마자 그 날 기록 카드가 보인다) -->
+      <button class="rv-topbar" id="rvTopBtn" type="button" aria-expanded="false" aria-controls="rvTopBody" title="달력·검색·요약 펼치기">
+        <span class="rtb-ic" aria-hidden="true">📅</span>
+        <b id="rvTopDate">2026년 12월 2일 (수)</b>
+        <i class="rtb-dot" id="rvTopDot" hidden aria-hidden="true"></i>
+        <span class="rtb-cv" aria-hidden="true">▾</span>
+      </button>
+      <div class="card view-tools" id="rvTopBody">
         <div class="vt-grid">
           <div class="vt-cal" id="vtCal" aria-label="미니 달력"></div>
-          <!-- #89 날짜 이동 줄(`‹ 11/25 (수) ›`)은 아래 `2026년 11월 25일 (수)` 제목과 겹쳐 없앴다.
-               #90 `🔍 검색·필터` 는 오른쪽 요약 카드 아래 빈 공간으로 -->
-          <div class="td-mini-wrap">
-            <div class="td-mini" id="vtMini" aria-live="polite"></div>
-            <button class="vt-fold-btn" id="vtFoldBtn" type="button" aria-expanded="false" aria-controls="vtTools">🔍 검색·필터</button>
+          <!-- #129 왼쪽은 미니 달력, 오른쪽은 `이 날 N개 영역` 요약 대신 검색·기간·하이라이트·복사/PDF·영역 필터 -->
+          <div class="vt-rcol" id="vtRcol">
+            <div class="vt-right" id="vtTools">
+              <div class="search-box">
+                <span class="ic" aria-hidden="true">🔍</span>
+                <input id="searchInput" type="search" placeholder="검색 — 학습, 독서, 한자…" autocomplete="off" enterkeyhint="search" aria-label="기록 검색">
+                <button class="clr" id="searchClear" hidden aria-label="검색어 지우기">✕</button>
+              </div>
+              <div class="range-chips" id="rangeChips" role="group" aria-label="보기 기간">
+                <button class="rchip on" data-range="day" aria-pressed="true">오늘(선택일)</button>
+                <button class="rchip" data-range="week" aria-pressed="false">1주일</button>
+                <button class="rchip" data-range="2week" aria-pressed="false">2주일</button>
+                <button class="rchip" data-range="month" aria-pressed="false">이번 달</button>
+                <button class="rchip" data-range="lastmonth" aria-pressed="false">지난 달</button>
+                <button class="rchip" data-range="custom" aria-pressed="false">기간 지정</button>
+              </div>
+              <!-- #97 ⭐ 하이라이트만 모아 보기 -->
+              <div class="hl-row" id="starOnlyRow">
+                <button class="cchip hl-chip" type="button" id="starOnlyChip" data-star-only="1" aria-pressed="false">⭐ 하이라이트만 보기</button>
+              </div>
+              <div class="range-custom" id="rangeCustom" hidden>
+                <input class="date-inp" type="date" id="rangeFrom" aria-label="시작일">
+                <span class="tilde" aria-hidden="true">~</span>
+                <input class="date-inp" type="date" id="rangeTo" aria-label="마지막 날">
+                <button class="mini-btn" id="rangeApply">보기</button>
+              </div>
+              <div class="vt-acts">
+                <button class="act-btn" data-act="copyall">📋 전체 복사</button>
+                <button class="act-btn pdf" data-act="printview">🖨️ PDF 저장</button>
+              </div>
+            </div>
+            <div class="vt-cats" id="vtCats">
+              <span class="result-count" id="rangeInfo"></span>
+              <div class="cat-chips" id="viewCatChips" role="group" aria-label="영역 거르기"></div>
+            </div>
           </div>
-        </div>
-        <div class="vt-right vt-body" id="vtTools">
-            <div class="search-box">
-              <span class="ic" aria-hidden="true">🔍</span>
-              <input id="searchInput" type="search" placeholder="검색 — 학습, 독서, 한자…" autocomplete="off" enterkeyhint="search" aria-label="기록 검색">
-              <button class="clr" id="searchClear" hidden aria-label="검색어 지우기">✕</button>
-            </div>
-            <div class="range-chips" id="rangeChips" role="group" aria-label="보기 기간">
-              <button class="rchip on" data-range="day" aria-pressed="true">오늘(선택일)</button>
-              <button class="rchip" data-range="week" aria-pressed="false">1주일</button>
-              <button class="rchip" data-range="2week" aria-pressed="false">2주일</button>
-              <button class="rchip" data-range="month" aria-pressed="false">이번 달</button>
-              <button class="rchip" data-range="lastmonth" aria-pressed="false">지난 달</button>
-              <button class="rchip" data-range="custom" aria-pressed="false">기간 지정</button>
-            </div>
-            <!-- #97 ⭐ 하이라이트만 모아 보기 -->
-            <div class="hl-row" id="starOnlyRow">
-              <button class="cchip hl-chip" type="button" id="starOnlyChip" data-star-only="1" aria-pressed="false">⭐ 하이라이트만 보기</button>
-            </div>
-            <div class="range-custom" id="rangeCustom" hidden>
-              <input class="date-inp" type="date" id="rangeFrom" aria-label="시작일">
-              <span class="tilde" aria-hidden="true">~</span>
-              <input class="date-inp" type="date" id="rangeTo" aria-label="마지막 날">
-              <button class="mini-btn" id="rangeApply">보기</button>
-            </div>
-            <div class="vt-acts">
-              <button class="act-btn" data-act="copyall">📋 전체 복사</button>
-              <button class="act-btn pdf" data-act="printview">🖨️ PDF 저장</button>
-            </div>
-        </div>
-        <div class="vt-cats" id="vtCats">
-          <span class="result-count" id="rangeInfo"></span>
-          <div class="cat-chips" id="viewCatChips" role="group" aria-label="영역 거르기"></div>
         </div>
       </div>
 
@@ -4238,7 +4299,154 @@ function dividerConvert(ed, fromEnter){
   chip.className='hr-g'; chip.setAttribute('contenteditable','false');
   chip.setAttribute('data-hr','1'); chip.setAttribute('role','separator'); chip.setAttribute('aria-label','가로 구분선');
   if(!richReplaceWithChip(ed, info, info.ls, info.idx, chip)) return false;
+  /* #128 구분선을 만든 직후 커서를 바로 아래 새 줄로 내린다(자동 엔터) */
+  hrCaretNextLine(ed, chip);
   autoGrow(ed);
+  return true;
+}
+/* ══════════ #127·#128 가로 분기선(.hr-g) — 만들면 아래 줄로, 끝으면 ✕/백스페이스로 ══════════ */
+function hrEditorOf(chip){
+  var p=chip? chip.parentNode : null;
+  while(p){
+    if(p.nodeType===1 && (p.classList.contains('sec-text') || p.id==='memoBodyIn')) return p;
+    p=p.parentNode;
+  }
+  return null;
+}
+/* #128 선 바로 아래 빈 줄로 커서를 내린다 — 바로 뒤에 이미 줄바꿈이 있으면 그 줄 첫머리로 */
+function hrCaretNextLine(ed, chip){
+  if(!ed || !chip || !chip.parentNode) return false;
+  var sel=window.getSelection();
+  if(!sel) return false;
+  var par=chip.parentNode, nx=chip.nextSibling;
+  while(nx && ((nx.nodeType===3 && !String(nx.data||'').replace(/[\s\u00a0\u200b]/g,'')) ||
+               (nx.nodeType===1 && nx.tagName==='BR' && nx.getAttribute('data-filler')==='1'))){
+    nx=nx.nextSibling;
+  }
+  var nr=document.createRange();
+  if(nx && nx.nodeType===1 && nx.tagName==='BR'){
+    nr.setStartAfter(nx); nr.collapse(true);
+  } else {
+    var br=document.createElement('br');
+    par.insertBefore(br, nx);
+    nr.setStartAfter(br); nr.collapse(true);
+    try{
+      if(richEndNeedsFiller(ed, br)){
+        var fb=document.createElement('br');
+        fb.setAttribute('data-filler','1');
+        par.insertBefore(fb, br.nextSibling);
+      }
+    }catch(e){}
+  }
+  try{ sel.removeAllRanges(); sel.addRange(nr); }catch(e){ return false; }
+  return true;
+}
+/* 커서 바로 앞(-1)/뒤(1)의 `가로 구분선` 칩 — 빈 글자·커서 자리 <br>과 바로 옆 <br> 하나까지 건너뛴다 */
+function hrDeep(n, dir){
+  if(!n) return null;
+  while(dir<0? n.lastChild : n.firstChild){ n=dir<0? n.lastChild : n.firstChild; }
+  return n;
+}
+function hrStep(n, dir, root){
+  if(!n) return null;
+  if(dir<0){
+    if(n.previousSibling) return hrDeep(n.previousSibling, -1);
+    var p=n.parentNode;
+    while(p && p!==root){ if(p.previousSibling) return hrDeep(p.previousSibling, -1); p=p.parentNode; }
+    return null;
+  }
+  if(n.nextSibling) return hrDeep(n.nextSibling, 1);
+  var p2=n.parentNode;
+  while(p2 && p2!==root){ if(p2.nextSibling) return hrDeep(p2.nextSibling, 1); p2=p2.parentNode; }
+  return null;
+}
+function hrNearChip(ed, dir){
+  var sel=window.getSelection();
+  if(!sel || !sel.rangeCount) return null;
+  var r=sel.getRangeAt(0);
+  if(!r.collapsed) return null;
+  if(!ed.contains(r.startContainer)) return null;
+  var node=r.startContainer, off=r.startOffset, cand=null;
+  if(node.nodeType===3){
+    if(dir<0 && off>0) return null;
+    if(dir>0 && off<(node.data||'').length) return null;
+    cand=hrStep(node, dir, ed);
+  } else {
+    if(dir<0) cand=off>0? hrDeep(node.childNodes[off-1], -1) : hrStep(node, -1, ed);
+    else cand=hrDeep(node.childNodes[off] || null, 1) || hrStep(node, 1, ed);
+  }
+  var brs=0;
+  while(cand){
+    if(cand.nodeType===3 && !String(cand.data||'').replace(/[\s\u00a0\u200b]/g,'')){ cand=hrStep(cand, dir, ed); continue; }
+    if(cand.nodeType===1 && cand.tagName==='BR'){
+      if(cand.getAttribute('data-filler')==='1'){ cand=hrStep(cand, dir, ed); continue; }
+      if(brs<1){ brs++; cand=hrStep(cand, dir, ed); continue; }
+      return null;
+    }
+    break;
+  }
+  if(cand && cand.nodeType===1 && cand.classList && cand.classList.contains('hr-g')) return cand;
+  return null;
+}
+var hrSelChip=null;
+function hrXBtn(){
+  var b=$('hrXBtn');
+  if(b) return b;
+  b=document.createElement('button');
+  b.id='hrXBtn'; b.className='hr-x'; b.type='button'; b.textContent='✕';
+  b.setAttribute('aria-label','가로 구분선 지우기');
+  b.title='가로 구분선 지우기';
+  b.addEventListener('mousedown', function(e){ e.preventDefault(); });
+  b.addEventListener('click', function(e){
+    e.preventDefault(); e.stopPropagation();
+    var c=hrSelChip;
+    if(c) hrDeleteChip(c);
+  });
+  document.body.appendChild(b);
+  return b;
+}
+function hrSelect(chip){
+  if(hrSelChip && hrSelChip!==chip) hrSelChip.classList.remove('hr-sel');
+  hrSelChip=chip;
+  chip.classList.add('hr-sel');
+  var b=hrXBtn(), r=chip.getBoundingClientRect(), w=24;
+  b.style.display='flex';
+  b.style.left=Math.max(6, Math.min(window.innerWidth-w-6, r.right-w-2))+'px';
+  b.style.top=Math.max(6, Math.min(window.innerHeight-w-6, r.top+(r.height-w)/2))+'px';
+}
+function hrDeselect(){
+  if(hrSelChip) hrSelChip.classList.remove('hr-sel');
+  hrSelChip=null;
+  var b=$('hrXBtn');
+  if(b) b.style.display='none';
+}
+/* 선을 지우면 앞뒤 <br> 하나를 함께 지워 빈 줄이 생기지 않게 하고 커서를 그 자리에 둔다 */
+function hrDeleteChip(chip){
+  if(!chip || !chip.parentNode) return false;
+  var ed=hrEditorOf(chip), par=chip.parentNode;
+  var nx=chip.nextSibling, pv=chip.previousSibling;
+  if(nx && nx.nodeType===1 && nx.tagName==='BR'){
+    par.removeChild(nx);
+  } else if(pv && pv.nodeType===1 && pv.tagName==='BR'){
+    var pp=pv.previousSibling;
+    par.removeChild(pv);
+    pv=pp;
+  }
+  par.removeChild(chip);
+  hrDeselect();
+  var sel=window.getSelection();
+  if(sel){
+    var nr=document.createRange();
+    try{
+      if(pv) nr.setStartAfter(pv); else nr.setStart(par, 0);
+      nr.collapse(true);
+      sel.removeAllRanges(); sel.addRange(nr);
+    }catch(e){}
+  }
+  if(ed){
+    if(ed.id==='memoBodyIn'){ try{ memoAfterEdit(ed); }catch(e){} }
+    else syncSectionText(ed);
+  }
   return true;
 }
 /* #120 커서 자리에 포스트잇형 네모칸을 넣고 그 안에 커서를 둔다 */
@@ -4280,6 +4488,9 @@ function richChipGuard(e, el){
   if(!sel || !sel.rangeCount) return false;
   var r=sel.getRangeAt(0);
   if(!r.collapsed) return false;
+  /* #127 가로 구분선 — 선 바로 아래(뒤)에서 백스페이스, 바로 위(앞)에서 Delete 면 선을 지운다 */
+  var hrChip=hrNearChip(el, e.key==='Backspace'? -1 : 1);
+  if(hrChip){ e.preventDefault(); hrDeleteChip(hrChip); return true; }
   function isChip(n){ return n && n.nodeType===1 && n.classList && n.classList.contains('re-ph'); }
   function prevNode(n){ while(n){ if(n.previousSibling) return n.previousSibling; n=n.parentNode; if(!n || n===el) return null; } return null; }
   function nextNode(n){ while(n){ if(n.nextSibling) return n.nextSibling; n=n.parentNode; if(!n || n===el) return null; } return null; }
@@ -5128,8 +5339,8 @@ function richEditorKey(e, ed, mode){
     if(mode==='memo' && !e.shiftKey && memoEnterFold(ed)) return;
     /* #117·#118 엔터로도 체크리스트·구분선 (색이 섞여 있어도) */
     checklistConvert(ed, null, true);
-    dividerConvert(ed, true);
-    richInsertText(ed, '\n');
+    /* #128 구분선이 되면 이미 아래 줄로 내려갔으므로 엔터를 더 넣지 않는다 */
+    if(!dividerConvert(ed, true)) richInsertText(ed, '\n');
     if(mode==='memo') memoAfterEdit(ed); else syncSectionText(ed);
     return;
   }
@@ -5593,22 +5804,27 @@ function pcSideDatebarHTML(){
     +'<button class="dnav" type="button" data-pcnext aria-label="다음날">›</button>'
     +draft;
 }
-/* #72 보기 모드의 검색·기간·복사/PDF·영역 필터 블록을 사이드바로 옮겼다 되돌린다 */
+/* #72·#129 보기 모드의 검색·기간·복사/PDF·영역 필터 블록을 PC 사이드바로 옮겼다 되돌린다 */
 function syncReadToolsPlacement(){
   var host=$('pcReadTools');
-  var tools=document.querySelector('#view-read .view-tools');
+  var home=$('vtRcol');
   var vr=$('vtTools'), vc=$('vtCats');
-  if(!host || !tools || !vr || !vc) return;
+  if(!host || !home || !vr || !vc) return;
   var pc=false;
   try{ pc=window.matchMedia('(min-width:960px)').matches; }catch(e){}
   var put=(pc && activeTab==='read');
   if(put){
     if(vr.parentNode!==host){ host.appendChild(vr); host.appendChild(vc); }
+    else if(vc.parentNode!==host){ host.appendChild(vc); }
     host.hidden=false;
   } else {
-    if(vr.parentNode!==tools){ tools.appendChild(vr); tools.appendChild(vc); }
+    if(vr.parentNode!==home){ home.appendChild(vr); home.appendChild(vc); }
+    else if(vc.parentNode!==home){ home.appendChild(vc); }
     host.hidden=true;
   }
+  /* #129 보기에사는 `이 날 요약` 대신 검색·필터를 두므로 요약 카드는 감춘다(기록 화면에는 그대로) */
+  var mini=$('pcsToday');
+  if(mini) mini.hidden=(activeTab==='read');
 }
 function renderPcSide(){
   if(!$('pcSide')) return;
@@ -5617,7 +5833,7 @@ function renderPcSide(){
   setHTMLIfChanged($('pcsCal'), miniCalHTML());
   setHTMLIfChanged($('pcsDatebar'), pcSideDatebarHTML());
   setHTMLIfChanged($('pcsMini'), miniTodayHTML(secs));
-  syncReadToolsPlacement();
+  syncVtFold();
 }
 
 /* ────────────────────────────── render: write ────────────────────────────── */
@@ -7029,6 +7245,8 @@ function loadView(){
   rangeFrom = /^\d{4}-\d{2}-\d{2}$/.test(v.from||'')? v.from : '';
   rangeTo = /^\d{4}-\d{2}-\d{2}$/.test(v.to||'')? v.to : '';
   if(viewRange==='custom' && (!rangeFrom || !rangeTo)){ viewRange='day'; rangeFrom=''; rangeTo=''; }
+  /* #129 저장된 기간·영역·하이라이트 거르기가 켜져 있으면 보기 상단을 편 채로 연다 */
+  if(viewRange!=='day' || viewCat || viewStarOnly) rvFoldOpen=true;
 }
 function syncRangeUI(){
   var chips=document.querySelectorAll('#rangeChips .rchip');
@@ -7081,7 +7299,7 @@ function setViewCat(id){
 /* #97 ⭐ 하이라이트만 모아 보기 */
 function setStarOnly(flag){
   viewStarOnly=!!flag;
-  if(viewStarOnly) vtFoldOpen=true;   /* 필터를 끌 수 있게 패널을 편다 */
+  if(viewStarOnly) rvFoldOpen=true;   /* 필터를 끌 수 있게 패널을 편다 */
   saveView(); syncRangeUI(); syncVtFold(); renderRead();
 }
 function applyCustomRange(){
@@ -7164,20 +7382,26 @@ function runSearch(){
   setMeta('‘'+q+'’ '+days.length+'일 · '+totals.sections+'건');
   syncVtFold();
 }
-/* #78 모바일 보기 — 검색·필터 박스 접기/펴기 (기본은 접힘) */
-var vtFoldOpen=false;
+/* #78·#129 📖 보기 — 맨 위 한 줄 날짜 바 + 달력·검색·요약 접기/펴기 (기본은 접힘) */
+var rvFoldOpen=false;
 function vtFilterActive(){ return !!(String(searchQuery||'').trim() || viewRange!=='day' || viewCat || viewStarOnly); }
 function syncVtFold(){
-  var tools=document.querySelector('#view-read .view-tools');
-  var btn=$('vtFoldBtn');
-  var act=vtFilterActive();
-  if(tools) tools.classList.toggle('vt-closed', !vtFoldOpen);
+  var view=$('view-read');
+  var closed=!rvFoldOpen;
+  if(view) view.classList.toggle('rv-closed', closed);
+  /* PC — 접으면 왼쪽 사이드바까지 감춰 본문을 넓게 */
+  try{ document.body.classList.toggle('rv-fold', activeTab==='read' && closed); }catch(e){}
+  var btn=$('rvTopBtn');
   if(btn){
-    btn.classList.toggle('on', vtFoldOpen);
-    btn.setAttribute('aria-expanded', vtFoldOpen?'true':'false');
-    btn.innerHTML='🔍 검색·필터'+(act? '<i class="ffdot" aria-hidden="true"></i>' : '');
-    btn.title=act? '검색·기간·영역 필터가 켜져 있어요' : '';
+    btn.classList.toggle('on', rvFoldOpen);
+    btn.setAttribute('aria-expanded', rvFoldOpen? 'true':'false');
+    btn.title=rvFoldOpen? '달력·검색·요약 접기' : '달력·검색·요약 펼치기';
   }
+  var dt=$('rvTopDate');
+  if(dt) dt.textContent=fmtFull(selected);
+  var dot=$('rvTopDot');
+  if(dot) dot.hidden=!vtFilterActive();
+  syncReadToolsPlacement();
 }
 /* #81 📝 기록(쓰기) 화면 `🔍 검색·필터` — 영역만 골라 쓰고, 검색어는 📖 보기 검색으로 넘긴다 */
 var writeCat='';
@@ -7238,6 +7462,7 @@ function writeSearchGo(){
   if($('searchClear')) $('searchClear').hidden=false;
   /* 보기에 걸어 둔 기간·영역 거르기가 검색 결과를 가리지 않게 풀어 둔다 */
   viewRange='day'; viewCat=''; saveView(); syncRangeUI();
+  rvFoldOpen=true;            /* #129 검색창·필터가 보이게 보기 상단을 편다 */
   switchTab('read');          /* 📖 보기 검색과 같은 결과 — 그 날짜 결과를 누르면 그 날로 이동 */
 }
 function renderRead(){
@@ -14375,12 +14600,13 @@ function bindEvents(){
     $('searchInput').focus();
   });
 
-  /* #78 모바일 `🔍 검색·필터` 접기/펴기 */
-  var foldBtn=$('vtFoldBtn');
-  if(foldBtn) foldBtn.addEventListener('click', function(e){
+  /* #129 보기 맨 위 한 줄 날짜 바 — 달력·검색·요약 접기/펴기 */
+  var rvBtn=$('rvTopBtn');
+  if(rvBtn) rvBtn.addEventListener('click', function(e){
     e.preventDefault();
-    vtFoldOpen=!vtFoldOpen;
+    rvFoldOpen=!rvFoldOpen;
     syncVtFold();
+    if(rvFoldOpen) renderPcSide();
   });
 
   /* #81 쓰기 화면 `🔍 검색·필터` — 펼치기 · 영역 필터 · 검색은 보기 검색으로 */
@@ -14575,13 +14801,26 @@ function bindEvents(){
     setViewCat(b.getAttribute('data-vcat'));
   });
 
-  /* 보기 도구의 복사 · PDF */
-  document.querySelector('.view-tools').addEventListener('click', function(e){
-    var b=e.target.closest('[data-act]');
+  /* 보기 도구의 복사 · PDF — #129로 도구가 카드↔PC 사이드바를 오가므로 문서에서 받는다 */
+  document.addEventListener('click', function(e){
+    var b=e.target.closest? e.target.closest('.vt-acts [data-act]') : null;
     if(!b) return;
     var a=b.getAttribute('data-act');
     if(a==='copyall'){ copyText(buildViewText(viewModel())); }
     else if(a==='printview'){ doPrintView(); }
+  });
+
+  /* #127 가로 구분선을 탭/클릭하면 바로 지울 수 있는 작은 ✕ 버튼이 뜬다 */
+  document.addEventListener('click', function(e){
+    var chip=e.target.closest? e.target.closest('.hr-g') : null;
+    if(chip && hrEditorOf(chip)){ e.preventDefault(); hrSelect(chip); return; }
+    if(e.target.closest && e.target.closest('#hrXBtn')) return;
+    if(hrSelChip) hrDeselect();
+  });
+  document.addEventListener('scroll', function(){ if(hrSelChip) hrDeselect(); }, true);
+  window.addEventListener('resize', function(){ if(hrSelChip) hrDeselect(); });
+  document.addEventListener('keydown', function(e){
+    if(hrSelChip && e.key!=='Backspace' && e.key!=='Delete') hrDeselect();
   });
 
   /* 검색 결과 → 그 날 보기 */
