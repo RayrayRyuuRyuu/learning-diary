@@ -3315,7 +3315,10 @@ function syncEditorsQuiet(){
     if(!sec.p) sec.p=[];
     var res;
     try{ res=richTextFromEl(ed); }catch(e){ return; }
-    if(res && typeof res.text==='string' && sec.t!==res.text){ sec.t=res.text; changed=true; }
+    if(res && typeof res.text==='string'){
+      var txt=repairRichText(res.text);   /* #138 저장할 서식 표시 짝 맞추기 */
+      if(sec.t!==txt){ sec.t=txt; changed=true; }
+    }
     ed.__edited=false;
   });
   return changed;
@@ -3664,7 +3667,8 @@ function richTextOpHTML(op, skip){
 function richHTML(text, pids, opt){
   opt=opt||{};
   var ops=[];
-  richCollect(String(text==null? '' : text), {b:false,u:false,c:'',s:false,h:false}, ops, 0);
+  /* #138 이미 찢어진 서식 표시도 편집창에서 바로 서식으로 보이게 먼저 짝을 맞춘다 */
+  richCollect(repairRichText(String(text==null? '' : text)), {b:false,u:false,c:'',s:false,h:false}, ops, 0);
   /* #120 [box]…[/box] — 문단 경계의 빈 줄은 버리고 상자 열기/닫기 표시를 심는다 */
   for(var bi=0;bi<ops.length;bi++){
     if(!ops[bi].bx || ops[bi].k==='boxopen') continue;
@@ -3865,6 +3869,9 @@ function richWalk(node, fmt, st){
       if(st.out && st.out.slice(-1)!=='\n') st.out+='\n';
       st.out+='[box]\n';
       richWalk(n, {b:false,u:false,c:'',s:false,h:false}, st);
+      /* #138 상자 안에서 열린 굵게·색 같은 서식은 반드시 `[/box]` 앞에서 닫는다 —
+         닫는 표시가 상자 밖으로 나가면 `**[c:#…]` / `[/c]**` 처럼 짝이 갈라져 원문이 보인다 */
+      st.out+=richFmtDelta(st, RICH_CLOSED);
       if(st.out.slice(-1)!=='\n') st.out+='\n';
       st.out+='[/box]';
       /* 다음이 <br>·문단이면 그쪽이 줄을 나누므로 줄바꿈을 더하지 않는다(빈 줄이 쌓이지 않게) */
@@ -5338,7 +5345,57 @@ function richTypingSpan(ed, r, cls){
     return true;
   }catch(e){ return false; }
 }
+/* #138 [box] 경계를 넘는 선택을 상자 안/밖 구간으로 나눈다 — 한 번에 감싸면 상자가 복제되거나
+   서식 표시 짝이 상자 밖으로 갈라진다. (문단 상자 경계는 글자 지도에 끝 표시가 없어 DOM 으로 찾는다) */
+function richSplitRangeByBlocks(ed, r){
+  if(!ed || !r || r.collapsed) return null;
+  function ctxOf(n){
+    var b=(n && n.nodeType===1)? n : (n? n.parentNode : null);
+    b=(b && b.closest)? b.closest('.co-b') : null;
+    return (b && ed.contains(b))? b : null;
+  }
+  var segs=[], cur=null, t;
+  try{
+    var walker=document.createTreeWalker(ed, NodeFilter.SHOW_TEXT, null);
+    while((t=walker.nextNode())){
+      var d=t.data||'';
+      if(!d) continue;
+      try{ if(r.intersectsNode && !r.intersectsNode(t)) continue; }catch(e){ continue; }
+      var s=(t===r.startContainer)? r.startOffset : 0;
+      var e=(t===r.endContainer)? r.endOffset : d.length;
+      if(e<=s) continue;
+      var ctx=ctxOf(t);
+      if(!cur || cur.ctx!==ctx){ cur={ctx:ctx, a:t, ao:s, b:t, bo:e}; segs.push(cur); }
+      else { cur.b=t; cur.bo=e; }
+    }
+  }catch(e){ return null; }
+  if(segs.length<2) return null;
+  var out=[];
+  for(var i=0;i<segs.length;i++){
+    var g=segs[i], rr=document.createRange();
+    try{ rr.setStart(g.a, g.ao); rr.setEnd(g.b, g.bo); }catch(e){ continue; }
+    if(!rr.collapsed) out.push(rr);
+  }
+  return out.length>1? out : null;
+}
 function richApplyFmt(ed, kind, color){
+  if(!ed) return false;
+  var r=richFocusRange(ed);
+  var segs=richSplitRangeByBlocks(ed, r);
+  if(segs){
+    var keep=richOffsetsOfRange(ed, r), ok=false;
+    for(var i=segs.length-1;i>=0;i--){
+      var s1=window.getSelection();
+      try{ s1.removeAllRanges(); s1.addRange(segs[i]); }catch(e){ continue; }
+      try{ lastRichRange=segs[i].cloneRange(); }catch(e){}
+      if(richApplyFmtOne(ed, kind, color)) ok=true;
+    }
+    if(keep) richReselectOffsets(ed, keep);
+    return ok;
+  }
+  return richApplyFmtOne(ed, kind, color);
+}
+function richApplyFmtOne(ed, kind, color){
   if(!ed) return false;
   var r=richFocusRange(ed);
   var collapsed=!(r && !r.collapsed);
@@ -5371,6 +5428,14 @@ function richApplyFmt(ed, kind, color){
       el.setAttribute('style','color:'+hex);
       var frag=range.extractContents();
       el.appendChild(frag);
+      /* #138 이미 같은 색으로 감싸진 부분은 다시 감싸지 않는다(`[c:…][c:…]` 겹침 방지) */
+      Array.prototype.slice.call(el.querySelectorAll('span[style*="color"], span[style*="COLOR"]')).forEach(function(n){
+        var c=n.style && n.style.color? rgbToHex6(n.style.color) : '';
+        if(c!==hex || !n.parentNode) return;
+        var p=n.parentNode;
+        while(n.firstChild) p.insertBefore(n.firstChild, n);
+        p.removeChild(n);
+      });
       range.insertNode(el);
       var nr=document.createRange(); nr.selectNodeContents(el);
       sel.removeAllRanges(); sel.addRange(nr);
@@ -5402,6 +5467,19 @@ function richApplyFmt(ed, kind, color){
       var rl=richLineRangeDom(ed, r0);
       if(!rl) rl=richExpandToLines(ed, r0);
       if(rl && !rl.collapsed && !richRangeLineAligned(ed, rl)) rl=null;
+      /* #138 줄 범위가 네모칸([box]) 경계를 넘으면 상자 안에서 끊는다 — 상자가 둘로 갈라지지 않게 */
+      if(rl && !rl.collapsed){
+        var bseg=richSplitRangeByBlocks(ed, rl);
+        if(bseg && bseg.length){
+          var pick=null, si;
+          for(si=0;si<bseg.length;si++){
+            try{ if(bseg[si].comparePoint && bseg[si].comparePoint(r0.startContainer, r0.startOffset)===0){ pick=bseg[si]; break; } }catch(e){}
+          }
+          if(!pick){ try{ for(si=0;si<bseg.length;si++){ if(bseg[si].comparePoint(r0.endContainer, r0.endOffset)===0){ pick=bseg[si]; break; } } }catch(e){} }
+          if(!pick) pick=bseg[0];
+          if(!pick.collapsed) rl=pick;
+        }
+      }
       if(rl && !rl.collapsed){
         var el=richWrapRangeClass(ed, rl, cls);
         if(el && el.nodeType===1){ richHideBlockBrs(el); richSyncBlockBrs(ed); }
@@ -6544,6 +6622,8 @@ function syncSectionText(el){
   var sec=ensureSec(cid);
   if(!sec) return;
   var res=richTextFromEl(el);
+  /* #138 저장할 때 서식 표시 짝을 한 번 맞춰 둔다 — 상자 경계에서 갈라진 표시가 그대로 쌓이지 않게 */
+  res.text=repairRichText(res.text);
   if(sec.t!==res.text) sec.t=res.text;
   el.__edited=false;   /* #130 화면 글자를 저장 글자로 맞췄다 */
   el.classList.toggle('is-empty', !res.text.trim());
@@ -6893,18 +6973,144 @@ function fmtColorOK(hex){
   for(var i=0;i<FMT_COLORS.length;i++){ if(FMT_COLORS[i].hex===h) return FMT_COLORS[i].hex; }
   return '';
 }
+/* ══════════ #138 서식 표시 복구 — [box] 경계에서 갈라진 태그 짝 맞추기 ══════════
+   저장 글자에서 `[box]` 안팎을 넘나들며 짝이 어긋난 서식 표시(`**`·`__`·`[c:#…]`·`[s]`·`[h]`·`[b]`·`[u]`)를
+   상자 안/밖으로 나누어 짝을 맞춘다.
+   · 상자 안에서 열린 서식은 `[/box]` 앞에서 닫고, 상자 밖에서 다시 연다
+   · 짝 없는 닫기 표시는 버리고, 같은 서식이 겹쳐 열리면 닫기로 본다(`****받아쓰기****` → `**받아쓰기**`)
+   · 내용이 없는 빈 짝은 표시를 지운다 */
+var FMT_MARK_RE=/\[\/?(?:box|c:#[0-9A-Fa-f]{6}|c|b|u|s|h)\]|\*\*|__/g;
+var FMT_MARK_CLOSE={'**':'**','[b]':'[/b]','__':'__','[u]':'[/u]','[s]':'[/s]','[h]':'[/h]'};
+function fmtMarkKind(mark){
+  if(mark==='**'||mark==='[b]'||mark==='[/b]') return 'b';
+  if(mark==='__'||mark==='[u]'||mark==='[/u]') return 'u';
+  if(mark==='[s]'||mark==='[/s]') return 's';
+  if(mark==='[h]'||mark==='[/h]') return 'h';
+  if(mark==='[/c]'||(mark.charAt(1)==='c' && mark.charAt(2)===':')) return 'c';
+  return '';
+}
+function fmtMarkCloseOf(mark){
+  if(mark.charAt(1)==='c' && mark.charAt(2)===':') return '[/c]';
+  return FMT_MARK_CLOSE[mark]||'';
+}
+function fmtMarkIsClose(mark){
+  return mark==='**'||mark==='__'||(mark.charAt(0)==='[' && mark.charAt(1)==='/');
+}
+function fmtOnlySpace(s){ return !/[^\s\u200b]/.test(String(s==null? '':s)); }
+function repairRichText(src){
+  var s=String(src==null? '':src);
+  if(!s || (s.indexOf('**')<0 && s.indexOf('__')<0 && s.indexOf('[/')<0 && s.indexOf('[c:')<0)) return s;
+  var out='', last=0, depth=0, stack=[], pending=[], m;
+  var re=new RegExp(FMT_MARK_RE.source,'g');
+  function openEntry(kind, mark, close){
+    /* `**`·`__`·`[s]`·`[h]` 는 한 줄 안에서만 서식이 된다 — 줄을 넘으면 줄 끝에서 닫고 다음 줄에서 다시 연다 */
+    var lineLimit=(mark==='**'||mark==='__'||mark==='[s]'||mark==='[h]');
+    /* 빈 짝 정리 — 밑줄(`__`)은 `____` 같은 글자를 지우지 않도록 그대로 둔다 */
+    stack.push({t:kind, open:mark, close:close||fmtMarkCloseOf(mark), at:out.length, depth:depth, ll:lineLimit, dropEmpty:(kind!=='u')});
+    out+=mark;
+  }
+  function dropOpen(e){ if(out.length>=e.at+e.open.length) out=out.slice(0, e.at)+out.slice(e.at+e.open.length); }
+  function shutEntry(e){
+    var inner=out.slice(e.at+e.open.length);
+    if(fmtOnlySpace(inner) && e.dropEmpty){ dropOpen(e); return false; }   /* 빈 짝은 표시를 지운다 */
+    out+=e.close;
+    return true;
+  }
+  function closeTo(idx){
+    while(stack.length>idx) shutEntry(stack.pop());
+  }
+  function flushPending(){
+    if(!pending.length) return;
+    var list=pending; pending=[];
+    for(var i=0;i<list.length;i++) openEntry(list[i].t, list[i].open, list[i].close);
+  }
+  function breakLine(){
+    /* 이 줄에서 열린 것 중 한 줄짜리 서식이 있으면, 줄 끝에서 모두 닫았다가 다음 줄에서 다시 연다 */
+    var cut=stack.length, i;
+    while(cut>0 && stack[cut-1].depth>=depth) cut--;
+    var need=false;
+    for(i=cut;i<stack.length;i++){ if(stack[i].ll){ need=true; break; } }
+    if(!need){ out+='\n'; return; }
+    var closing=stack.splice(cut), reopenOpen=[], reopenAt=[];
+    for(i=closing.length-1;i>=0;i--){
+      var e=closing[i];
+      var inner=out.slice(e.at+e.open.length);
+      if(fmtOnlySpace(inner) && e.dropEmpty){ dropOpen(e); }
+      else { out+=e.close; reopenOpen.unshift(e.open); reopenAt.unshift(e); }
+    }
+    out+='\n';
+    for(i=0;i<reopenAt.length;i++) openEntry(reopenAt[i].t, reopenOpen[i], reopenAt[i].close);
+  }
+  function pushText(chunk){
+    if(!chunk) return;
+    var parts=chunk.split('\n');
+    for(var pi=0; pi<parts.length; pi++){
+      if(pi>0) breakLine();
+      if(parts[pi]){
+        if(/[^\s\u200b]/.test(parts[pi])) flushPending();
+        out+=parts[pi];
+      }
+    }
+  }
+  while((m=re.exec(s))!==null){
+    var mark=m[0], i=m.index;
+    if(i>last) pushText(s.slice(last, i));
+    last=i+mark.length;
+    if(mark==='[box]'){ pending=[]; out+=mark; depth++; continue; }
+    if(mark==='[/box]'){
+      if(depth<=0) continue;                        /* 짝 없는 상자 닫기는 버린다 */
+      var reopen=[];
+      while(stack.length && stack[stack.length-1].depth>=depth){
+        var e2=stack.pop();
+        shutEntry(e2);
+        reopen.push(e2);
+      }
+      out+='[/box]'; depth--;
+      /* 상자 밖에서 이어질 서식은 다음 글자가 나올 때 다시 연다 — 바로 닫히면 열었다 닫지 않는다 */
+      pending=[];
+      for(var rj=reopen.length-1; rj>=0; rj--) pending.push({t:reopen[rj].t, open:reopen[rj].open, close:reopen[rj].close});
+      continue;
+    }
+    var kind=fmtMarkKind(mark);
+    if(!kind) continue;
+    if(pending.length){
+      if(pending[pending.length-1].t===kind){ pending.pop(); continue; }   /* 상자 직후에 바로 닫히면 이어 쓰지 않는다 */
+      flushPending();
+    }
+    /* `**`·`__` 는 열기·닫기 공용 — 짝이 없으면 열기로 본다 */
+    var toggle=(mark==='**'||mark==='__');
+    var found=-1;
+    for(var k=stack.length-1;k>=0;k--){ if(stack[k].t===kind){ found=k; break; } }
+    if(found>=0){
+      /* 같은 서식이 다시 나오면 닫기 — 겹쳐 열어 `****` 가 되지 않게 한다 */
+      if(stack[found].depth===depth){ closeTo(found); }
+      continue;
+    }
+    if(!toggle && fmtMarkIsClose(mark)) continue;   /* 짝 없는 닫기만 버린다 */
+    openEntry(kind, mark);
+  }
+  if(last<s.length) pushText(s.slice(last));
+  pending=[];
+  closeTo(0);
+  return out;
+}
 function richFmt(e){
   var s=String(e||'');
   s=s.replace(/\[c:(#[0-9A-Fa-f]{6})\]([\s\S]*?)\[\/c\]/g, function(m,hex,inner){
     var ok=fmtColorOK(hex);
     return ok? '<span class="fc" style="color:'+ok+'">'+inner+'</span>' : m;
   });
+  /* #138 `[b]`·`[u]` 표기도 편집창과 같이 굵게·밑줄로 (보기 화면에 원문이 남지 않게) */
+  s=s.replace(/\[b\]([\s\S]*?)\[\/b\]/g, function(m,inner){ return inner.trim()? '<strong>'+inner+'</strong>' : m; });
+  s=s.replace(/\[u\]([\s\S]*?)\[\/u\]/g, function(m,inner){ return inner.trim()? '<u>'+inner+'</u>' : m; });
   s=s.replace(/\*\*([^\n]{1,600}?)\*\*/g, function(m,inner){ return inner.trim()? '<strong>'+inner+'</strong>' : m; });
   s=s.replace(/__([^\n]{1,600}?)__/g, function(m,inner){ return inner.trim()? '<u>'+inner+'</u>' : m; });
   /* #104·#106 작은 글씨 — 줄간격([h])은 cbSkipWrap 이 줄을 모아 .lht 로 그리므로 여기서는 표시만 지운다 */
   s=s.replace(/\[s\]([^\n]*?)\[\/s\]/g, function(m,inner){ return inner.trim()? '<span class="fs">'+inner+'</span>' : m; });
   s=s.replace(/\[h\]/g,'').replace(/\[\/h\]/g,'');
   s=s.replace(/\[box\]/g,'').replace(/\[\/box\]/g,'');
+  /* #138 짝이 남아 있는 표시가 있으면 원문 기호를 그대로 보여 주지 않는다 */
+  s=s.replace(/\[\/?[bus]\]/g,'');
   return s;
 }
 /* 순수 글자만 필요할 때(검색 요약·복사·인쇄 텍스트) 서식 기호를 걷어 낸다 */
@@ -6913,7 +7119,7 @@ function stripFmt(t){
     .replace(/\[box\]/g,'').replace(/\[\/box\]/g,'')
     .replace(/\[c:#[0-9A-Fa-f]{6}\]/g,'').replace(/\[\/c\]/g,'')
     .replace(/\*\*/g,'').replace(/__/g,'')
-    .replace(/\[s\]/g,'').replace(/\[\/s\]/g,'').replace(/\[h\]/g,'').replace(/\[\/h\]/g,'');
+    .replace(/\[\/?(?:b|u|s|h)\]/g,'');
 }
 function linkify(text){
   var e=richFmt(esc(text));
@@ -7002,7 +7208,8 @@ function fmtGroupText(text, lineFn){
 }
 function renderTextWithPhotos(text, rawIds, used, opt){
   opt=opt||{};
-  var src=String(text||'');
+  /* #138 [box] 경계에서 갈라진 서식 표시를 먼저 복구한다 — 보기·인쇄에 원문 기호가 남지 않게 */
+  var src=repairRichText(String(text||''));
   /* #120 네모칸 [box]…[/box] — 안쪽도 같은 규칙으로 그리고 상자로 감싼다 */
   if(src.indexOf('[box]')>=0){
     var bre=/\[box\]([\s\S]*?)\[\/box\]/g, bout='', blast=0, bm, bhit=false;
@@ -12749,8 +12956,8 @@ function memoToggleBlocks(src){
 function memoPlainHTML(s){
   /* #40 메모 본문도 색·굵게·밑줄 표시를 실제 서식으로 보여 준다 */
   /* #50 체크리스트도 같은 네모 상자로 · #104 작은 글씨·좁은 줄간격도 그대로 */
-  /* #120 [box]…[/box] 는 네모칸으로 */
-  var src=String(s==null? '':s);
+  /* #120 [box]…[/box] 는 네모칸으로 · #138 상자 경계에서 갈라진 표시는 먼저 복구 */
+  var src=repairRichText(String(s==null? '':s));
   if(src.indexOf('[box]')>=0){
     var re=/\[box\]([\s\S]*?)\[\/box\]/g, out='', last=0, m, hit=false;
     while((m=re.exec(src))!==null){
@@ -13048,7 +13255,7 @@ function memoFmtRowHTML(){
 /* 메모 편집창 DOM → memoDraft.body 동기화 */
 function memoAfterEdit(ed){
   if(!ed || !memoDraft) return;
-  memoDraft.body=richEditorText(ed);
+  memoDraft.body=repairRichText(richEditorText(ed));
   ed.classList.toggle('is-empty', !String(memoDraft.body||'').trim());
   var off=richCaretOffset(ed);
   if(off!=null) memoDraftSel={s:off, e:off};
@@ -13130,7 +13337,7 @@ function openMemoEditor(id, opts){
       if(!bodyEd) return;
       var off=richCaretOffset(bodyEd);
       if(off!=null) memoDraftSel={s:off, e:off};
-      if(memoDraft) memoDraft.body=richEditorText(bodyEd);
+      if(memoDraft) memoDraft.body=repairRichText(richEditorText(bodyEd));
       bodyEd.classList.toggle('is-empty', !String((memoDraft&&memoDraft.body)||'').trim());
     }
     if(bodyEd){
@@ -13308,7 +13515,7 @@ function saveMemoDraft(root){
   var bo=root? root.querySelector('#memoBodyIn') : null;
   var fo=root? root.querySelector('#memoFolder') : null;
   if(ti) memoDraft.title=ti.value;
-  if(bo) memoDraft.body=richEditorText(bo);
+  if(bo) memoDraft.body=repairRichText(richEditorText(bo));
   if(fo) memoDraft.folder=fo.value;
   var it=normMemoItem({
     id:memoDraft.id, title:memoDraft.title, body:memoDraft.body, folder:memoDraft.folder,
