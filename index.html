@@ -3156,7 +3156,10 @@ function normalizeState(s){
   if(!st.tplList.length){
     var _leg=normTemplates(st.templates), _seed=[], _i=0;
     Object.keys(_leg).forEach(function(cid){
-      _seed.push({id:'tpL'+(_i++)+'_'+Math.random().toString(36).slice(2,6), cid:cid, name:'기본 양식', t:_leg[cid].t, at:_leg[cid].at||0});
+      var _c=null, _k;
+      for(_k=0;_k<out.categories.length;_k++){ if(out.categories[_k].id===cid){ _c=out.categories[_k]; break; } }
+      var _nm=_c? String(_c.name||'').replace(/^영어\s*[>›]\s*/,'').trim() : '';
+      _seed.push({id:'tpL'+(_i++)+'_'+Math.random().toString(36).slice(2,6), cid:cid, name:(_nm||'기본 양식').slice(0,30), t:_leg[cid].t, at:_leg[cid].at||0});
     });
     if(_seed.length) st.tplList=_seed;
   }
@@ -11623,7 +11626,9 @@ function normTemplates(v){
 function tplItemsFrom(templates, prefix){
   var leg=normTemplates(templates), seed=[];
   Object.keys(leg).forEach(function(cid){
-    seed.push({id:(prefix||'tpM')+'_'+cid, cid:cid, name:'기본 양식', t:leg[cid].t, at:leg[cid].at||0});
+    var c=(typeof catById==='function')? catById(cid) : null;
+    var nm=c? String(catBase(c)||'').trim() : '';
+    seed.push({id:(prefix||'tpM')+'_'+cid, cid:cid, name:(nm||'기본 양식').slice(0,30), t:leg[cid].t, at:leg[cid].at||0});
   });
   return seed;
 }
@@ -11651,7 +11656,9 @@ function tplMigrateLegacy(){
   if(st.tplList.length) return;
   var leg=normTemplates(st.templates), seed=[], i=0;
   Object.keys(leg).forEach(function(cid){
-    seed.push({id:'tpL'+(i++)+'_'+Math.random().toString(36).slice(2,6), cid:cid, name:'기본 양식', t:leg[cid].t, at:leg[cid].at||0});
+    var c=catById(cid);
+    var nm=c? String(catBase(c)||'').trim() : '';
+    seed.push({id:'tpL'+(i++)+'_'+Math.random().toString(36).slice(2,6), cid:cid, name:(nm||'기본 양식').slice(0,30), t:leg[cid].t, at:leg[cid].at||0});
   });
   if(seed.length) st.tplList=seed;
 }
@@ -11922,7 +11929,9 @@ function applyCloudShelfSettings(cs){
   if(!s.tplList.length){
     var lg=normTemplates(cs.templates), seed=[], i=0;
     Object.keys(lg).forEach(function(cid){
-      seed.push({id:'tpC'+(i++)+'_'+Math.random().toString(36).slice(2,6), cid:cid, name:'기본 양식', t:lg[cid].t, at:lg[cid].at||0});
+      var c=catById(cid);
+      var nm=c? String(catBase(c)||'').trim() : '';
+      seed.push({id:'tpC'+(i++)+'_'+Math.random().toString(36).slice(2,6), cid:cid, name:(nm||'기본 양식').slice(0,30), t:lg[cid].t, at:lg[cid].at||0});
     });
     if(seed.length) s.tplList=seed;
   }
