@@ -2306,6 +2306,63 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 /* #139·#141 양식 목록은 루틴 고르기와 같은 모양(.routine-row·.rtp-*)을 쓴다 */
 .ta{display:block;width:100%;min-height:110px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;
   background:#fff;font-size:13px;line-height:1.6;resize:vertical;box-sizing:border-box}
+
+/* ══════════ #145 ~ #151 (2026-12-05) ══════════ */
+/* #145 네모칸 색 — 기본(노랑) 외 파스텔 5가지. 쓰기·보기·인쇄가 같은 class 를 쓴다 */
+.co-b.bx-sky,.read-sec .txt .co-b.bx-sky,.memo-p .co-b.bx-sky{background:#e8f3fc;border-color:#b7d9f2}
+.co-b.bx-pink,.read-sec .txt .co-b.bx-pink,.memo-p .co-b.bx-pink{background:#fdeef4;border-color:#f3c6d8}
+.co-b.bx-mint,.read-sec .txt .co-b.bx-mint,.memo-p .co-b.bx-mint{background:#e9f9f0;border-color:#bfe4cd}
+.co-b.bx-lav,.read-sec .txt .co-b.bx-lav,.memo-p .co-b.bx-lav{background:#f3eefc;border-color:#d3c6f0}
+.co-b.bx-peach,.read-sec .txt .co-b.bx-peach,.memo-p .co-b.bx-peach{background:#fdf1e6;border-color:#f1d3b6}
+.rich .co-b.bx-sky:empty::before,.rich .co-b.bx-sky:has(> br:only-child)::before{color:#6f96b3}
+.rich .co-b.bx-pink:empty::before,.rich .co-b.bx-pink:has(> br:only-child)::before{color:#b8839a}
+.rich .co-b.bx-mint:empty::before,.rich .co-b.bx-mint:has(> br:only-child)::before{color:#74a98a}
+.rich .co-b.bx-lav:empty::before,.rich .co-b.bx-lav:has(> br:only-child)::before{color:#8f7fb5}
+.rich .co-b.bx-peach:empty::before,.rich .co-b.bx-peach:has(> br:only-child)::before{color:#b58d6b}
+/* #142·#145 네모칸 색 고르기 버튼 — 편집창 상자 오른쪽 위에 뜨는 작은 팔레트 */
+.bx-swatch{position:fixed;z-index:118;display:none;align-items:center;justify-content:center;
+  width:26px;height:26px;border-radius:8px;border:1px solid rgba(24,36,48,.16);background:#fff;
+  font-size:13px;line-height:1;box-shadow:0 4px 12px -4px rgba(24,36,48,.4);cursor:pointer}
+.bx-swatch.show{display:flex}
+/* #151 서식 줄 그룹 */
+.fmt-row .fgrp{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
+.fmt-row .fsep{flex:0 0 auto;width:1px;height:15px;background:var(--line);margin:0 1px}
+.fmt-row .fmt.sz{min-width:26px;padding:0 4px;font-size:11px;letter-spacing:-.03em}
+.fmt-row .fmt.i{font-style:italic;font-family:Georgia,'Times New Roman',serif;font-size:13px}
+.fmt-row .fmt.d{text-decoration:line-through;font-size:11.5px}
+.fmt-row .fmt.al{min-width:25px;padding:0 4px}
+.fmt-row .fmt .alic{display:inline-flex;flex-direction:column;justify-content:center;gap:2px;width:12px;height:13px}
+.fmt-row .fmt .alic i{display:block;height:1.5px;background:currentColor;border-radius:1px}
+.fmt-row .fmt .alic i:nth-child(1){width:100%}
+.fmt-row .fmt .alic i:nth-child(2){width:58%}
+.fmt-row .fmt .alic i:nth-child(3){width:82%}
+.fmt-row .fmt .alic.c{align-items:center}
+.fmt-row .fmt .alic.r{align-items:flex-end}
+.fmt-row .fmt.al.on{background:var(--teal-soft);border-color:var(--teal-soft-2);color:var(--teal-3)}
+/* #148 글씨 크기 단계 — em 이라 보기·인쇄·상자 안에서도 같이 커지고 작아진다 */
+.rich .szm2,.read-sec .txt .szm2,.memo-p .szm2{font-size:.72em}
+.rich .szm1,.read-sec .txt .szm1,.memo-p .szm1{font-size:.85em}
+.rich .szp1,.read-sec .txt .szp1,.memo-p .szp1{font-size:1.16em}
+.rich .szp2,.read-sec .txt .szp2,.memo-p .szp2{font-size:1.34em}
+.rich .szp3,.read-sec .txt .szp3,.memo-p .szp3{font-size:1.56em}
+.rich .szp4,.read-sec .txt .szp4,.memo-p .szp4{font-size:1.8em}
+/* #149·#151 취소선 · 기울임 */
+.stk{text-decoration:line-through;text-decoration-thickness:1px}
+.it{font-style:italic}
+/* #150 줄 정렬 — 쓰기 편집창은 div 블록, 보기·메모(pre-wrap)는 div 가 줄을 대신 나누도록 */
+.rich .al-c{text-align:center}
+.rich .al-r{text-align:right}
+.read-sec .txt .al-c,.memo-p .al-c{text-align:center}
+.read-sec .txt .al-r,.memo-p .al-r{text-align:right}
+@media print{
+  .co-b.bx-sky,.co-b.bx-pink,.co-b.bx-mint,.co-b.bx-lav,.co-b.bx-peach{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .read-sec .txt .szm2{font-size:.72em !important}
+  .read-sec .txt .szm1{font-size:.85em !important}
+  .read-sec .txt .szp1{font-size:1.16em !important}
+  .read-sec .txt .szp2{font-size:1.34em !important}
+  .read-sec .txt .szp3{font-size:1.56em !important}
+  .read-sec .txt .szp4{font-size:1.8em !important}
+}
 </style>
 </head>
 <body>
@@ -3481,7 +3538,7 @@ function markPositionFor(cid, sec){
   return null;
 }
 /* 서식 표시([c:] ** __ [[사진N]] …) 한가운데에 끼어들면 글이 깨지므로, 표시 뒤로 밀어 넣는다 */
-var SNAP_TOKENS=[/\[c:#[0-9A-Fa-f]{6}\]/g, /\[\/c\]/g, /\*\*/g, /__/g, /\[b\]/g, /\[\/b\]/g, /\[u\]/g, /\[\/u\]/g, /\[h\]/g, /\[\/h\]/g, /\[s\]/g, /\[\/s\]/g, /\[\[\s*사진\s*\d{1,2}\s*\]\]/g];
+var SNAP_TOKENS=[/\[c:#[0-9A-Fa-f]{6}\]/g, /\[\/c\]/g, /\*\*/g, /__/g, /\[b\]/g, /\[\/b\]/g, /\[u\]/g, /\[\/u\]/g, /\[h\]/g, /\[\/h\]/g, /\[s\]/g, /\[\/s\]/g, /\[d\]/g, /\[\/d\]/g, /\[i\]/g, /\[\/i\]/g, /\[fs:-?[1-4]\]/g, /\[\/fs\]/g, /\[al:[cr]\]/g, /\[box(?::[a-z]{2,8})?\]/g, /\[\/box\]/g, /\[\[\s*사진\s*\d{1,2}\s*\]\]/g];
 function snapOutOfMarks(t, i){
   t=String(t||'');
   i=Math.max(0, Math.min(t.length, i|0));
@@ -3495,8 +3552,8 @@ function snapOutOfMarks(t, i){
   return i;
 }
 function fmtStateAt(t, p){
-  var re=/\[c:(#[0-9A-Fa-f]{6})\]|\[\/c\]|(\*\*)|(__)|(\[b\])|(\[\/b\])|(\[u\])|(\[\/u\])|(\[s\])|(\[\/s\])|(\[h\])|(\[\/h\])/g, m;
-  var st={b:false, u:false, c:'', s:false, h:false};
+  var re=/\[c:(#[0-9A-Fa-f]{6})\]|\[\/c\]|(\*\*)|(__)|(\[b\])|(\[\/b\])|(\[u\])|(\[\/u\])|(\[s\])|(\[\/s\])|(\[h\])|(\[\/h\])|(\[d\])|(\[\/d\])|(\[i\])|(\[\/i\])|(\[fs:(-?[1-4])\])|(\[\/fs\])/g, m;
+  var st={b:false, u:false, c:'', s:false, h:false, i:false, d:false, z:0};
   while((m=re.exec(t))!==null){
     if(m.index>=p) break;
     if(m[1]) st.c=m[1].toLowerCase();
@@ -3511,6 +3568,12 @@ function fmtStateAt(t, p){
     else if(m[0]==='[/s]') st.s=false;
     else if(m[0]==='[h]') st.h=true;
     else if(m[0]==='[/h]') st.h=false;
+    else if(m[0]==='[d]') st.d=true;
+    else if(m[0]==='[/d]') st.d=false;
+    else if(m[0]==='[i]') st.i=true;
+    else if(m[0]==='[/i]') st.i=false;
+    else if(m[3]) st.z=parseInt(m[3],10)||0;
+    else if(m[0]==='[/fs]') st.z=0;
   }
   return st;
 }
@@ -3521,24 +3584,30 @@ function fmtBreakInsert(t, s, e, ins){
   s=snapOutOfMarks(t, Math.max(0, Math.min(t.length, s|0)));
   e=Math.max(s, Math.min(t.length, (e==null? s : e)|0));
   /* 서식 구간의 맨 앞이면 그 구간 앞으로 빼서 빈 서식 짝을 만들지 않는다 */
-  for(var g=0; g<4; g++){
+  for(var g=0; g<6; g++){
     var s0=fmtStateAt(t, s);
-    if(!s0.c && !s0.b && !s0.u && !s0.s && !s0.h) break;
-    var mOpen=t.slice(Math.max(0, s-16), s).match(/(\[c:#[0-9A-Fa-f]{6}\]|\[b\]|\[u\]|\[s\]|\[h\]|\*\*|__)$/);
+    if(!s0.c && !s0.b && !s0.u && !s0.s && !s0.h && !s0.i && !s0.d && !s0.z) break;
+    var mOpen=t.slice(Math.max(0, s-24), s).match(/(\[c:#[0-9A-Fa-f]{6}\]|\[b\]|\[u\]|\[s\]|\[h\]|\[d\]|\[i\]|\[fs:-?[1-4]\]|\*\*|__)$/);
     if(!mOpen) break;
     s-=mOpen[0].length;
     e=Math.max(s, e-mOpen[0].length);
   }
   var st=fmtStateAt(t, s), reclose='', reopen='';
   if(st.c) reclose+='[/c]';
+  if(st.z) reclose+='[/fs]';
   if(st.s) reclose+='[/s]';
+  if(st.d) reclose+='[/d]';
+  if(st.i) reclose+='[/i]';
   if(st.u) reclose+='__';
   if(st.b) reclose+='**';
   if(st.h) reclose+='[/h]';
   if(st.h) reopen+='[h]';
   if(st.b) reopen+='**';
   if(st.u) reopen+='__';
+  if(st.i) reopen+='[i]';
+  if(st.d) reopen+='[d]';
   if(st.s) reopen+='[s]';
+  if(st.z) reopen+='[fs:'+st.z+']';
   if(st.c) reopen+='[c:'+st.c+']';
   return {text:t.slice(0,s)+reclose+ins+reopen+t.slice(e), offset:s+reclose.length+ins.length};
 }
@@ -3613,17 +3682,38 @@ function shiftPhotoMarks(text, removed){
 /* ══════════════════ #40 리치 편집기 (서식 코드 ↔ 실제 서식·사진) ══════════════════
    저장 형식은 그대로 둔다: [c:#1f6feb]…[/c] · **굵게** · __밑줄__ · [[사진N]]
    편집창(contenteditable)에서는 실제 글자색·굵기·밑줄과 사진 썸네일로 보인다.          */
-var RICH_CLOSED={b:false,u:false,c:'',s:false,h:false};
+var RICH_CLOSED={b:false,u:false,c:'',s:false,h:false,i:false,d:false,z:0};
+/* #145 네모칸 색 이름(저장 글자는 `[box:sky]` …). 기본 노랑은 이름 없이 `[box]` 그대로 */
+var BX_COLORS=['sky','pink','mint','lav','peach'];
+function bxColorOK(n){ n=String(n||'').toLowerCase(); return BX_COLORS.indexOf(n)>=0? n : ''; }
+/* #148 글씨 크기 단계(-2~4) ↔ class 이름 */
+var SZ_CLASSES={'-2':'szm2','-1':'szm1','1':'szp1','2':'szp2','3':'szp3','4':'szp4'};
+function szClassOf(n){ return SZ_CLASSES[String(n)]||''; }
+function szLevelOf(el){
+  if(!el || !el.classList) return 0;
+  if(el.classList.contains('szm2')) return -2;
+  if(el.classList.contains('szm1') || el.classList.contains('fs')) return -1;
+  if(el.classList.contains('szp1')) return 1;
+  if(el.classList.contains('szp2')) return 2;
+  if(el.classList.contains('szp3')) return 3;
+  if(el.classList.contains('szp4')) return 4;
+  return 0;
+}
 var RICH_RULES=[
-  /* #120 포스트잇형 네모칸 — [box]…[/box] 안은 보기·인쇄에서도 같은 네모 상자 */
-  {re:/\[box\]([\s\S]*?)\[\/box\]/g, inner:1, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:f.s,h:f.h,box:true}; }},
-  {re:/\[c:(#[0-9A-Fa-f]{6})\]([\s\S]*?)\[\/c\]/g, inner:2, fmt:function(f,m){ return {b:f.b,u:f.u,c:String(m[1]).toLowerCase(),s:f.s,h:f.h,box:f.box}; }},
-  {re:/\*\*([^\n]{1,600}?)\*\*/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:true,u:f.u,c:f.c,s:f.s,h:f.h,box:f.box}; }},
-  {re:/__([^\n]{1,600}?)__/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:true,c:f.c,s:f.s,h:f.h,box:f.box}; }},
-  {re:/\[b\]([\s\S]*?)\[\/b\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:true,u:f.u,c:f.c,s:f.s,h:f.h,box:f.box}; }},
-  {re:/\[u\]([\s\S]*?)\[\/u\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:true,c:f.c,s:f.s,h:f.h,box:f.box}; }},
-  {re:/\[h\]([\s\S]*?)\[\/h\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:f.s,h:true,box:f.box}; }},
-  {re:/\[s\]([\s\S]*?)\[\/s\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:true,h:f.h,box:f.box}; }}
+  /* #120 포스트잇형 네모칸 — [box]…[/box] 안은 보기·인쇄에서도 같은 네모 상자
+     #145 `[box:sky]` 처럼 색 이름을 붙이면 파스텔 색 상자가 된다(옛 `[box]` 는 노랑 그대로) */
+  {re:/\[box(?::([a-z]{2,8}))?\]([\s\S]*?)\[\/box\]/g, inner:2, fmt:function(f,m){ return {b:f.b,u:f.u,c:f.c,s:f.s,h:f.h,i:f.i,d:f.d,z:f.z,box:true,bxc:bxColorOK(m[1])}; }},
+  {re:/\[c:(#[0-9A-Fa-f]{6})\]([\s\S]*?)\[\/c\]/g, inner:2, fmt:function(f,m){ return {b:f.b,u:f.u,c:String(m[1]).toLowerCase(),s:f.s,h:f.h,i:f.i,d:f.d,z:f.z,box:f.box,bxc:f.bxc}; }},
+  {re:/\*\*([^\n]{1,600}?)\*\*/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:true,u:f.u,c:f.c,s:f.s,h:f.h,i:f.i,d:f.d,z:f.z,box:f.box,bxc:f.bxc}; }},
+  {re:/__([^\n]{1,600}?)__/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:true,c:f.c,s:f.s,h:f.h,i:f.i,d:f.d,z:f.z,box:f.box,bxc:f.bxc}; }},
+  {re:/\[b\]([\s\S]*?)\[\/b\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:true,u:f.u,c:f.c,s:f.s,h:f.h,i:f.i,d:f.d,z:f.z,box:f.box,bxc:f.bxc}; }},
+  {re:/\[u\]([\s\S]*?)\[\/u\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:true,c:f.c,s:f.s,h:f.h,i:f.i,d:f.d,z:f.z,box:f.box,bxc:f.bxc}; }},
+  {re:/\[h\]([\s\S]*?)\[\/h\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:f.s,h:true,i:f.i,d:f.d,z:f.z,box:f.box,bxc:f.bxc}; }},
+  {re:/\[s\]([\s\S]*?)\[\/s\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:true,h:f.h,i:f.i,d:f.d,z:f.z,box:f.box,bxc:f.bxc}; }},
+  /* #149·#151 취소선([d]) · 기울임([i]) · 글씨 크기([fs:1]…) */
+  {re:/\[d\]([\s\S]*?)\[\/d\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:f.s,h:f.h,i:f.i,d:true,z:f.z,box:f.box,bxc:f.bxc}; }},
+  {re:/\[i\]([\s\S]*?)\[\/i\]/g, inner:1, ok:function(m){ return !!String(m[1]).trim(); }, fmt:function(f){ return {b:f.b,u:f.u,c:f.c,s:f.s,h:f.h,i:true,d:f.d,z:f.z,box:f.box,bxc:f.bxc}; }},
+  {re:/\[fs:(-?[1-4])\]([\s\S]*?)\[\/fs\]/g, inner:2, ok:function(m){ return !!String(m[2]).trim(); }, fmt:function(f,m){ return {b:f.b,u:f.u,c:f.c,s:f.s,h:f.h,i:f.i,d:f.d,z:(parseInt(m[1],10)||0),box:f.box,bxc:f.bxc}; }}
 ];
 function rgbToHex6(v){
   var s=String(v||'').trim();
@@ -3680,8 +3770,8 @@ function richLeaf(text, fmt, out){
     if(!s) return;
     var segs=s.split('\n');
     for(var i=0;i<segs.length;i++){
-      if(i>0) out.push({k:'br', b:fmt.b, u:fmt.u, c:fmt.c, bx:!!fmt.box});
-      if(segs[i]) out.push({k:'t', v:segs[i], b:!!fmt.b, u:!!fmt.u, c:fmt.c||'', s:!!fmt.s, h:!!fmt.h, bx:!!fmt.box});
+      if(i>0) out.push({k:'br', b:fmt.b, u:fmt.u, c:fmt.c, s:!!fmt.s, h:!!fmt.h, i:!!fmt.i, d:!!fmt.d, z:fmt.z||0, bx:!!fmt.box, bxc:fmt.bxc||''});
+      if(segs[i]) out.push({k:'t', v:segs[i], b:!!fmt.b, u:!!fmt.u, c:fmt.c||'', s:!!fmt.s, h:!!fmt.h, i:!!fmt.i, d:!!fmt.d, z:fmt.z||0, bx:!!fmt.box, bxc:fmt.bxc||''});
     }
   }
   while((m=re.exec(text))!==null){
@@ -3734,6 +3824,9 @@ function richGridOn(ed){ return richLayoutOf(ed)!=='big'; }
 /* 편집창 글자 한 조각 → HTML (굵게·밑줄·색·작은 글씨·취소선) */
 function richTextOpHTML(op, skip){
   var h=esc(op.v);
+  if(op.d) h='<span class="stk">'+h+'</span>';
+  if(op.i) h='<span class="it">'+h+'</span>';
+  if(op.z) h='<span class="'+szClassOf(op.z)+'">'+h+'</span>';
   if(skip) h='<span class="cb-skip">'+h+'</span>';
   if(op.u) h='<u>'+h+'</u>';
   if(op.b) h='<b>'+h+'</b>';
@@ -3744,31 +3837,50 @@ function richTextOpHTML(op, skip){
 function richHTML(text, pids, opt){
   opt=opt||{};
   var ops=[];
+  /* #150 정렬은 줄 머리 표시만 쓴다 — 짝 없는 [/al] 가 섞여 있으면 보이지 않게 지운다 */
+  if(text!=null && String(text).indexOf('[/al]')>=0) text=String(text).split('[/al]').join('');
   /* #138 이미 찢어진 서식 표시도 편집창에서 바로 서식으로 보이게 먼저 짝을 맞춘다 */
-  richCollect(repairRichText(String(text==null? '' : text)), {b:false,u:false,c:'',s:false,h:false}, ops, 0);
+  richCollect(repairRichText(String(text==null? '' : text)), {b:false,u:false,c:'',s:false,h:false,i:false,d:false,z:0}, ops, 0);
   /* #120 [box]…[/box] — 문단 경계의 빈 줄은 버리고 상자 열기/닫기 표시를 심는다 */
   for(var bi=0;bi<ops.length;bi++){
     if(!ops[bi].bx || ops[bi].k==='boxopen') continue;
-    var bj=bi;
+    var bj=bi, bcol=bxColorOK(ops[bi].bxc);
     while(bj<ops.length && ops[bj].bx) bj++;
     while(bi<bj && ops[bi].k==='br'){ ops.splice(bi,1); bj--; }
     while(bj>bi && ops[bj-1].k==='br'){ ops.splice(bj-1,1); bj--; }
     /* 상자 앞뒤의 줄바꿈 하나는 상자(블록)가 이미 줄을 나누므로 걸러 낸다 — 빈 줄이 생기지 않게 */
     if(ops[bj] && ops[bj].k==='br') ops.splice(bj,1);
     if(bi>0 && ops[bi-1] && ops[bi-1].k==='br'){ ops.splice(bi-1,1); bi--; bj--; }
-    if(bj>bi){ ops.splice(bj,0,{k:'boxclose'}); ops.splice(bi,0,{k:'boxopen'}); bi=bj+1; }
-    else { ops.splice(bi,0,{k:'boxopen'},{k:'boxclose'}); bi+=2; }
+    if(bj>bi){ ops.splice(bj,0,{k:'boxclose'}); ops.splice(bi,0,{k:'boxopen', bxc:bcol}); bi=bj+1; }
+    else { ops.splice(bi,0,{k:'boxopen', bxc:bcol},{k:'boxclose'}); bi+=2; }
   }
   var lay=opt.layout || (opt.grid===false? 'big':'2col');
   var gridOn=(lay!=='big'), zoomOn=!!opt.phzoom;
   var out='';
   var lastKind=(ops.length? ops[ops.length-1].k : '');
   var skipLine=false, atLineStart=true, hideBrOnce=false;
+  /* #150 줄 정렬 — 줄 머리의 `[al:c]`·`[al:r]` 를 div 블록으로 그린다.
+     블록이 줄을 나누므로 앞의 <br> 는 지우고, 줄을 끝내는 <br> 는 먹어서 빈 줄이 생기지 않게 한다 */
+  var curAl='';
   for(var i=0;i<ops.length;i++){
     var op=ops[i];
-    if(op.k==='boxopen'){ out+='<div class="co-b">'; atLineStart=true; continue; }
+    if(op.k==='boxopen'){ if(curAl){ out+='</div>'; curAl=''; } out+='<div class="co-b'+(op.bxc? ' bx-'+op.bxc:'')+'">'; atLineStart=true; continue; }
     if(op.k==='boxclose'){ out+='</div>'; atLineStart=true; hideBrOnce=false; continue; }
-    if(op.k==='br'){ out+=hideBrOnce? '<br class="lht-br">':'<br>'; hideBrOnce=false; skipLine=false; atLineStart=true; continue; }
+    if(op.k==='br'){
+      if(curAl){ out+='</div>'; curAl=''; atLineStart=true; skipLine=false; hideBrOnce=false; continue; }   /* 정렬 줄을 끝내는 줄바꿈은 블록이 대신한다 */
+      out+=hideBrOnce? '<br class="lht-br">':'<br>'; hideBrOnce=false; skipLine=false; atLineStart=true; continue;
+    }
+    /* #150 줄 머리의 정렬 표시 — 줄 시작에서만 읽는다 */
+    if(op.k==='t' && atLineStart && curAl===''){
+      var alm=/^\s*\[al:([cr])\]/.exec(op.v);
+      if(alm){
+        op.v=op.v.slice(alm[0].length);
+        curAl=alm[1];
+        if(/<br[^>]*>$/.test(out)) out=out.replace(/<br[^>]*>$/,'');
+        out+='<div class="al-'+curAl+'">';
+        if(!op.v){ atLineStart=false; continue; }
+      }
+    }
     /* #118 한 줄이 --- 이면 노션처럼 가로 구분선으로 보여 준다 (저장 글자는 `---` 그대로) */
     if(atLineStart && op.k==='t' && op.v.trim()==='---'){
       var nx0=ops[i+1];
@@ -3830,6 +3942,7 @@ function richHTML(text, pids, opt){
     atLineStart=false;
   }
   /* 글 끝이 줄바꿈이면 커서가 설 filler <br>을 하나 더 둔다 (#79 — 저장 글자로 되돌릴 때 줄바꿈으로 세지 않게 표시) */
+  if(curAl){ out+='</div>'; curAl=''; }
   if(lastKind==='br' || /\n$/.test(String(text==null? '' : text))) out+=hideBrOnce? '<br class="lht-br" data-filler="1">' : '<br data-filler="1">';
   /* #123 사진(또는 사진 그리드)이 맨 첫 줄이면 그 위에 글을 쓸 수 있는 빈 줄을 둔다 */
   if(/^<span class="(re-grid|re-ph)\b/.test(out)) out='<div class="re-pre"><br></div>'+out;
@@ -3840,16 +3953,22 @@ function richHTML(text, pids, opt){
 function richFmtDelta(st, fmt){
   var cur=st.cur, s='';
   if(cur.c && cur.c!==fmt.c) s+='[/c]';
+  if(cur.z && !fmt.z) s+='[/fs]';
   if(cur.s && !fmt.s) s+='[/s]';
+  if(cur.d && !fmt.d) s+='[/d]';
+  if(cur.i && !fmt.i) s+='[/i]';
   if(cur.u && !fmt.u) s+='__';
   if(cur.b && !fmt.b) s+='**';
   if(cur.h && !fmt.h) s+='[/h]';
   if(fmt.h && !cur.h) s+='[h]';
   if(fmt.b && !cur.b) s+='**';
   if(fmt.u && !cur.u) s+='__';
+  if(fmt.i && !cur.i) s+='[i]';
+  if(fmt.d && !cur.d) s+='[d]';
   if(fmt.s && !cur.s) s+='[s]';
+  if(fmt.z && fmt.z!==cur.z) s+='[fs:'+fmt.z+']';
   if(fmt.c && cur.c!==fmt.c) s+='[c:'+fmt.c+']';
-  st.cur={b:!!fmt.b, u:!!fmt.u, c:fmt.c||'', s:!!fmt.s, h:!!fmt.h};
+  st.cur={b:!!fmt.b, u:!!fmt.u, c:fmt.c||'', s:!!fmt.s, h:!!fmt.h, i:!!fmt.i, d:!!fmt.d, z:fmt.z||0};
   return s;
 }
 function richBreak(st, soft){
@@ -3857,6 +3976,8 @@ function richBreak(st, soft){
   /* soft: 문단(DIV·P·LI) 경계 — 글이 아직 없거나 앞이 이미 줄바꿈이면 겹쳐 세지 않는다 (#79) */
   if(soft && (!st.out || st.out.slice(-1)==='\n')) return;
   st.out+='\n';
+  /* #150 정렬 블록 안에서 엔터로 줄이 늘면 새 줄도 같은 정렬을 따른다 */
+  if(st.al) st.out+='[al:'+st.al+']';
 }
 /* #79·#92 브라우저가 만든 빈 문단(<div><br></div>·<p><br></p>·<div><span><br></span></div>) — 문단 경계와
    안쪽 <br>이 겹쳐 두 줄이 되지 않게. 한 겹 더 감싼 빈 문단도 빈 줄 하나로 본다. */
@@ -3940,17 +4061,21 @@ function richWalk(node, fmt, st){
       st.out+='---';
       continue;
     }
-    /* #120 네모칸 → [box]…[/box] (안쪽 서식은 그대로) */
+    /* #120 네모칸 → [box]…[/box] (안쪽 서식은 그대로) · #145 색이 있으면 [box:sky] */
     if(n.classList && n.classList.contains('co-b')){
       st.out+=richFmtDelta(st, RICH_CLOSED);
       if(st.out && st.out.slice(-1)!=='\n') st.out+='\n';
-      st.out+='[box]\n';
-      richWalk(n, {b:false,u:false,c:'',s:false,h:false}, st);
+      var bcol='';
+      for(var bci=0;bci<BX_COLORS.length;bci++){ if(n.classList.contains('bx-'+BX_COLORS[bci])){ bcol=BX_COLORS[bci]; break; } }
+      var saveAl=st.al; st.al='';
+      st.out+='[box'+(bcol? ':'+bcol:'')+']\n';
+      richWalk(n, {b:false,u:false,c:'',s:false,h:false,i:false,d:false,z:0}, st);
       /* #138 상자 안에서 열린 굵게·색 같은 서식은 반드시 `[/box]` 앞에서 닫는다 —
          닫는 표시가 상자 밖으로 나가면 `**[c:#…]` / `[/c]**` 처럼 짝이 갈라져 원문이 보인다 */
       st.out+=richFmtDelta(st, RICH_CLOSED);
       if(st.out.slice(-1)!=='\n') st.out+='\n';
       st.out+='[/box]';
+      st.al=saveAl;
       /* 다음이 <br>·문단이면 그쪽이 줄을 나누므로 줄바꿈을 더하지 않는다(빈 줄이 쌓이지 않게) */
       var nxb=n.nextSibling;
       var nb=(nxb && nxb.nodeType===1 && (nxb.tagName==='BR' || nxb.tagName==='DIV' || nxb.tagName==='P' || nxb.tagName==='LI'));
@@ -3960,11 +4085,11 @@ function richWalk(node, fmt, st){
     /* #123 사진 위 빈 줄 — 비어 있으면 저장 글자에 아무것도 더하지 않는다 */
     if(n.classList && n.classList.contains('re-pre')){
       if(richBlankBlock(n)) continue;
-      richWalk(n, {b:false,u:false,c:'',s:false,h:false}, st);
+      richWalk(n, {b:false,u:false,c:'',s:false,h:false,i:false,d:false,z:0}, st);
       if(st.out && st.out.slice(-1)!=='\n') st.out+='\n';
       continue;
     }
-    var f2={b:fmt.b, u:fmt.u, c:fmt.c, s:fmt.s, h:fmt.h};
+    var f2={b:fmt.b, u:fmt.u, c:fmt.c, s:fmt.s, h:fmt.h, i:fmt.i, d:fmt.d, z:fmt.z};
     try{
       var cs=window.getComputedStyle(n);
       if(cs){
@@ -3985,6 +4110,9 @@ function richWalk(node, fmt, st){
       if(n.classList){
         if(n.classList.contains('fs')) f2.s=true;
         if(n.classList.contains('lht-e')) f2.h=true;
+        if(n.classList.contains('it')) f2.i=true;      /* #151 기울임 */
+        if(n.classList.contains('stk')) f2.d=true;     /* #149 취소선 */
+        var szl=szLevelOf(n); if(szl) f2.z=szl;        /* #148 글씨 크기 */
       }
     }catch(e){}
     if(tag==='DIV'||tag==='P'||tag==='LI'){
@@ -3995,7 +4123,18 @@ function richWalk(node, fmt, st){
         if(st.c && st.caretAt==null && (st.c.node===n || (n.contains && n.contains(st.c.node)))) st.caretAt=st.out.length;
         continue;
       }
-      richWalk(n, f2, st); continue;
+      /* #150 정렬 블록 — 줄 머리에 `[al:c]`·`[al:r]` 를 붙이고 안쪽 줄바꿈마다 다시 붙인다 */
+      var alDir=(n.classList && n.classList.contains('al-c'))? 'c' : ((n.classList && n.classList.contains('al-r'))? 'r' : '');
+      if(alDir){ st.out+=richFmtDelta(st, RICH_CLOSED); st.out+='[al:'+alDir+']'; st.al=alDir; }
+      richWalk(n, f2, st);
+      if(alDir){
+        st.al='';
+        /* 정렬 블록 다음에 <br>·문단이 없으면 여기서 줄을 닫는다(다음 글이 같은 줄로 붙지 않게) */
+        var nxa=n.nextSibling;
+        var nba=(nxa && nxa.nodeType===1 && (nxa.tagName==='BR'||nxa.tagName==='DIV'||nxa.tagName==='P'||nxa.tagName==='LI'));
+        if(!nba && st.out.slice(-1)!=='\n') st.out+='\n';
+      }
+      continue;
     }
     richWalk(n, f2, st);
   }
@@ -4004,11 +4143,11 @@ function richWalk(node, fmt, st){
 /* 편집창 DOM → 저장 글자. opt.caret(커서 위치) / opt.target(글자 오프셋)을 함께 계산한다 */
 function richTextFromEl(el, opt){
   opt=opt||{};
-  var st={out:'', cur:{b:false,u:false,c:'',s:false,h:false}, base:'', caretAt:null, hit:null,
+  var st={out:'', cur:{b:false,u:false,c:'',s:false,h:false,i:false,d:false,z:0}, base:'', caretAt:null, hit:null, al:'',
           target:(opt.target==null? null : opt.target), c:opt.caret||null};
   if(el){
     try{ st.base=rgbToHex6(window.getComputedStyle(el).color); }catch(e){}
-    richWalk(el, {b:false,u:false,c:'',s:false,h:false}, st);
+    richWalk(el, {b:false,u:false,c:'',s:false,h:false,i:false,d:false,z:0}, st);
     st.out+=richFmtDelta(st, RICH_CLOSED);
   }
   /* #79 글 끝의 빈 줄(커서 자리·브라우저가 붙인 <br>)은 내용이 아니라 모두 지운다 */
@@ -4640,6 +4779,193 @@ function insertCallout(ed){
   ed.classList.remove('is-empty');
   autoGrow(ed);
   return true;
+}
+/* ══════════ #147 체크 상자를 눌러도 편집창을 다시 그리지 않는다 ══════════
+   ✕ 줄의 연한 취소선(.cb-skip)만 그 줄에서 바로 바꾸고, 커서·스크롤은 건드리지 않는다. */
+function cbChipTextNode(t){
+  var p=t && t.parentNode;
+  if(!p || !p.closest) return true;
+  return !!p.closest('.re-ph,.reph-bar,.ph-rsz,.cb-g,.hr-g,.re-grid,.re-pre');
+}
+function cbLineNodeSpan(ed, chip){
+  var map=richCharMap(ed), ci=-1, i;
+  for(i=0;i<map.length;i++){ if(map[i].n===chip && map[i].chip){ ci=i; break; } }
+  if(ci<0) return null;
+  var ls=ci; while(ls>0 && map[ls-1].ch!=='\n') ls--;
+  var le=ci; while(le<map.length && map[le].ch!=='\n') le++;
+  var first=null, last=null;
+  for(i=ls;i<le;i++){
+    var e=map[i];
+    if(e.chip || e.br || e.blk) continue;
+    if(!first) first=e;
+    last=e;
+  }
+  if(!first || !last) return null;
+  return {first:first.n, last:last.n};
+}
+function cbSetSkipVisual(ed, chip, on){
+  if(!ed || !chip || !chip.isConnected) return false;
+  var ln=cbLineNodeSpan(ed, chip);
+  if(!ln) return false;
+  if(on){
+    var walker=document.createTreeWalker(ed, NodeFilter.SHOW_TEXT, null), t, started=false, list=[];
+    while((t=walker.nextNode())){
+      if(t===ln.first) started=true;
+      if(started && !cbChipTextNode(t)) list.push(t);
+      if(t===ln.last) break;
+    }
+    if(!started) return false;
+    for(var i=0;i<list.length;i++){
+      var n=list[i];
+      if(!n.parentNode || !String(n.data||'').replace(/[\s\u200b]/g,'')) continue;
+      if(n.parentNode.closest && n.parentNode.closest('.cb-skip')) continue;
+      var sp=document.createElement('span'); sp.className='cb-skip';
+      n.parentNode.insertBefore(sp, n); sp.appendChild(n);
+    }
+    return true;
+  }
+  var r=document.createRange();
+  try{ r.setStart(ln.first, 0); r.setEnd(ln.last, (ln.last.data||'').length); }catch(e){ return false; }
+  var hit=false;
+  Array.prototype.slice.call(ed.querySelectorAll('span.cb-skip')).forEach(function(sp){
+    var inLine=false;
+    try{ inLine=r.intersectsNode(sp); }catch(e){}
+    if(!inLine) return;
+    var par=sp.parentNode; if(!par) return;
+    while(sp.firstChild) par.insertBefore(sp.firstChild, sp);
+    par.removeChild(sp);
+    hit=true;
+  });
+  return true;
+}
+/* ══════════ #145 네모칸 색 바꾸기 ══════════
+   커서가 네모칸(.co-b) 안에 들어가면 그 상자 오른쪽 위에 🎨 버튼이 뜨고,
+   누르면 노랑(기본)·하늘·분홍·민트·연보라·살구 중에서 고른다. 저장 글자는 `[box:sky]` 처럼 바뀐다. */
+var BX_FILL={'':'#fff7d1','sky':'#e8f3fc','pink':'#fdeef4','mint':'#e9f9f0','lav':'#f3eefc','peach':'#fdf1e6'};
+var BX_EDGE={'':'#f0e0a4','sky':'#b7d9f2','pink':'#f3c6d8','mint':'#bfe4cd','lav':'#d3c6f0','peach':'#f1d3b6'};
+var BX_NAMES={'':'노랑','sky':'하늘','pink':'분홍','mint':'민트','lav':'연보라','peach':'살구'};
+var bxSelBox=null, bxPopEl=null;
+function bxEditorOf(el){
+  var p=el;
+  while(p){
+    if(p.nodeType===1 && ((p.classList && p.classList.contains('sec-text')) || p.id==='memoBodyIn')) return p;
+    p=p.parentNode;
+  }
+  return null;
+}
+function bxBoxOf(ed){
+  if(!ed) return null;
+  var sel=window.getSelection();
+  if(!sel || !sel.rangeCount) return null;
+  var r=sel.getRangeAt(0);
+  if(!r.startContainer || !ed.contains(r.startContainer)) return null;
+  var n=r.startContainer;
+  var el=(n.nodeType===3)? n.parentNode : n;
+  var box=(el && el.closest)? el.closest('.co-b') : null;
+  return (box && ed.contains(box))? box : null;
+}
+function bxSwatchBtn(){
+  var b=$('bxSwatch');
+  if(b) return b;
+  b=document.createElement('button');
+  b.id='bxSwatch'; b.className='bx-swatch'; b.type='button'; b.textContent='🎨';
+  b.setAttribute('aria-label','네모칸 색 바꾸기');
+  b.title='네모칸 색 바꾸기';
+  b.addEventListener('pointerdown', function(e){ e.preventDefault(); });
+  b.addEventListener('click', function(e){
+    e.preventDefault(); e.stopPropagation();
+    var box=bxSelBox;
+    if(box && box.isConnected) openBoxColorPop(box);
+  });
+  document.body.appendChild(b);
+  return b;
+}
+function bxSwatchShow(box){
+  if(!box || !box.isConnected) return;
+  bxSelBox=box;
+  var b=bxSwatchBtn(), r=box.getBoundingClientRect();
+  var vw=window.innerWidth||360, vh=window.innerHeight||600;
+  b.classList.add('show');
+  b.style.left=Math.round(Math.max(4, Math.min(vw-32, r.right-26)))+'px';
+  b.style.top=Math.round(Math.max(4, Math.min(vh-32, r.top+3)))+'px';
+}
+function closeBoxColorPop(){
+  if(!bxPopEl) return;
+  try{ bxPopEl.remove(); }catch(e){}
+  bxPopEl=null;
+  document.removeEventListener('pointerdown', bxPopOutside, true);
+}
+function bxPopOutside(e){
+  if(bxPopEl && !bxPopEl.contains(e.target)) closeBoxColorPop();
+}
+function bxSwatchHide(){
+  bxSelBox=null;
+  var b=$('bxSwatch');
+  if(b) b.classList.remove('show');
+  closeBoxColorPop();
+}
+function openBoxColorPop(box){
+  if(!box) return;
+  if(bxPopEl) closeBoxColorPop();
+  var pop=document.createElement('div');
+  pop.className='cpop'; pop.id='bxPop'; pop.__box=box;
+  var html='<span class="cpop-lab">네모칸 색</span>';
+  ['','sky','pink','mint','lav','peach'].forEach(function(k){
+    var on=(k? box.classList.contains('bx-'+k) : !BX_COLORS.some(function(c){ return box.classList.contains('bx-'+c); }));
+    html+='<button class="fdot" type="button" data-bx="'+k+'" aria-label="네모칸 '+BX_NAMES[k]+'" title="'+BX_NAMES[k]+'" aria-pressed="'+(on?'true':'false')+'"'
+      +' style="--c:'+BX_FILL[k]+';box-shadow:0 0 0 1px '+(on? 'var(--teal)' : BX_EDGE[k])+'"></button>';
+  });
+  pop.innerHTML=html;
+  document.body.appendChild(pop);
+  var b=$('bxSwatch'), r=(b? b.getBoundingClientRect() : box.getBoundingClientRect());
+  var vw=window.innerWidth||360, vh=window.innerHeight||600;
+  var left=Math.min(Math.max(6, r.right-pop.offsetWidth), Math.max(6, vw-pop.offsetWidth-6));
+  var top=r.bottom+6;
+  if(top+pop.offsetHeight>vh-6) top=Math.max(6, r.top-pop.offsetHeight-6);
+  pop.style.left=Math.round(left)+'px';
+  pop.style.top=Math.round(top)+'px';
+  bxPopEl=pop;
+  pop.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); }, true);
+  pop.addEventListener('click', function(e){
+    var d=e.target.closest? e.target.closest('[data-bx]') : null;
+    if(!d) return;
+    e.preventDefault(); e.stopPropagation();
+    var col=bxColorOK(d.getAttribute('data-bx'));
+    var target=pop.__box;
+    closeBoxColorPop();
+    applyBoxColor(target, col);
+  });
+  setTimeout(function(){ document.addEventListener('pointerdown', bxPopOutside, true); }, 0);
+}
+function applyBoxColor(box, col){
+  if(!box || !box.isConnected) return false;
+  BX_COLORS.forEach(function(c){ box.classList.remove('bx-'+c); });
+  if(col) box.classList.add('bx-'+col);
+  var ed=bxEditorOf(box);
+  if(ed){
+    if(ed.id==='memoBodyIn'){ try{ memoAfterEdit(ed); }catch(e){} }
+    else syncSectionText(ed);
+  }
+  toast('네모칸 색을 '+BX_NAMES[col||'']+'(으)로 바꿨어요', 1400);
+  return true;
+}
+function bxSyncSwatch(){
+  var ae=document.activeElement;
+  var ed=(ae && ae.isConnected)? bxEditorOf(ae) : null;
+  if(!ed){
+    var s=window.getSelection();
+    if(s && s.rangeCount && s.getRangeAt(0).startContainer){
+      var n=s.getRangeAt(0).startContainer;
+      ed=bxEditorOf(n.nodeType===1? n : n.parentNode);
+    }
+  }
+  var box=ed? bxBoxOf(ed) : null;
+  if(box) bxSwatchShow(box); else bxSwatchHide();
+}
+var bxSyncT=0;
+function bxSyncSwatchSoon(){
+  clearTimeout(bxSyncT);
+  bxSyncT=setTimeout(function(){ try{ bxSyncSwatch(); }catch(e){} }, 60);
 }
 /* 체크 상자를 눌러 ☐ → ☑ → ✕ → ☐ 로 돌린다 (#94) */
 function checklistToggleChip(chip, ed, onChange){
@@ -5569,7 +5895,151 @@ function richApplyFmtOne(ed, kind, color){
     if(caret) return richTypingSpan(ed, r0, cls);
     return !!richWrapRangeClass(ed, r0, cls);
   }
+  /* #149·#151 ㈐소선(stk) · 기울임(it) — 커서만 있어도 이어 쓸 글자에 적용되고,
+     이미 켜져 있으면 커서가 든 상자를 통째로 벗겨 확실히 해제된다 */
+  if(kind==='d' || kind==='i'){
+    var clsDI=(kind==='i')? 'it' : 'stk';
+    var rDI=richFocusRange(ed);
+    if(!rDI) return false;
+    var keepDI=(!rDI.collapsed)? richOffsetsOfRange(ed, rDI) : null;
+    var caretDI=(rDI.collapsed)? richCaretOffset(ed) : null;
+    if(richClassOnSel(ed, clsDI) || richRangeHitsClass(ed, clsDI, rDI)){
+      richUnwrapClass(ed, clsDI, rDI, !!keepDI);
+      if(keepDI) richReselectOffsets(ed, keepDI);
+      else if(caretDI!=null) richSetCaretByOffset(ed, caretDI);
+      return true;
+    }
+    if(rDI.collapsed) return richTypingSpan(ed, rDI, clsDI);
+    return !!richWrapRangeClass(ed, rDI, clsDI);
+  }
+  /* #148 ㈆글씨 크기 — -2~4 단계. 커서가 이미 크기 상자 안이면 그 상자 전체를 바꿔 글자가 섞이지 않게 한다 */
+  if(kind==='z+' || kind==='z-'){
+    var step=(kind==='z+')? 1 : -1;
+    var rZ=richFocusRange(ed);
+    if(!rZ) return false;
+    var lvZ=szLevelAtNode(ed, rZ.startContainer);
+    var wantZ=Math.max(-2, Math.min(4, lvZ+step));
+    if(wantZ===lvZ) return true;   /* 더 못 키우거나 줄임 */
+    var spanZ=szSpanOfNode(ed, rZ.startContainer);
+    if(spanZ){
+      var caretZ=richCaretOffset(ed);
+      if(wantZ===0){
+        var parZ=spanZ.parentNode;
+        while(spanZ.firstChild) parZ.insertBefore(spanZ.firstChild, spanZ);
+        parZ.removeChild(spanZ);
+      } else {
+        szStrip(spanZ);
+        spanZ.classList.add(szClassOf(wantZ));
+      }
+      if(caretZ!=null) richSetCaretByOffset(ed, caretZ);
+      return true;
+    }
+    if(wantZ===0) return true;
+    if(rZ.collapsed) return richTypingSpan(ed, rZ, szClassOf(wantZ));
+    var keepZ=richOffsetsOfRange(ed, rZ);
+    Object.keys(SZ_CLASSES).forEach(function(k){ richUnwrapClass(ed, SZ_CLASSES[k], rZ, false); });
+    var rrZ=keepZ? richRangeByOffsets(ed, keepZ.s, keepZ.e) : richFocusRange(ed);
+    if(!rrZ || rrZ.collapsed) return false;
+    return !!richWrapRangeClass(ed, rrZ, szClassOf(wantZ));
+  }
   return false;
+}
+/* #148 글씨 크기 — 커서가 든 크기 상자/단계 찾기 */
+function szSpanOfNode(ed, node){
+  var el=(node && node.nodeType===3)? node.parentNode : node;
+  while(el && el!==ed){
+    if(el.nodeType===1 && el.classList && szLevelOf(el)) return el;
+    el=el.parentNode;
+  }
+  return null;
+}
+function szLevelAtNode(ed, node){
+  var el=szSpanOfNode(ed, node);
+  return el? szLevelOf(el) : 0;
+}
+function szStrip(el){ Object.keys(SZ_CLASSES).forEach(function(k){ el.classList.remove(SZ_CLASSES[k]); }); }
+/* ══════════ #149 엔터가 취소선 안쪽에 끼어 다음 줄까지 취소선이 번지던 문제 ══════════
+   `.cb-skip`(✕ 줄) · `[d]` 취소선 · 작은 글씨 · 크기 는 줄 단위 서식이라 다음 줄로 번지면 안 된다.
+   엔터를 칠 때 커서가 그런 인라인 상자 안이면 상자를 커서 자리에서 갈라(또는 밖으로 내보내) 줄바꿈이 밖에서 일어나게 한다. */
+var RICH_BREAKOUT_CLASSES=['cb-skip','stk','fs','szm2','szm1','szp1','szp2','szp3','szp4'];
+function richBreakoutClassOf(el){
+  if(!el || el.nodeType!==1 || !el.classList) return '';
+  for(var i=0;i<RICH_BREAKOUT_CLASSES.length;i++){ if(el.classList.contains(RICH_BREAKOUT_CLASSES[i])) return RICH_BREAKOUT_CLASSES[i]; }
+  return '';
+}
+function richStripBreakout(el){
+  if(!el || el.nodeType!==1) return;
+  Array.prototype.slice.call(el.querySelectorAll('span')).forEach(function(sp){
+    if(!richBreakoutClassOf(sp)) return;
+    var p=sp.parentNode; if(!p) return;
+    while(sp.firstChild) p.insertBefore(sp.firstChild, sp);
+    p.removeChild(sp);
+  });
+  if(richBreakoutClassOf(el) && el.parentNode){
+    var p2=el.parentNode;
+    while(el.firstChild) p2.insertBefore(el.firstChild, el);
+    p2.removeChild(el);
+  }
+}
+/* 커서에서 상자 끝까지 아무 글자·줄바꿈도 없으면 true */
+function richCaretAtEndOf(r, el){
+  if(!r || !el) return false;
+  try{
+    var probe=document.createRange();
+    probe.selectNodeContents(el);
+    probe.setStart(r.startContainer, r.startOffset);
+    if(probe.toString().replace(/[\u200b\u00a0\s]/g,'')) return false;
+    var frag=probe.cloneContents();
+    if(frag && frag.querySelector && frag.querySelector('br')) return false;
+    return true;
+  }catch(e){ return false; }
+}
+function richEnterBreakOut(ed){
+  if(!ed || !ed.isConnected) return false;
+  var sel=window.getSelection();
+  if(!sel || !sel.rangeCount) return false;
+  var r=sel.getRangeAt(0);
+  if(!r.collapsed) return false;
+  var moved=false;
+  for(var guard=0; guard<6; guard++){
+    var node=r.startContainer;
+    var cur=(node.nodeType===3)? node.parentNode : node;
+    var hit=null;
+    while(cur && cur!==ed){
+      if(richBreakoutClassOf(cur)){ hit=cur; break; }
+      cur=cur.parentNode;
+    }
+    if(!hit) break;
+    if(richCaretAtEndOf(r, hit)){
+      /* 상자 밖으로 커서를 내보낸다 — 줄바꿈이 상자 밖에서 생긴다 */
+      var par=hit.parentNode;
+      if(!par) break;
+      var nr=document.createRange();
+      nr.setStartAfter(hit); nr.collapse(true);
+      sel.removeAllRanges(); sel.addRange(nr);
+      r=sel.getRangeAt(0);
+      moved=true;
+      continue;
+    }
+    /* 줄 중간이면 상자를 커서 자리에서 갈라 두고, 뒷부분은 취소선 같은 줄 서식을 벗긴다 */
+    try{
+      var tail=hit.cloneNode(false);
+      var rng=document.createRange();
+      rng.selectNodeContents(hit);
+      rng.setStart(r.startContainer, r.startOffset);
+      tail.appendChild(rng.extractContents());
+      richStripBreakout(tail);
+      hit.parentNode.insertBefore(tail, hit.nextSibling);
+      var nr2=document.createRange();
+      nr2.setStartBefore(tail); nr2.collapse(true);
+      sel.removeAllRanges(); sel.addRange(nr2);
+      r=sel.getRangeAt(0);
+      moved=true;
+    }catch(e){ break; }
+    if(richBreakoutClassOf(r.startContainer.parentNode)) break;
+    break;
+  }
+  return moved;
 }
 /* 편집창 키보드 — Enter는 항상 <br> 하나(div 난립 없이), 사진 코드는 보호한다 */
 function richEditorKey(e, ed, mode){
@@ -5579,6 +6049,8 @@ function richEditorKey(e, ed, mode){
     if(composing) return;
     e.preventDefault();
     if(mode==='memo' && !e.shiftKey && memoEnterFold(ed)) return;
+    /* #149 취소선 안쪽에서 엔터를 쳐도 다음 줄로 번지지 않게 먼저 상자 밖으로 */
+    richEnterBreakOut(ed);
     /* #117·#118 엔터로도 체크리스트·구분선 (색이 섞여 있어도) */
     checklistConvert(ed, null, true);
     /* #128 구분선이 되면 이미 아래 줄로 내려갔으므로 엔터를 더 넣지 않는다 */
@@ -5658,8 +6130,58 @@ function applyFmt(art, cid, kind, color){
   if(!ed) return;
   var sec=ensureSec(cid);
   if(!sec) return;
+  /* #150 정렬은 줄 단위라 저장 글자(sec.t)에서 줄 머리 표시를 바꾼다 */
+  if(kind && kind.indexOf('al:')===0){ alignLineApply(art, cid, String(kind).slice(3)); return; }
   richApplyFmt(ed, kind, color);
   syncSectionText(ed);
+}
+/* #150 왼쪽·가운데·오른쪽 정렬 — 커서(또는 선택)가 닿는 줄마다 줄 머리 `[al:c]`·`[al:r]` 를 붙이거나 뗀다.
+   저장 글자는 그대로 두고 줄 표시만 바꾸므로 보기·PDF·동기화·백업이 모두 같이 따른다. */
+function alignLineApply(art, cid, dir){
+  if(!art) return false;
+  dir=(dir==='c'||dir==='r')? dir : 'l';
+  var ed=art.querySelector('.sec-text');
+  var sec=ensureSec(cid);
+  if(!ed || !sec) return false;
+  syncSectionText(ed);
+  var t=String(sec.t||'');
+  var sel=window.getSelection();
+  var a=richCaretOffset(ed);
+  if(a==null) a=t.length;
+  var b=a;
+  if(sel && sel.rangeCount && !sel.getRangeAt(0).collapsed){
+    var re2=richTextFromEl(ed, {caret:{node:sel.getRangeAt(0).endContainer, off:sel.getRangeAt(0).endOffset}});
+    if(re2.caretAt!=null) b=Math.max(a, re2.caretAt);
+  }
+  if(a>b){ var tp=a; a=b; b=tp; }
+  var ls=t.lastIndexOf('\n', Math.max(0, a-1))+1;
+  var le=t.indexOf('\n', b); if(le<0) le=t.length;
+  var lines=t.slice(ls, le).split('\n');
+  var upto=t.slice(ls, Math.min(a, le)).split('\n');
+  var caretLine=Math.max(0, upto.length-1);
+  var offInLine=upto[caretLine].length;
+  var newLines=lines.map(function(ln){
+    var stripped=ln.replace(/^\s*\[al:[cr]\]/,'');
+    return (dir==='l')? stripped : '[al:'+dir+']'+stripped;
+  });
+  var caretBase=0;
+  for(var i=0;i<caretLine;i++) caretBase+=newLines[i].length+1;
+  var delta=newLines[caretLine].length-lines[caretLine].length;
+  var nt=t.slice(0, ls)+newLines.join('\n')+t.slice(le);
+  if(nt!==t){
+    sec.t=nt;
+    markEdited();
+  }
+  var y=window.scrollY||0;
+  var sc=ed.closest('.sec-scroll'), scTop=sc? sc.scrollTop:0;
+  ed.innerHTML=richHTML(sec.t, sec.p, {layout:secLayout(sec), phzoom:true});
+  autoGrow(ed);
+  try{ ed.focus({preventScroll:true}); }catch(e){}
+  richSetCaretByOffset(ed, Math.max(0, Math.min(String(sec.t||'').length, caretBase+offInLine+delta)));
+  if(sc) sc.scrollTop=scTop;
+  if((window.scrollY||0)!==y) window.scrollTo(0,y);
+  syncAaChips(ed, art.querySelector('.fmt-row'));
+  return true;
 }
 
 /* ── 영역별 양식(템플릿) 저장 · 불러오기 ── */
@@ -5698,7 +6220,10 @@ function insertTextAtCaret(cid, text){
   var post=(after && !/^\n/.test(after))? '\n' : '';
   var st=fmtStateAt(t, s), close='', reopen='';
   if(st.c) close+='[/c]';
+  if(st.z) close+='[/fs]';
   if(st.s) close+='[/s]';
+  if(st.d) close+='[/d]';
+  if(st.i) close+='[/i]';
   if(st.u) close+='__';
   if(st.b) close+='**';
   if(st.h) close+='[/h]';
@@ -5706,7 +6231,10 @@ function insertTextAtCaret(cid, text){
     if(st.h) reopen+='[h]';
     if(st.b) reopen+='**';
     if(st.u) reopen+='__';
+    if(st.i) reopen+='[i]';
+    if(st.d) reopen+='[d]';
     if(st.s) reopen+='[s]';
+    if(st.z) reopen+='[fs:'+st.z+']';
     if(st.c) reopen+='[c:'+st.c+']';
   }
   var block=pre+ins+post;
@@ -6752,11 +7280,18 @@ function fmtCalloutButtonHTML(){
   return '<button class="fmt callout" type="button" data-act="callout" aria-label="네모칸(포스트잇) 넣기" title="네모칸(포스트잇) 넣기">▭</button>';
 }
 /* Aa 패널의 두 토글(작은 글씨·줄간격 좁게)이 지금 커서·선택에 켜져 있는지 보여 준다 */
+function fmtAlignButtonHTML(dir, name){
+  return '<button class="fmt al" type="button" data-act="fmt" data-fmt="al:'+dir+'" aria-label="'+name+'" title="'+name+'" aria-pressed="false">'
+    +'<span class="alic '+dir+'" aria-hidden="true"><i></i><i></i><i></i></span></button>';
+}
 function syncAaChips(ed, row){
   if(!ed || !row) return;
-  Array.prototype.forEach.call(row.querySelectorAll('.fmt.tog'), function(b){
+  Array.prototype.forEach.call(row.querySelectorAll('.fmt.tog,.fmt.al,.fmt.i,.fmt.d'), function(b){
     var k=b.getAttribute('data-fmt')||b.getAttribute('data-mfmt')||'';
-    var on=richClassOnSel(ed, (k==='s')? 'fs' : 'lht-e');
+    var cls=(k==='s')? 'fs' : (k==='h')? 'lht-e' : (k==='i')? 'it' : (k==='d')? 'stk' :
+            (k==='al:c')? 'al-c' : (k==='al:r')? 'al-r' : '';
+    if(!cls) return;
+    var on=richClassOnSel(ed, cls);
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on? 'true':'false');
   });
@@ -6836,12 +7371,30 @@ function fmtRowHTML(c){
   return '<div class="fmt-row">'
     +'<button class="fmt routine" type="button" data-act="routine" aria-label="단골 루틴 넣기" title="짧게 누르면 바로 넣기 · 길게 누르면 편집">🧾 루틴</button>'
     +'<button class="fmt tpl'+(tplN?' has':'')+'" type="button" data-act="template" aria-label="영역 양식" title="짧게 누르면 바로 넣기 · 길게 누르면 설정">📋 양식</button>'
-    +'<button class="fmt b" type="button" data-act="fmt" data-fmt="b" aria-label="굵게" title="굵게">B</button>'
-    +'<button class="fmt u" type="button" data-act="fmt" data-fmt="u" aria-label="밑줄" title="밑줄">U</button>'
-    +fmtTogButtonHTML('s', false)
-    +fmtTogButtonHTML('h', false)
-    +fmtColorButtonHTML(false)
-    +fmtCalloutButtonHTML()
+    /* #151 서식 버튼 세 묶음 — 글씨 크기 · 글씨 색 · 글씨 모양 */
+    +'<span class="fsep" aria-hidden="true"></span>'
+    +'<span class="fgrp" role="group" aria-label="글씨 크기">'
+      +'<button class="fmt sz" type="button" data-act="fmt" data-fmt="z-" aria-label="글씨 작게" title="글씨 작게">A−</button>'
+      +'<button class="fmt sz" type="button" data-act="fmt" data-fmt="z+" aria-label="글씨 크게" title="글씨 크게">A+</button>'
+    +'</span>'
+    +'<span class="fsep" aria-hidden="true"></span>'
+    +'<span class="fgrp" role="group" aria-label="글씨 색">'+fmtColorButtonHTML(false)+'</span>'
+    +'<span class="fsep" aria-hidden="true"></span>'
+    +'<span class="fgrp" role="group" aria-label="글씨 모양">'
+      +'<button class="fmt b" type="button" data-act="fmt" data-fmt="b" aria-label="굵게" title="굵게">B</button>'
+      +'<button class="fmt i" type="button" data-act="fmt" data-fmt="i" aria-label="기울임" title="기울임">I</button>'
+      +'<button class="fmt u" type="button" data-act="fmt" data-fmt="u" aria-label="밑줄" title="밑줄">U</button>'
+      +'<button class="fmt d" type="button" data-act="fmt" data-fmt="d" aria-label="취소선" title="취소선">S</button>'
+      +fmtAlignButtonHTML('l','왼쪽 정렬')
+      +fmtAlignButtonHTML('c','가운데 정렬')
+      +fmtAlignButtonHTML('r','오른쪽 정렬')
+    +'</span>'
+    +'<span class="fsep" aria-hidden="true"></span>'
+    +'<span class="fgrp" role="group" aria-label="그 밖의 서식">'
+      +fmtTogButtonHTML('s', false)
+      +fmtTogButtonHTML('h', false)
+      +fmtCalloutButtonHTML()
+    +'</span>'
   +'</div>';
 }
 function sectionHTML(c){
@@ -7158,8 +7711,8 @@ function miniTodayHTML(secs){
   if(!rows.length){
     return '<div class="tdm-h">Today</div><div class="tdm-empty">보이는 영역이 없어요.<br>영역 추가에서 영역을 만들어 보세요.</div>';
   }
-  /* 기록한 영역을 시간순으로 위에, 0분 영역은 아래에 */
-  rows.sort(function(a,b){ return (b.m-a.m) || ((a.c.order||0)-(b.c.order||0)); });
+  /* #146 작성 영역 순서(state.settings.categories = visibleCats 순서) 그대로 고정 — 시간 많은 순 정렬 없음.
+     0분 영역도 같은 자리에 회색으로 남는다. */
   var head='<div class="tdm-h">이 날 <b>'+done+'</b>/<b>'+rows.length+'</b> 영역 · <b>'+fmtMin(tot)+'</b></div>';
   var body=rows.map(function(r){
     /* #73 영역 줄을 누르면 오른쪽 본문의 그 영역 카드로 이동 */
@@ -7252,18 +7805,22 @@ function fmtColorOK(hex){
    · 상자 안에서 열린 서식은 `[/box]` 앞에서 닫고, 상자 밖에서 다시 연다
    · 짝 없는 닫기 표시는 버리고, 같은 서식이 겹쳐 열리면 닫기로 본다(`****받아쓰기****` → `**받아쓰기**`)
    · 내용이 없는 빈 짝은 표시를 지운다 */
-var FMT_MARK_RE=/\[\/?(?:box|c:#[0-9A-Fa-f]{6}|c|b|u|s|h)\]|\*\*|__/g;
-var FMT_MARK_CLOSE={'**':'**','[b]':'[/b]','__':'__','[u]':'[/u]','[s]':'[/s]','[h]':'[/h]'};
+var FMT_MARK_RE=/\[\/?(?:box(?::[a-z]{2,8})?|fs(?::-?[1-4])?|c:#[0-9A-Fa-f]{6}|c|b|u|s|h|d|i)\]|\*\*|__/g;
+var FMT_MARK_CLOSE={'**':'**','[b]':'[/b]','__':'__','[u]':'[/u]','[s]':'[/s]','[h]':'[/h]','[d]':'[/d]','[i]':'[/i]','[/fs]':'[fs]'};
 function fmtMarkKind(mark){
   if(mark==='**'||mark==='[b]'||mark==='[/b]') return 'b';
   if(mark==='__'||mark==='[u]'||mark==='[/u]') return 'u';
   if(mark==='[s]'||mark==='[/s]') return 's';
   if(mark==='[h]'||mark==='[/h]') return 'h';
+  if(mark==='[d]'||mark==='[/d]') return 'd';
+  if(mark==='[i]'||mark==='[/i]') return 'i';
+  if(mark==='[/fs]' || mark.indexOf('[fs:')===0) return 'z';
   if(mark==='[/c]'||(mark.charAt(1)==='c' && mark.charAt(2)===':')) return 'c';
   return '';
 }
 function fmtMarkCloseOf(mark){
   if(mark.charAt(1)==='c' && mark.charAt(2)===':') return '[/c]';
+  if(mark.indexOf('[fs:')===0) return '[/fs]';
   return FMT_MARK_CLOSE[mark]||'';
 }
 function fmtMarkIsClose(mark){
@@ -7276,8 +7833,8 @@ function repairRichText(src){
   var out='', last=0, depth=0, stack=[], pending=[], m;
   var re=new RegExp(FMT_MARK_RE.source,'g');
   function openEntry(kind, mark, close){
-    /* `**`·`__`·`[s]`·`[h]` 는 한 줄 안에서만 서식이 된다 — 줄을 넘으면 줄 끝에서 닫고 다음 줄에서 다시 연다 */
-    var lineLimit=(mark==='**'||mark==='__'||mark==='[s]'||mark==='[h]');
+    /* `**`·`__`·`[s]`·`[h]`·`[d]`·`[i]`·`[fs:n]` 는 한 줄 안에서만 서식이 된다 — 줄을 넘으면 줄 끝에서 닫고 다음 줄에서 다시 연다 */
+    var lineLimit=(mark==='**'||mark==='__'||mark==='[s]'||mark==='[h]'||mark==='[d]'||mark==='[i]'||mark.indexOf('[fs:')===0);
     /* 빈 짝 정리 — 밑줄(`__`)은 `____` 같은 글자를 지우지 않도록 그대로 둔다 */
     stack.push({t:kind, open:mark, close:close||fmtMarkCloseOf(mark), at:out.length, depth:depth, ll:lineLimit, dropEmpty:(kind!=='u')});
     out+=mark;
@@ -7329,7 +7886,7 @@ function repairRichText(src){
     var mark=m[0], i=m.index;
     if(i>last) pushText(s.slice(last, i));
     last=i+mark.length;
-    if(mark==='[box]'){ pending=[]; out+=mark; depth++; continue; }
+    if(mark.indexOf('[box')===0 && mark!=='[/box]'){ pending=[]; out+=mark; depth++; continue; }
     if(mark==='[/box]'){
       if(depth<=0) continue;                        /* 짝 없는 상자 닫기는 버린다 */
       var reopen=[];
@@ -7380,19 +7937,26 @@ function richFmt(e){
   s=s.replace(/__([^\n]{1,600}?)__/g, function(m,inner){ return inner.trim()? '<u>'+inner+'</u>' : m; });
   /* #104·#106 작은 글씨 — 줄간격([h])은 cbSkipWrap 이 줄을 모아 .lht 로 그리므로 여기서는 표시만 지운다 */
   s=s.replace(/\[s\]([^\n]*?)\[\/s\]/g, function(m,inner){ return inner.trim()? '<span class="fs">'+inner+'</span>' : m; });
+  /* #149·#151 취소선 · 기울임 · 글씨 크기 */
+  s=s.replace(/\[d\]([\s\S]*?)\[\/d\]/g, function(m,inner){ return inner.trim()? '<span class="stk">'+inner+'</span>' : m; });
+  s=s.replace(/\[i\]([\s\S]*?)\[\/i\]/g, function(m,inner){ return inner.trim()? '<span class="it">'+inner+'</span>' : m; });
+  s=s.replace(/\[fs:(-?[1-4])\]([\s\S]*?)\[\/fs\]/g, function(m,n,inner){ return inner.trim()? '<span class="'+szClassOf(parseInt(n,10)||0)+'">'+inner+'</span>' : m; });
   s=s.replace(/\[h\]/g,'').replace(/\[\/h\]/g,'');
-  s=s.replace(/\[box\]/g,'').replace(/\[\/box\]/g,'');
+  s=s.replace(/\[box(?::[a-z]{2,8})?\]/g,'').replace(/\[\/box\]/g,'');
   /* #138 짝이 남아 있는 표시가 있으면 원문 기호를 그대로 보여 주지 않는다 */
-  s=s.replace(/\[\/?[bus]\]/g,'');
+  s=s.replace(/\[\/?[busdi]\]/g,'').replace(/\[fs:-?[1-4]\]/g,'').replace(/\[\/fs\]/g,'');
+  s=s.replace(/\[\/al\]/g,'');
   return s;
 }
 /* 순수 글자만 필요할 때(검색 요약·복사·인쇄 텍스트) 서식 기호를 걷어 낸다 */
 function stripFmt(t){
   return String(t==null?'':t)
-    .replace(/\[box\]/g,'').replace(/\[\/box\]/g,'')
+    .replace(/\[box(?::[a-z]{2,8})?\]/g,'').replace(/\[\/box\]/g,'')
     .replace(/\[c:#[0-9A-Fa-f]{6}\]/g,'').replace(/\[\/c\]/g,'')
     .replace(/\*\*/g,'').replace(/__/g,'')
-    .replace(/\[\/?(?:b|u|s|h)\]/g,'');
+    .replace(/\[\/?(?:b|u|s|h|d|i)\]/g,'')
+    .replace(/\[fs:-?[1-4]\]/g,'').replace(/\[\/fs\]/g,'')
+    .replace(/\[al:[cr]\]/g,'').replace(/\[\/al\]/g,'');
 }
 function linkify(text){
   var e=richFmt(esc(text));
@@ -7430,7 +7994,9 @@ function jTagBreak(t){
 var CB_SKIP_LINE_RE=/^\s*(?:(?:\[c:#[0-9A-Fa-f]{6}\]|\[\/c\]|\*\*|__|\[b\]|\[\/b\]|\[u\]|\[\/u\])\s*)*\u2715/;
 function cbSkipWrap(text){
   var s=String(text==null? '':text);
-  if(s.indexOf(CB_SKIP)<0 && s.indexOf('[h]')<0 && s.indexOf('---')<0) return linkify(s);
+  if(s.indexOf(CB_SKIP)<0 && s.indexOf('[h]')<0 && s.indexOf('---')<0 && s.indexOf('[al:')<0) return linkify(s);
+  /* #150 정렬 줄이 있으면 줄 단위로 그린다 — 블록(div)이 줄을 대신 나누므로 앞뒤 \n 을 빼야 빈 줄이 생기지 않는다 */
+  if(s.indexOf('[al:')>=0) return cbSkipLinesAligned(s);
   /* #116 [h]가 없는 글은 fmtGroupText 가 줄을 나누지 않고 통째로 lineFn 에 넘겼다 →
      ✕ 줄에 연 취소선(.cb-skip)이 아래 ☑·☐ 줄까지 번졌다. 줄 단위로 적용한다. */
   if(s.indexOf('[h]')<0){
@@ -7444,8 +8010,24 @@ var TIGHT_LINE_RE=/^\s*\[h\][\s\S]*\[\/h\]\s*$/;
 function tightLineInner(line){
   return String(line==null? '':line).replace(/^(\s*)\[h\]/,'$1').replace(/\[\/h\](\s*)$/,'$1');
 }
+/* #150 정렬 줄 — 그 줄만 div 블록으로 감싸고 이웃한 줄바꿈은 그리지 않는다(빈 줄이 생기지 않게) */
+function cbSkipLinesAligned(s){
+  var lines=String(s==null? '':s).split('\n'), out='', prevBlock=false;
+  for(var i=0;i<lines.length;i++){
+    var h=cbSkipLineHTML(lines[i]);
+    var isBlock=/^<div class="al-[cr]"/.test(h);
+    if(i>0 && !isBlock && !prevBlock) out+='\n';
+    out+=h;
+    prevBlock=isBlock;
+  }
+  return out;
+}
 function cbSkipLineHTML(line){
   var raw=String(line==null? '':line);
+  /* #150 줄 머리의 정렬 표시 — 이 줄만 div 로 감싼다(왼쪽 정렬은 표시가 없다) */
+  var al='';
+  var alm=/^\s*\[al:([cr])\]/.exec(raw);
+  if(alm){ al=alm[1]; raw=raw.slice(alm[0].length); }
   /* #118 한 줄이 `---` 이면 가로 구분선 — 굵게·색 표시가 묶여 있어도 */
   if(raw.indexOf('---')>=0){
     var plain=raw.replace(/\[c:#[0-9A-Fa-f]{6}\]/g,'').replace(/\[\/c\]/g,'')
@@ -7453,7 +8035,9 @@ function cbSkipLineHTML(line){
     if(plain.trim()==='---') return '<hr class="dv-hr">';
   }
   var h=linkify(raw);
-  return CB_SKIP_LINE_RE.test(raw)? '<span class="cb-skip">'+h+'</span>' : h;
+  if(CB_SKIP_LINE_RE.test(raw)) h='<span class="cb-skip">'+h+'</span>';
+  if(al) return '<div class="al-'+al+'">'+(h||'<br>')+'</div>';
+  return h;
 }
 /* 줄 단위 서식 묶음 — 줄이 아닌 덩어리(.lht) 앞뒤로는 줄바꿈을 더하지 않는다(빈 줄이 생기지 않게) */
 function fmtGroupText(text, lineFn){
@@ -7483,14 +8067,15 @@ function renderTextWithPhotos(text, rawIds, used, opt){
   opt=opt||{};
   /* #138 [box] 경계에서 갈라진 서식 표시를 먼저 복구한다 — 보기·인쇄에 원문 기호가 남지 않게 */
   var src=repairRichText(String(text||''));
-  /* #120 네모칸 [box]…[/box] — 안쪽도 같은 규칙으로 그리고 상자로 감싼다 */
-  if(src.indexOf('[box]')>=0){
-    var bre=/\[box\]([\s\S]*?)\[\/box\]/g, bout='', blast=0, bm, bhit=false;
+  /* #120 네모칸 [box]…[/box] — 안쪽도 같은 규칙으로 그리고 상자로 감싼다 (#145 색 이름 `[box:sky]`) */
+  if(src.indexOf('[box')>=0){
+    var bre=/\[box(?::([a-z]{2,8}))?\]([\s\S]*?)\[\/box\]/g, bout='', blast=0, bm, bhit=false;
     while((bm=bre.exec(src))!==null){
       bhit=true;
       if(bm.index>blast) bout+=renderTextWithPhotos(src.slice(blast, bm.index), rawIds, used, opt);
-      var inner=String(bm[1]||'').replace(/^\n+/,'').replace(/\n+$/,'');
-      bout+='<div class="co-b">'+(inner.trim()? renderTextWithPhotos(inner, rawIds, used, opt) : '<br>')+'</div>';
+      var bcol2=bxColorOK(bm[1]);
+      var inner=String(bm[2]||'').replace(/^\n+/,'').replace(/\n+$/,'');
+      bout+='<div class="co-b'+(bcol2? ' bx-'+bcol2:'')+'">'+(inner.trim()? renderTextWithPhotos(inner, rawIds, used, opt) : '<br>')+'</div>';
       blast=bm.index+bm[0].length;
     }
     if(bhit){
@@ -13330,13 +13915,14 @@ function memoPlainHTML(s){
   /* #50 체크리스트도 같은 네모 상자로 · #104 작은 글씨·좁은 줄간격도 그대로 */
   /* #120 [box]…[/box] 는 네모칸으로 · #138 상자 경계에서 갈라진 표시는 먼저 복구 */
   var src=repairRichText(String(s==null? '':s));
-  if(src.indexOf('[box]')>=0){
-    var re=/\[box\]([\s\S]*?)\[\/box\]/g, out='', last=0, m, hit=false;
+  if(src.indexOf('[box')>=0){
+    var re=/\[box(?::([a-z]{2,8}))?\]([\s\S]*?)\[\/box\]/g, out='', last=0, m, hit=false;
     while((m=re.exec(src))!==null){
       hit=true;
       if(m.index>last) out+=memoPlainHTML(src.slice(last, m.index));
-      var inner=String(m[1]||'').replace(/^\n+/,'').replace(/\n+$/,'');
-      out+='<div class="co-b">'+(inner.trim()? memoPlainHTML(inner) : '<br>')+'</div>';
+      var mcol=bxColorOK(m[1]);
+      var inner=String(m[2]||'').replace(/^\n+/,'').replace(/\n+$/,'');
+      out+='<div class="co-b'+(mcol? ' bx-'+mcol:'')+'">'+(inner.trim()? memoPlainHTML(inner) : '<br>')+'</div>';
       last=m.index+m[0].length;
     }
     if(hit){ if(last<src.length) out+=memoPlainHTML(src.slice(last)); return out; }
@@ -15136,6 +15722,7 @@ function bindEvents(){
     if(it!=='insertLineBreak' && it!=='insertParagraph') return;
     if(e.isComposing || ed.__composing) return;
     e.preventDefault();
+    richEnterBreakOut(ed);   /* #149 취소선 안쪽에서 줄이 바뀌지 않게 */
     richInsertText(ed, '\n');
     syncSectionText(ed);
   }
@@ -15202,12 +15789,35 @@ function bindEvents(){
         var artCb=edCb.closest('[data-cat]');
         var cidCb=artCb? artCb.getAttribute('data-cat') : '';
         var nCb=Array.prototype.indexOf.call(edCb.querySelectorAll('.cb-g'), cbx)+1;
-        checklistToggleChip(cbx, edCb, function(ed, next){
+        checklistToggleChip(cbx, edCb, function(ed, next, chipCb){
           syncSectionText(ed);
           var secCb=cidCb? ensureSec(cidCb) : null;
           if(next===2 && secCb && current) carryOverSkip(current.date, cidCb, String(secCb.t||''), nCb);
-          /* ✕ 줄의 취소선은 그려진 모양이라 편집창을 다시 그린다(칩을 눌렀으므로 커서는 잃어도 된다) */
-          if(secCb){ ed.innerHTML=richHTML(secCb.t, secCb.p, {layout:secLayout(secCb), phzoom:true}); autoGrow(ed); }
+          /* #147 편집창을 통째로 다시 그리지 않는다(커서·스크롤이 맨 위로 튀던 문제).
+             ✕ 줄의 취소선만 그 줄에서 바로 바꾸고, 커서와 스크롤 위치는 그대로 둔다. */
+          var yCb=window.scrollY||0;
+          var scCb=ed.closest('.sec-scroll'), topCb=scCb? scCb.scrollTop : 0;
+          var caretCb=richCaretOffset(ed);
+          var didInPlace=cbSetSkipVisual(ed, chipCb||cbx, next===2);
+          if(!didInPlace){
+            /* 줄을 못 찾았을 때만 다시 그리되, 커서는 방금 누른 상자 바로 뒤로 돌려 놓는다 */
+            if(secCb){
+              ed.innerHTML=richHTML(secCb.t, secCb.p, {layout:secLayout(secCb), phzoom:true});
+              autoGrow(ed);
+              var chip2=ed.querySelectorAll('.cb-g')[nCb-1];
+              if(chip2){
+                try{
+                  var nrCb=document.createRange(); nrCb.setStartAfter(chip2); nrCb.collapse(true);
+                  var selCb=window.getSelection(); selCb.removeAllRanges(); selCb.addRange(nrCb);
+                }catch(e){}
+              }
+            }
+          } else if(caretCb!=null){
+            try{ richSetCaretByOffset(ed, caretCb); }catch(e){}
+          }
+          if(scCb) scCb.scrollTop=topCb;
+          if((window.scrollY||0)!==yCb) window.scrollTo(0,yCb);
+          try{ autoGrow(ed); markScrollable(); }catch(e){}
         });
       }
       return;
@@ -15926,7 +16536,12 @@ function bindKeyboardFix(){
     setTimeout(kbMeasure, 320);
   }, true);
 }
-document.addEventListener('selectionchange', function(){ richRememberRange(); });
+document.addEventListener('selectionchange', function(){ richRememberRange(); bxSyncSwatchSoon(); });
+/* #145 상자 색 버튼은 스크롤·화면 다시 그리기를 따라간다(상자가 사라지면 숨긴다) */
+window.addEventListener('scroll', function(){
+  if(!bxSelBox) return;
+  if(bxSelBox.isConnected) bxSwatchShow(bxSelBox); else bxSwatchHide();
+}, {passive:true});
 /* #107 사진이 로드될 때마다 비율을 기억한다 (capture — load 는 버블하지 않는다) */
 document.addEventListener('load', function(e){
   var t=e.target;
