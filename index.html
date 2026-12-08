@@ -2392,6 +2392,7 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 .qbtn.pri{background:var(--teal);border-color:var(--teal);color:#fff}
 .qbtn.dn{color:#c0392b;border-color:#f3cfc9}
 .qbtn.sm{padding:6px 9px;font-size:11.5px;border-radius:9px;white-space:nowrap}
+.qbtn.tap{background:var(--teal-soft);border-color:var(--teal-2)}
 .qur-head .qbtn.sm{padding:5px 7px;font-size:11px}
 .qbtn:active{transform:scale(.98)}
 .qin{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:12.5px;background:#fff;color:var(--ink)}
@@ -17802,7 +17803,7 @@ function renderQuest(){
     + '<input class="qin" id="qawardWhy" maxlength="30" placeholder="이유 (예: 방 정리)" style="flex:1;min-width:110px"></div>'
     + '<div class="qrow" style="margin-top:6px"><button class="qbtn pri" data-qact="award" data-sign="1">➕ 주기</button>'
     + '<button class="qbtn dn" data-qact="award" data-sign="-1">➖ 차감</button></div>'
-    + '<div class="qhint">1P = 1원. 잔액보다 많이 차감하면 0P에서 멈춰요.</div></div>';
+    + '<div class="qhint">1P = 1원. 위 버튼은 누를 때마다 더해져요. 잔액보다 많이 차감하면 0P에서 멈춰요.</div></div>';
 
   /* ── 엄마의 한마디 ── */
   h += '<div class="qcard"><div class="qtitle">💬 엄마의 한마디</div>'
@@ -17930,7 +17931,20 @@ async function qAct(act, el){
   var id = el.dataset.id || '';
   if(act === 'refresh'){ return qLoad(); }
   if(act === 'toggle'){ var k = el.dataset.k; QST.open[k] = !QST.open[k]; return renderQuest(); }
-  if(act === 'fill'){ var t = $('qawardP'); if(t){ t.value = el.dataset.v; t.focus(); } return; }
+  /* #153 보강 — 시간 버튼(+5m…)처럼 칭찬·차감 P 버튼도 지금 숫자에 더한다 (5P 두 번 = 10P, 50P+30P = 80P) */
+  if(act === 'fill'){
+    var t = $('qawardP');
+    if(t){
+      var add = Math.max(0, Number(el.dataset.v) || 0);
+      var now = parseInt(String(t.value || '').replace(/[^0-9]/g, ''), 10);
+      if(!isFinite(now)) now = 0;
+      t.value = Math.min(9999, now + add);
+      t.focus();
+      try{ t.setSelectionRange(String(t.value).length, String(t.value).length); }catch(e){}
+      el.classList.add('tap'); setTimeout(function(){ el.classList.remove('tap'); }, 180);
+    }
+    return;
+  }
 
   if(act === 'req-ok' || act === 'req-custom'){
     var pts = act === 'req-ok' ? Number(el.dataset.pts)||0 : qNumVal('qreqp-' + id);
