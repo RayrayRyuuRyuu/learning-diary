@@ -2365,6 +2365,17 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 }
 /* ── 👾 래현 퀘스트 탭이 들어가며 상단 탭 4개(기록·책장·음식·퀘스트) ── */
 .tabs{grid-template-columns:repeat(4,1fr)}
+/* #152 👾 퀘스트 글자 옆 작은 N 배지 — 래현이 신청·항의가 기다릴 때만 */
+.qnav-n{display:none;min-width:15px;height:15px;padding:0 3px;border-radius:99px;background:#ff3b1d;color:#fff;
+  font-size:10px;font-weight:900;line-height:15px;letter-spacing:0;text-align:center;white-space:nowrap;
+  box-shadow:0 1px 2px rgba(0,0,0,.22);flex:0 0 auto;margin-left:2px}
+.qnav-n.on{display:inline-block}
+@media (max-width:430px){
+  .qnav-n{min-width:12px;height:12px;padding:0 2px;font-size:8.5px;line-height:12px;margin-left:3px}
+}
+/* 퀘스트 안 카드 머리글의 새 N */
+.qnew{display:inline-block;min-width:15px;height:15px;padding:0 4px;border-radius:99px;background:#ff3b1d;color:#fff;
+  font-size:10px;font-weight:900;line-height:15px;text-align:center;letter-spacing:0;vertical-align:1px}
 /* ── 👾 래현 퀘스트 (엄마 관리) ───────────────────────────── */
 #view-quest{display:block}
 #qBody{display:flex;flex-direction:column;gap:10px}
@@ -2476,7 +2487,7 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
       <button class="tab active" id="tabRecord" data-tab="record" role="tab" aria-selected="true" title="한 번 더 누르면 쓰기 ↔ 보기"><span class="tl tl-long">📝 기록</span><span class="tl tl-short">📝 기록</span></button>
       <button class="tab" id="tabShelf" data-tab="shelf" role="tab" aria-selected="false"><span class="tl tl-long">📚 책장</span><span class="tl tl-short">📚 책장</span></button>
       <button class="tab" id="tabFood" data-tab="food" role="tab" aria-selected="false"><span class="tl tl-long">🍳 음식</span><span class="tl tl-short">🍳 음식</span></button>
-      <button class="tab" id="tabQuest" data-tab="quest" role="tab" aria-selected="false"><span class="tl tl-long">👾 퀘스트</span><span class="tl tl-short">👾 퀘스트</span></button>
+      <button class="tab" id="tabQuest" data-tab="quest" role="tab" aria-selected="false"><span class="tl tl-long">👾 퀘스트</span><span class="tl tl-short">👾 퀘스트</span><span class="qnav-n" id="tabQuestN" aria-hidden="true"></span></button>
     </div>
     <!-- #116·#142 스크롤로 상단 바가 접힐 때 — 가려진 탭 대신 지금 날짜 + 전날(‹)·다음날(›) -->
     <div class="hdr-nav" id="hdrNav">
@@ -16859,6 +16870,7 @@ async function adoptSession(j){
   }
   try{ localStorage.setItem(LS_OWNER, CLOUD.uid); }catch(e){}
   showApp();
+  qBadgeRefreshSoon(600);   /* #152 로그인한 직후에도 퀘스트 N 배지 */
   queueSync(function(){ return cloudSync(); });
 }
 
@@ -17587,6 +17599,7 @@ async function boot(){
   appRendered=true;
   await cloudInit();
   startCloudHeartbeat();
+  qBadgeBoot();   /* #152 퀘스트 탭 N 배지 — 시작 직후 백그라운드로 래현이 신청 확인 */
   histBase();
   histSentinel();
 }
@@ -17646,7 +17659,47 @@ function qReqMemo(id){
   return '';
 }
 
+/* ── #152 퀘스트 탭 N 배지 — 래현이 보낸 신청·항의가 기다리면 👾 퀘스트 글자 옆에 작은 빨간 N ── */
+function questPending(){
+  var st = QST.state || {};
+  var reqs = Array.isArray(st.pointRequests) ? st.pointRequests : [];
+  var apps = Array.isArray(st.appeals) ? st.appeals : [];
+  var req = reqs.filter(function(r){ return r && r.status === 'pending'; }).length;
+  var app = apps.filter(function(a){ return a && a.status === 'pending'; }).length;
+  return {req:req, app:app, total:req + app};
+}
+function questBadgeText(n){ return n > 99 ? '99+' : String(n); }
+function syncQuestBadge(){
+  var n = questPending().total;
+  var box = $('tabQuestN');
+  if(box){
+    box.textContent = n > 0 ? questBadgeText(n) : '';
+    box.classList.toggle('on', n > 0);
+  }
+  var btn = $('tabQuest');
+  if(btn){
+    var lab = n > 0 ? '👾 퀘스트 · 새 소식 ' + n + '개' : '👾 퀘스트';
+    if(btn.getAttribute('aria-label') !== lab) btn.setAttribute('aria-label', lab);
+    var tip = n > 0 ? '래현이가 보낸 신청·항의 ' + n + '개가 기다려요' : '래현 퀘스트';
+    if(btn.title !== tip) btn.title = tip;
+  }
+}
+/* 다이어리를 열면 곧바로 퀘스트 상태를 조용히 받아 N 배지를 채운다 (탭을 열지 않아도) */
+function qBadgeRefreshSoon(ms){
+  setTimeout(function(){ if(CLOUD.session && !QST.busy) qLoad(); }, ms || 900);
+}
+function qBadgeBoot(){
+  qBadgeRefreshSoon(900);
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState !== 'visible') return;
+    if(!CLOUD.session || QST.busy || activeTab === 'quest') return;
+    if(Date.now() - (QST.at || 0) < 60000) return;
+    qBadgeRefreshSoon(300);
+  });
+}
+
 function renderQuest(){
+  syncQuestBadge();
   var el = $('qBody');
   if(!el) return;
   var st = QST.state;
@@ -17695,7 +17748,8 @@ function renderQuest(){
     + '</div>';
 
   /* ── 💌 포인트 신청 ── */
-  h += '<div class="qcard"><div class="qtop"><div class="qtitle">💌 포인트 신청</div>'
+  h += '<div class="qcard"><div class="qtop"><div class="qtitle">💌 포인트 신청'
+    + (pend.length ? '<span class="qnew">' + questBadgeText(pend.length) + '</span>' : '') + '</div>'
     + '<span class="qchip' + (pend.length ? ' wait' : '') + '">대기 ' + pend.length + '</span></div>';
   if(!reqs.length){
     h += '<div class="qsub" style="margin-top:6px">아직 신청이 없어요. 래현이가 보내면 여기 바로 떠요.</div>';
@@ -17774,7 +17828,8 @@ function renderQuest(){
   h += '</div>';
 
   /* ── 항의 ── */
-  h += '<div class="qcard"><button class="qfold" data-qact="toggle" data-k="appeals"><span>🛡️ 항의 (' + pendAppeals.length + ')</span><span>' + (QST.open.appeals ? '▴' : '▾') + '</span></button>';
+  h += '<div class="qcard"><button class="qfold" data-qact="toggle" data-k="appeals"><span>🛡️ 항의 (' + pendAppeals.length + ')'
+    + (pendAppeals.length ? '<span class="qnew" style="margin-left:5px">' + questBadgeText(pendAppeals.length) + '</span>' : '') + '</span><span>' + (QST.open.appeals ? '▴' : '▾') + '</span></button>';
   if(QST.open.appeals){
     if(!appeals.length) h += '<div class="qsub" style="margin-top:6px">아직 항의가 없어요</div>';
     else h += '<div class="qlist">' + appeals.slice(0,8).map(function(a){
