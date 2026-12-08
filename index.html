@@ -17696,6 +17696,12 @@ function qBadgeBoot(){
     if(Date.now() - (QST.at || 0) < 60000) return;
     qBadgeRefreshSoon(300);
   });
+  /* 다이어리를 켜 둔 채 래현이가 보내도 2분 안에 N이 뜨도록 (퀘스트 탭은 위 25초 폴링이 맡는다) */
+  setInterval(function(){
+    if(document.visibilityState !== 'visible') return;
+    if(!CLOUD.session || QST.busy || activeTab === 'quest') return;
+    qLoad();
+  }, 120000);
 }
 
 function renderQuest(){
