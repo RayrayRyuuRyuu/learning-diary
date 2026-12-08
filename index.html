@@ -17944,8 +17944,18 @@ function qBadgeBoot(){
   }, 120000);
 }
 
+/* ✉️ 비밀미션 기본 5개 — raehyun-quest 의 PRESETS 와 **같은 값**이어야 해요(한쪽을 고치면 같이 맞춰 주세요) */
+var Q_MIS_PRESETS = [
+  {t:"친구·형 얘기 들을 때 '나는 더 잘해' 대신 질문 1개 하기", p:30},
+  {t:"책상 앞 순수 집중 40분 완수하기", p:20},
+  {t:"엄마가 '화난 거 아니야, 진지한 거야' 할 때 쿨하게 듣기", p:20},
+  {t:"먼저 양보하거나 친구 칭찬 1번 해 주기", p:25},
+  {t:"오늘 숙제 스스로 먼저 시작하기", p:20}
+];
+
 function renderQuest(){
   syncQuestBadge();
+
   var el = $('qBody');
   if(!el) return;
   /* 25초 새로고침이 와도 대기 중인 신청에 적던 한마디·직접 포인트 칸은 지우지 않는다 */
@@ -18189,9 +18199,21 @@ function renderQuest(){
   h += qHanjaCardHTML();
 
   /* ── 비밀미션 ── */
+  var misEmpty = !missions.length;
   h += '<div class="qcard"><button class="qfold" data-qact="toggle" data-k="mis"><span>✉️ 비밀미션 (' + missions.length + ')</span><span>' + (QST.open.mis ? '▴' : '▾') + '</span></button>';
-  if(QST.open.mis){
-    h += '<div class="qlist">' + missions.map(function(m, i){
+  if(misEmpty && !QST.open.mis){
+    /* 미션이 하나도 없으면 접힌 채로도 한 번에 넣을 수 있게 (래현이 앱도 0개로 똑같이 보여요) */
+    h += '<div class="qrow" style="margin-top:8px">'
+      + '<button class="qbtn pri" data-qact="mis-preset">📋 기본 미션 5개 넣기</button>'
+      + '<span class="qsub">또는 펼쳐서 ＋ 미션</span></div>';
+  }else if(misEmpty){
+    h += '<div class="qsub" style="margin-top:6px">아직 미션이 없어요. 래현이 앱에도 미션이 하나도 안 보여요.</div>'
+      + '<div class="qrow" style="margin-top:8px">'
+      + '<button class="qbtn pri" data-qact="mis-preset">📋 기본 미션 5개 넣기</button>'
+      + '<button class="qbtn" data-qact="mis-add">＋ 미션</button></div>'
+      + '<div class="qhint">기본 미션은 래현이에게 맞춘 5개예요. 넣은 뒤 이름·포인트를 고쳐도 돼요.</div>';
+  }else if(QST.open.mis){
+    h += '<div class="qlist">' + missions.map(function(m){
       return '<div class="qrow" style="justify-content:space-between;gap:5px">'
         + '<input class="qin" id="qmis-t-' + esc(m.id) + '" maxlength="60" value="' + esc(m.title||'') + '" style="flex:1;min-width:110px">'
         + '<input class="qin qnum" id="qmis-p-' + esc(m.id) + '" type="number" min="1" max="999" step="5" value="' + (Number(m.pts)||20) + '">'
@@ -18650,6 +18672,19 @@ async function qAct(act, el){
   if(act === 'mis-del'){
     var ms = (QST.state.missions||[]).filter(function(m){ return m.id !== id; });
     return qApply('missions', {missions:ms}, '미션을 지웠어요');
+  }
+  if(act === 'mis-preset'){
+    var ms0 = (QST.state.missions||[]).slice();
+    var have0 = {};
+    ms0.forEach(function(m){ have0[String(m.title||'')] = 1; });
+    var addM = [];
+    Q_MIS_PRESETS.forEach(function(p, i){
+      if(have0[p.t]) return;
+      addM.push({id:'m' + Date.now().toString(36) + i + Math.random().toString(36).slice(2,4), title:p.t, pts:p.p, openAt:null, clearedAt:null});
+    });
+    if(!addM.length){ toast('기본 미션은 이미 들어 있어요'); return; }
+    QST.open.mis = true;
+    return qApply('missions', {missions:ms0.concat(addM)}, '기본 미션 ' + addM.length + '개를 넣었어요');
   }
   if(act === 'mis-add'){
     var ms2 = (QST.state.missions||[]).slice();
