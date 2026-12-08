@@ -2423,6 +2423,17 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 .qur-cnt{font-size:10.5px;color:var(--muted);font-weight:800;white-space:nowrap;flex:0 0 auto}
 .qur-hb{font-size:10px;font-weight:900;color:#8a6d3b;background:#fdf3d8;border-radius:99px;padding:2px 6px;white-space:nowrap;flex:0 0 auto}
 .qur-body{padding:2px 9px 7px;border-top:1px dashed var(--line-2)}
+/* ── #154 🀄 한자 목록 ─────────────────── */
+.qhj-row{gap:5px}
+.qhj-c{font-size:14px;font-weight:900;color:var(--ink);flex:0 0 auto;min-width:20px;font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Serif KR",serif}
+.qhj-h{flex:1 1 auto;min-width:0;font-size:12px;color:var(--ink-2);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qhj-g{flex:0 0 auto;font-size:10px;font-weight:900;color:var(--teal-3);background:var(--teal-soft);border-radius:99px;padding:2px 6px;white-space:nowrap}
+.qhj-e{font-style:normal;font-size:9.5px;font-weight:900;color:#a9791a;background:#fdf3d8;border-radius:99px;padding:1px 5px;margin-left:3px}
+.qhj-edit{padding:7px 2px;border-bottom:1px dashed var(--line-2)}
+.qhj-add{margin-top:8px;padding:9px;border:1px solid var(--line);border-radius:12px;background:#fbfaf7}
+.qhj-add .qin{font-size:12px}
+select.qin{-webkit-appearance:none;appearance:none;background-image:none;padding-right:6px}
+
 .qur-body .qword:last-child{border-bottom:0}
 .qhint2{font-size:10.5px;color:var(--muted);font-weight:700;margin:3px 2px 0;line-height:1.4}
 .qerr{background:#fff3ef;border:1px solid #f6cfc6;color:#a33d2b;border-radius:12px;padding:9px 11px;font-size:12px;font-weight:800;margin-top:8px}
@@ -17609,7 +17620,162 @@ async function boot(){
    - 아이 앱은 비로그인이라 토큰 RPC, 여기(로그인한 엄마)는 quest_mom_* RPC만 씁니다.
    - 포인트·내역·신청 승인·단어장·미션은 모두 서버에서 바로 반영돼요.
 */
-var QST = {state:null, rev:0, at:0, err:'', busy:false, open:{hist:false, deck:false, mis:false, appeals:true, units:{}}};
+/* 한자 150자 기본 목록 — raehyun-quest/index.html의 HANJA_DATA와 같습니다(엄마가 고치면 goal.hanja에 저장).
+   여기서 고치거나 지운 것만 서버로 보내요. quest 쪽 기본 목록을 바꾸면 이 블록도 맞춰 주세요. */
+const Q_HANJA_BASE = [
+  {c:"校",h:"학교 교",u:"학교",e:"교",g:"8급"},
+  {c:"敎",h:"가르칠 교",u:"가르칠",e:"교",g:"8급"},
+  {c:"九",h:"아홉 구",u:"아홉",e:"구",g:"8급"},
+  {c:"國",h:"나라 국",u:"나라",e:"국",g:"8급"},
+  {c:"軍",h:"군사 군",u:"군사",e:"군",g:"8급"},
+  {c:"金",h:"쇠 금",u:"쇠",e:"금",g:"8급"},
+  {c:"南",h:"남녘 남",u:"남녘",e:"남",g:"8급"},
+  {c:"女",h:"계집 녀",u:"계집",e:"녀",g:"8급"},
+  {c:"年",h:"해 년",u:"해",e:"년",g:"8급"},
+  {c:"大",h:"큰 대",u:"큰",e:"대",g:"8급"},
+  {c:"東",h:"동녘 동",u:"동녘",e:"동",g:"8급"},
+  {c:"六",h:"여섯 륙",u:"여섯",e:"륙",g:"8급"},
+  {c:"萬",h:"일만 만",u:"일만",e:"만",g:"8급"},
+  {c:"母",h:"어미 모",u:"어미",e:"모",g:"8급"},
+  {c:"木",h:"나무 목",u:"나무",e:"목",g:"8급"},
+  {c:"門",h:"문 문",u:"문",e:"문",g:"8급"},
+  {c:"民",h:"백성 민",u:"백성",e:"민",g:"8급"},
+  {c:"白",h:"흰 백",u:"흰",e:"백",g:"8급"},
+  {c:"父",h:"아비 부",u:"아비",e:"부",g:"8급"},
+  {c:"北",h:"북녘 북",u:"북녘",e:"북",g:"8급"},
+  {c:"四",h:"넉 사",u:"넉",e:"사",g:"8급"},
+  {c:"山",h:"메 산",u:"메",e:"산",g:"8급"},
+  {c:"三",h:"석 삼",u:"석",e:"삼",g:"8급"},
+  {c:"生",h:"날 생",u:"날",e:"생",g:"8급"},
+  {c:"西",h:"서녘 서",u:"서녘",e:"서",g:"8급"},
+  {c:"先",h:"먼저 선",u:"먼저",e:"선",g:"8급"},
+  {c:"小",h:"작을 소",u:"작을",e:"소",g:"8급"},
+  {c:"水",h:"물 수",u:"물",e:"수",g:"8급"},
+  {c:"室",h:"집 실",u:"집",e:"실",g:"8급"},
+  {c:"十",h:"열 십",u:"열",e:"십",g:"8급"},
+  {c:"五",h:"다섯 오",u:"다섯",e:"오",g:"8급"},
+  {c:"王",h:"임금 왕",u:"임금",e:"왕",g:"8급"},
+  {c:"外",h:"바깥 외",u:"바깥",e:"외",g:"8급"},
+  {c:"月",h:"달 월",u:"달",e:"월",g:"8급"},
+  {c:"二",h:"두 이",u:"두",e:"이",g:"8급"},
+  {c:"人",h:"사람 인",u:"사람",e:"인",g:"8급"},
+  {c:"一",h:"한 일",u:"한",e:"일",g:"8급"},
+  {c:"日",h:"날 일",u:"날",e:"일",g:"8급"},
+  {c:"長",h:"긴 장",u:"긴",e:"장",g:"8급"},
+  {c:"弟",h:"아우 제",u:"아우",e:"제",g:"8급"},
+  {c:"中",h:"가운데 중",u:"가운데",e:"중",g:"8급"},
+  {c:"靑",h:"푸를 청",u:"푸를",e:"청",g:"8급"},
+  {c:"寸",h:"마디 촌",u:"마디",e:"촌",g:"8급"},
+  {c:"七",h:"일곱 칠",u:"일곱",e:"칠",g:"8급"},
+  {c:"土",h:"흙 토",u:"흙",e:"토",g:"8급"},
+  {c:"八",h:"여덟 팔",u:"여덟",e:"팔",g:"8급"},
+  {c:"學",h:"배울 학",u:"배울",e:"학",g:"8급"},
+  {c:"韓",h:"한국 한",u:"한국",e:"한",g:"8급"},
+  {c:"兄",h:"형 형",u:"형",e:"형",g:"8급"},
+  {c:"火",h:"불 화",u:"불",e:"화",g:"8급"},
+  {c:"家",h:"집 가",u:"집",e:"가",g:"7급Ⅱ"},
+  {c:"間",h:"사이 간",u:"사이",e:"간",g:"7급Ⅱ"},
+  {c:"江",h:"강 강",u:"강",e:"강",g:"7급Ⅱ"},
+  {c:"車",h:"수레 거",u:"수레",e:"거",g:"7급Ⅱ"},
+  {c:"工",h:"장인 공",u:"장인",e:"공",g:"7급Ⅱ"},
+  {c:"空",h:"빌 공",u:"빌",e:"공",g:"7급Ⅱ"},
+  {c:"氣",h:"기운 기",u:"기운",e:"기",g:"7급Ⅱ"},
+  {c:"記",h:"기록할 기",u:"기록할",e:"기",g:"7급Ⅱ"},
+  {c:"男",h:"사내 남",u:"사내",e:"남",g:"7급Ⅱ"},
+  {c:"內",h:"안 내",u:"안",e:"내",g:"7급Ⅱ"},
+  {c:"農",h:"농사 농",u:"농사",e:"농",g:"7급Ⅱ"},
+  {c:"答",h:"대답 답",u:"대답",e:"답",g:"7급Ⅱ"},
+  {c:"道",h:"길 도",u:"길",e:"도",g:"7급Ⅱ"},
+  {c:"動",h:"움직일 동",u:"움직일",e:"동",g:"7급Ⅱ"},
+  {c:"力",h:"힘 력",u:"힘",e:"력",g:"7급Ⅱ"},
+  {c:"立",h:"설 립",u:"설",e:"립",g:"7급Ⅱ"},
+  {c:"每",h:"매양 매",u:"매양",e:"매",g:"7급Ⅱ"},
+  {c:"名",h:"이름 명",u:"이름",e:"명",g:"7급Ⅱ"},
+  {c:"物",h:"물건 물",u:"물건",e:"물",g:"7급Ⅱ"},
+  {c:"方",h:"모 방",u:"모",e:"방",g:"7급Ⅱ"},
+  {c:"不",h:"아닐 불",u:"아닐",e:"불",g:"7급Ⅱ"},
+  {c:"事",h:"일 사",u:"일",e:"사",g:"7급Ⅱ"},
+  {c:"上",h:"윗 상",u:"윗",e:"상",g:"7급Ⅱ"},
+  {c:"姓",h:"성 성",u:"성",e:"성",g:"7급Ⅱ"},
+  {c:"世",h:"인간 세",u:"인간",e:"세",g:"7급Ⅱ"},
+  {c:"手",h:"손 수",u:"손",e:"수",g:"7급Ⅱ"},
+  {c:"時",h:"때 시",u:"때",e:"시",g:"7급Ⅱ"},
+  {c:"市",h:"저자 시",u:"저자",e:"시",g:"7급Ⅱ"},
+  {c:"食",h:"먹을 식",u:"먹을",e:"식",g:"7급Ⅱ"},
+  {c:"安",h:"편안 안",u:"편안",e:"안",g:"7급Ⅱ"},
+  {c:"午",h:"낮 오",u:"낮",e:"오",g:"7급Ⅱ"},
+  {c:"右",h:"오른 우",u:"오른",e:"우",g:"7급Ⅱ"},
+  {c:"子",h:"아들 자",u:"아들",e:"자",g:"7급Ⅱ"},
+  {c:"自",h:"스스로 자",u:"스스로",e:"자",g:"7급Ⅱ"},
+  {c:"場",h:"마당 장",u:"마당",e:"장",g:"7급Ⅱ"},
+  {c:"電",h:"번개 전",u:"번개",e:"전",g:"7급Ⅱ"},
+  {c:"前",h:"앞 전",u:"앞",e:"전",g:"7급Ⅱ"},
+  {c:"全",h:"온전 전",u:"온전",e:"전",g:"7급Ⅱ"},
+  {c:"正",h:"바를 정",u:"바를",e:"정",g:"7급Ⅱ"},
+  {c:"足",h:"발 족",u:"발",e:"족",g:"7급Ⅱ"},
+  {c:"左",h:"왼 좌",u:"왼",e:"좌",g:"7급Ⅱ"},
+  {c:"直",h:"곧을 직",u:"곧을",e:"직",g:"7급Ⅱ"},
+  {c:"平",h:"평평할 평",u:"평평할",e:"평",g:"7급Ⅱ"},
+  {c:"下",h:"아래 하",u:"아래",e:"하",g:"7급Ⅱ"},
+  {c:"漢",h:"한나라 한",u:"한나라",e:"한",g:"7급Ⅱ"},
+  {c:"海",h:"바다 해",u:"바다",e:"해",g:"7급Ⅱ"},
+  {c:"話",h:"말씀 화",u:"말씀",e:"화",g:"7급Ⅱ"},
+  {c:"活",h:"살 활",u:"살",e:"활",g:"7급Ⅱ"},
+  {c:"孝",h:"효도 효",u:"효도",e:"효",g:"7급Ⅱ"},
+  {c:"後",h:"뒤 후",u:"뒤",e:"후",g:"7급Ⅱ"},
+  {c:"歌",h:"노래 가",u:"노래",e:"가",g:"7급"},
+  {c:"口",h:"입 구",u:"입",e:"구",g:"7급"},
+  {c:"旗",h:"깃발 기",u:"깃발",e:"기",g:"7급"},
+  {c:"同",h:"한가지 동",u:"한가지",e:"동",g:"7급"},
+  {c:"洞",h:"골 동",u:"골",e:"동",g:"7급"},
+  {c:"冬",h:"겨울 동",u:"겨울",e:"동",g:"7급"},
+  {c:"登",h:"오를 등",u:"오를",e:"등",g:"7급"},
+  {c:"來",h:"올 래",u:"올",e:"래",g:"7급"},
+  {c:"老",h:"늙을 로",u:"늙을",e:"로",g:"7급"},
+  {c:"里",h:"마을 리",u:"마을",e:"리",g:"7급"},
+  {c:"林",h:"수풀 림",u:"수풀",e:"림",g:"7급"},
+  {c:"面",h:"낯 면",u:"낯",e:"면",g:"7급"},
+  {c:"命",h:"목숨 명",u:"목숨",e:"명",g:"7급"},
+  {c:"文",h:"글월 문",u:"글월",e:"문",g:"7급"},
+  {c:"問",h:"물을 문",u:"물을",e:"문",g:"7급"},
+  {c:"百",h:"일백 백",u:"일백",e:"백",g:"7급"},
+  {c:"夫",h:"지아비 부",u:"지아비",e:"부",g:"7급"},
+  {c:"算",h:"셈 산",u:"셈",e:"산",g:"7급"},
+  {c:"色",h:"빛 색",u:"빛",e:"색",g:"7급"},
+  {c:"夕",h:"저녁 석",u:"저녁",e:"석",g:"7급"},
+  {c:"少",h:"적을 소",u:"적을",e:"소",g:"7급"},
+  {c:"所",h:"바 소",u:"바",e:"소",g:"7급"},
+  {c:"數",h:"셈 수",u:"셈",e:"수",g:"7급"},
+  {c:"植",h:"심을 식",u:"심을",e:"식",g:"7급"},
+  {c:"心",h:"마음 심",u:"마음",e:"심",g:"7급"},
+  {c:"語",h:"말씀 어",u:"말씀",e:"어",g:"7급"},
+  {c:"然",h:"그럴 연",u:"그럴",e:"연",g:"7급"},
+  {c:"有",h:"있을 유",u:"있을",e:"유",g:"7급"},
+  {c:"育",h:"기를 육",u:"기를",e:"육",g:"7급"},
+  {c:"邑",h:"고을 읍",u:"고을",e:"읍",g:"7급"},
+  {c:"入",h:"들 입",u:"들",e:"입",g:"7급"},
+  {c:"字",h:"글자 자",u:"글자",e:"자",g:"7급"},
+  {c:"祖",h:"할아비 조",u:"할아비",e:"조",g:"7급"},
+  {c:"住",h:"살 주",u:"살",e:"주",g:"7급"},
+  {c:"主",h:"주인 주",u:"주인",e:"주",g:"7급"},
+  {c:"重",h:"무거울 중",u:"무거울",e:"중",g:"7급"},
+  {c:"紙",h:"종이 지",u:"종이",e:"지",g:"7급"},
+  {c:"地",h:"땅 지",u:"땅",e:"지",g:"7급"},
+  {c:"千",h:"일천 천",u:"일천",e:"천",g:"7급"},
+  {c:"天",h:"하늘 천",u:"하늘",e:"천",g:"7급"},
+  {c:"川",h:"내 천",u:"내",e:"천",g:"7급"},
+  {c:"草",h:"풀 초",u:"풀",e:"초",g:"7급"},
+  {c:"村",h:"마을 촌",u:"마을",e:"촌",g:"7급"},
+  {c:"秋",h:"가을 추",u:"가을",e:"추",g:"7급"},
+  {c:"春",h:"봄 춘",u:"봄",e:"춘",g:"7급"},
+  {c:"出",h:"날 출",u:"날",e:"출",g:"7급"},
+  {c:"便",h:"편할 편",u:"편할",e:"편",g:"7급"},
+  {c:"夏",h:"여름 하",u:"여름",e:"하",g:"7급"},
+  {c:"花",h:"꽃 화",u:"꽃",e:"화",g:"7급"},
+  {c:"休",h:"쉴 휴",u:"쉴",e:"휴",g:"7급"}
+];
+
+var QST = {state:null, rev:0, at:0, err:'', busy:false, open:{hist:false, deck:false, mis:false, appeals:true, units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
 
 function qToday(){
   var d = new Date();
@@ -17802,7 +17968,8 @@ function renderQuest(){
     + '<div class="qrow" style="margin-top:6px"><input class="qin qnum" id="qawardP" type="number" min="1" max="9999" step="5" placeholder="P">'
     + '<input class="qin" id="qawardWhy" maxlength="30" placeholder="이유 (예: 방 정리)" style="flex:1;min-width:110px"></div>'
     + '<div class="qrow" style="margin-top:6px"><button class="qbtn pri" data-qact="award" data-sign="1">➕ 주기</button>'
-    + '<button class="qbtn dn" data-qact="award" data-sign="-1">➖ 차감</button></div>'
+    + '<button class="qbtn dn" data-qact="award" data-sign="-1">➖ 차감</button>'
+    + '<button class="qbtn" data-qact="award-reset" aria-label="포인트와 이유 칸 비우기">↩️ 초기화</button></div>'
     + '<div class="qhint">1P = 1원. 위 버튼은 누를 때마다 더해져요. 잔액보다 많이 차감하면 0P에서 멈춰요.</div></div>';
 
   /* ── 엄마의 한마디 ── */
@@ -17908,6 +18075,9 @@ function renderQuest(){
   }
   h += '</div>';
 
+  /* ── 🀄 한자 목록 ── */
+  h += qHanjaCardHTML();
+
   /* ── 비밀미션 ── */
   h += '<div class="qcard"><button class="qfold" data-qact="toggle" data-k="mis"><span>✉️ 비밀미션 (' + missions.length + ')</span><span>' + (QST.open.mis ? '▴' : '▾') + '</span></button>';
   if(QST.open.mis){
@@ -17926,11 +18096,224 @@ function renderQuest(){
   el.innerHTML = h;
 }
 
+
+/* ══════════════════════ 🀄 한자 목록 (수정·삭제·추가) ══════════════════════
+   래현 퀘스트의 한자 150자(8급·7급Ⅱ·7급)를 여기서 보고 고칩니다.
+   고친 것은 서버 상태의 goal.hanja = {over, del, add} 로만 저장하고,
+   아이 앱은 읽기만 해서 🎯 고르기 · ✍️ 훈음 쓰기에 그대로 씁니다(아이 기록은 건드리지 않음).
+*/
+var Q_HJ_GRADES = ['8급','7급Ⅱ','7급'];
+function qHanjaCustom(){
+  var g = (QST.state && QST.state.goal) || {};
+  var c = (g.hanja && typeof g.hanja === 'object') ? g.hanja : {};
+  return {
+    over: (c.over && typeof c.over === 'object') ? c.over : {},
+    del: Array.isArray(c.del) ? c.del.map(String) : [],
+    add: Array.isArray(c.add) ? c.add.slice() : []
+  };
+}
+function qHanjaMerged(){
+  var cu = qHanjaCustom();
+  var rows = [];
+  Q_HANJA_BASE.forEach(function(b){
+    if(cu.del.indexOf(b.c) >= 0) return;
+    var o = cu.over[b.c];
+    if(o && typeof o === 'object'){
+      rows.push({c:b.c, h:(o.h||b.h), u:(typeof o.u === 'string' ? o.u : b.u), e:(o.e||b.e), g:(o.g||b.g), base:true, edited:true});
+    }else{
+      rows.push({c:b.c, h:b.h, u:b.u, e:b.e, g:b.g, base:true, edited:false});
+    }
+  });
+  cu.add.forEach(function(a){
+    if(!a || !a.c) return;
+    var c = String(a.c);
+    if(rows.some(function(r){ return r.c === c; })) return;
+    rows.push({c:c, h:a.h||'', u:a.u||'', e:a.e||'', g:a.g||'추가', base:false, edited:true});
+  });
+  return {rows:rows, cu:cu};
+}
+function qHanjaSave(cu, msg){
+  var g = Object.assign({}, (QST.state && QST.state.goal) || {});
+  g.hanja = {v:1, over:cu.over||{}, del:cu.del||[], add:cu.add||[]};
+  return qApply('settings', {goal:g}, msg);
+}
+function qHjSplitCe(h){
+  var parts = String(h||'').trim().split(/\s+/).filter(function(x){ return x; });
+  if(parts.length <= 1) return {u:String(h||'').trim(), e:''};
+  return {u:parts.slice(0,parts.length-1).join(' '), e:parts[parts.length-1]};
+}
+function qHjRowHTML(r, hideG){
+  if(QST.open.hjEdit === r.c){
+    var opts = Q_HJ_GRADES.map(function(g){ return '<option' + ((r.g||'')===g?' selected':'') + '>' + g + '</option>'; }).join('');
+    return '<div class="qhj-edit">'
+      + '<div class="qrow" style="gap:6px"><b class="qhj-c">' + esc(r.c) + '</b>'
+      + '<input class="qin" id="qhjEditH" maxlength="20" value="' + esc(r.h) + '" placeholder="훈음 (예: 먹을 식)" style="flex:1;min-width:96px">'
+      + '<select class="qin" id="qhjEditG" style="flex:0 0 84px">' + opts + '</select></div>'
+      + '<div class="qrow" style="margin-top:6px"><button class="qbtn pri" data-qact="hj-save" data-c="' + esc(r.c) + '">저장</button>'
+      + '<button class="qbtn" data-qact="hj-cancel">취소</button></div></div>';
+  }
+  return '<div class="qword qhj-row">'
+    + '<b class="qhj-c">' + esc(r.c) + '</b>'
+    + '<span class="qhj-h">' + esc(r.h) + (r.edited && r.base ? ' <i class="qhj-e">고침</i>' : '') + '</span>'
+    + (hideG ? '' : '<span class="qhj-g">' + esc(r.g || '') + '</span>')
+    + '<button class="qbtn sm" data-qact="hj-edit" data-c="' + esc(r.c) + '" aria-label="' + esc(r.h) + ' 수정">✏️</button>'
+    + '<button class="qbtn sm dn" data-qact="hj-del" data-c="' + esc(r.c) + '" aria-label="' + esc(r.h) + ' 삭제">🗑</button>'
+    + '</div>';
+}
+function qHjGroupHTML(key, label, list, extra){
+  var g = QST.open.hjGroups || (QST.open.hjGroups = {});
+  var open = !!g[key];
+  var h = '<div class="qur">'
+    + '<div class="qur-head">'
+    +   '<button class="qur-main" data-qact="hjgroup" data-k="' + esc(key) + '" aria-expanded="' + (open?'true':'false') + '">'
+    +     '<span class="qur-arrow">' + (open?'▾':'▸') + '</span><b>' + label + '</b>'
+    +     '<span class="qur-cnt">' + list.length + '자</span></button>'
+    +   (extra || '')
+    + '</div>';
+  if(open){
+    var hideG = (label === key && Q_HJ_GRADES.indexOf(key) >= 0);   /* 같은 급수 묶음 안에서는 급수 칩 생략 */
+    h += '<div class="qur-body">' + (list.length ? list.map(function(r){ return qHjRowHTML(r, hideG); }).join('') : '<div class="qsub">없어요</div>') + '</div>';
+  }
+  return h + '</div>';
+}
+function qHanjaCardHTML(){
+  var mg = qHanjaMerged(), rows = mg.rows, cu = mg.cu;
+  var total = rows.length;
+  var h = '<div class="qcard"><button class="qfold" data-qact="toggle" data-k="hj"><span>🀄 한자 목록 (' + total + '자)</span><span>' + (QST.open.hj ? '▴' : '▾') + '</span></button>';
+  if(!QST.open.hj) return h + '</div>';
+
+  var edited = rows.filter(function(r){ return r.base && r.edited; }).length;
+  var added = rows.filter(function(r){ return !r.base; });
+  var dels = cu.del;
+  h += '<div class="qsub" style="margin-top:5px">✏️ 고치거나 🗑 지우면 래현이 앱의 🎯 고르기 · ✍️ 훈음 쓰기에 바로 반영돼요.</div>';
+  h += '<div class="qrow" style="margin-top:6px;flex-wrap:wrap;gap:5px">'
+    + '<span class="qchip">' + total + '자</span>'
+    + (edited ? '<span class="qchip ok">고침 ' + edited + '</span>' : '')
+    + (added.length ? '<span class="qchip ok">추가 ' + added.length + '</span>' : '')
+    + (dels.length ? '<span class="qchip no">지움 ' + dels.length + '</span>' : '')
+    + '<span style="flex:1"></span>'
+    + (edited || added.length || dels.length ? '<button class="qbtn sm" data-qact="hj-reset">↺ 처음으로</button>' : '')
+    + '</div>';
+
+  Q_HJ_GRADES.forEach(function(g){
+    var list = rows.filter(function(r){ return r.base && (r.g || '') === g; });
+    h += qHjGroupHTML(g, g, list);
+  });
+  var others = rows.filter(function(r){ return r.base && Q_HJ_GRADES.indexOf(r.g || '') < 0; });
+  if(others.length) h += qHjGroupHTML('기타', '기타', others);
+  h += qHjGroupHTML('add', '➕ 추가한 한자', added);
+
+  if(QST.open.hjAdd){
+    var gopts = Q_HJ_GRADES.map(function(g){ return '<option>' + g + '</option>'; }).join('');
+    h += '<div class="qhj-add"><div class="qrow" style="gap:6px">'
+      + '<input class="qin" id="qhjNewC" maxlength="2" placeholder="한자 1글자" style="flex:0 0 84px;text-align:center">'
+      + '<input class="qin" id="qhjNewH" maxlength="20" placeholder="훈음 (예: 먹을 식)" style="flex:1;min-width:96px">'
+      + '<select class="qin" id="qhjNewG" style="flex:0 0 84px">' + gopts + '</select></div>'
+      + '<div class="qrow" style="margin-top:6px"><button class="qbtn pri" data-qact="hj-add-save">➕ 추가</button>'
+      + '<button class="qbtn" data-qact="hj-add-cancel">취소</button></div></div>';
+  }else{
+    h += '<div class="qrow" style="margin-top:8px"><button class="qbtn" data-qact="hj-add-open">➕ 한자 추가</button></div>';
+  }
+
+  if(dels.length){
+    var g2 = QST.open.hjGroups || {};
+    var open = !!g2['__del'];
+    h += '<div class="qur"><div class="qur-head">'
+      + '<button class="qur-main" data-qact="hjgroup" data-k="__del" aria-expanded="' + (open?'true':'false') + '">'
+      + '<span class="qur-arrow">' + (open?'▾':'▸') + '</span><b>🗑 지운 한자</b><span class="qur-cnt">' + dels.length + '자</span></button></div>';
+    if(open){
+      h += '<div class="qur-body">' + dels.map(function(c){
+        var b = Q_HANJA_BASE.filter(function(x){ return x.c === c; })[0] || {h:''};
+        return '<div class="qword"><b class="qhj-c">' + esc(c) + '</b><span class="qhj-h">' + esc(b.h) + '</span>'
+          + '<button class="qbtn sm" data-qact="hj-restore" data-c="' + esc(c) + '">↺ 되살리기</button></div>';
+      }).join('') + '</div>';
+    }
+    h += '</div>';
+  }
+  h += '<div class="qhint">한자 칸에 글자를 직접 넣으려면 폰 키보드의 한자(漢) 키나 중국어 키보드를 쓰면 돼요.</div>';
+  return h + '</div>';
+}
+
 /* ── 동작 ── */
 async function qAct(act, el){
   var id = el.dataset.id || '';
   if(act === 'refresh'){ return qLoad(); }
   if(act === 'toggle'){ var k = el.dataset.k; QST.open[k] = !QST.open[k]; return renderQuest(); }
+  /* ── 🀄 한자 목록 ── */
+  if(act === 'hjgroup'){
+    var hk = el.dataset.k || '';
+    var hg = QST.open.hjGroups || (QST.open.hjGroups = {});
+    hg[hk] = !hg[hk];
+    return renderQuest();
+  }
+  if(act === 'hj-edit'){ QST.open.hjEdit = el.dataset.c || ''; return renderQuest(); }
+  if(act === 'hj-cancel'){ QST.open.hjEdit = ''; return renderQuest(); }
+  if(act === 'hj-save'){
+    var hc = el.dataset.c || '';
+    var hh = (qVal('qhjEditH') || '').trim();
+    var hgr = qVal('qhjEditG') || '7급';
+    if(!hh){ toast('훈음을 적어 주세요 (예: 먹을 식)'); return; }
+    var hcu = qHanjaCustom();
+    var isBase = Q_HANJA_BASE.some(function(b){ return b.c === hc; });
+    if(!isBase){
+      hcu.add = hcu.add.map(function(a){ return (a.c === hc) ? Object.assign({}, a, {h:hh, g:hgr}) : a; });
+    }else{
+      var jt = qHjSplitCe(hh);
+      hcu.over = Object.assign({}, hcu.over);
+      hcu.over[hc] = {h:hh, u:jt.u, e:jt.e, g:hgr};
+    }
+    QST.open.hjEdit = '';
+    return qHanjaSave(hcu, '한자를 고쳤어요 — 래현이 앱에 바로 반영돼요');
+  }
+  if(act === 'hj-del'){
+    var dc = el.dataset.c || '';
+    if(!window.confirm("'" + dc + "' 한자를 뺄까요?\n래현이 앱의 한자 문제에서도 빠져요 (아래 🗑 지운 한자에서 되살릴 수 있어요)")) return;
+    var dcu = qHanjaCustom();
+    if(Q_HANJA_BASE.some(function(b){ return b.c === dc; })){
+      if(dcu.del.indexOf(dc) < 0) dcu.del.push(dc);
+      if(dcu.over[dc]){ var o2 = Object.assign({}, dcu.over); delete o2[dc]; dcu.over = o2; }
+    }else{
+      dcu.add = dcu.add.filter(function(a){ return a.c !== dc; });
+    }
+    QST.open.hjEdit = '';
+    return qHanjaSave(dcu, '한자를 뺐어요');
+  }
+  if(act === 'hj-restore'){
+    var rc = el.dataset.c || '';
+    var rcu = qHanjaCustom();
+    rcu.del = rcu.del.filter(function(x){ return x !== rc; });
+    return qHanjaSave(rcu, '한자를 되살렸어요');
+  }
+  if(act === 'hj-add-open'){ QST.open.hjAdd = true; return renderQuest(); }
+  if(act === 'hj-add-cancel'){ QST.open.hjAdd = false; return renderQuest(); }
+  if(act === 'hj-add-save'){
+    var nc = (qVal('qhjNewC') || '').trim();
+    var nh = (qVal('qhjNewH') || '').trim();
+    var ng = qVal('qhjNewG') || '7급';
+    if(!nc){ toast('한자를 1글자 적어 주세요'); return; }
+    nc = Array.from(nc)[0];
+    if(!nh){ toast('훈음을 적어 주세요 (예: 먹을 식)'); return; }
+    var acu = qHanjaCustom();
+    var aBase = Q_HANJA_BASE.some(function(b){ return b.c === nc; });
+    if(aBase){
+      var jt2 = qHjSplitCe(nh);
+      acu.over = Object.assign({}, acu.over);
+      acu.over[nc] = {h:nh, u:jt2.u, e:jt2.e, g:ng};
+      acu.del = acu.del.filter(function(x){ return x !== nc; });
+    }else{
+      if(acu.add.some(function(a){ return a.c === nc; })){ toast('이미 있는 한자예요'); return; }
+      var jt3 = qHjSplitCe(nh);
+      acu.add.push({c:nc, h:nh, u:jt3.u, e:jt3.e, g:ng});
+    }
+    QST.open.hjAdd = false;
+    QST.open.hjGroups['add'] = true;
+    return qHanjaSave(acu, '한자를 추가했어요 — 래현이 앱에 바로 반영돼요');
+  }
+  if(act === 'hj-reset'){
+    if(!window.confirm('한자 목록을 처음(150자)으로 되돌릴까요?\n고친 훈음·지운 한자·추가한 한자가 모두 없어져요.')) return;
+    return qHanjaSave({over:{}, del:[], add:[]}, '한자 목록을 처음으로 되돌렸어요');
+  }
+
   /* #153 보강 — 시간 버튼(+5m…)처럼 칭찬·차감 P 버튼도 지금 숫자에 더한다 (5P 두 번 = 10P, 50P+30P = 80P) */
   if(act === 'fill'){
     var t = $('qawardP');
@@ -17954,6 +18337,13 @@ async function qAct(act, el){
   if(act === 'req-no'){
     return qApply('request', {id:id, status:'no', award:0, say:qVal('qsay-' + id), memo:qReqMemo(id)}, '신청을 거절로 정리했어요');
   }
+  /* ↩️ 초기화 — 칭찬·차감의 포인트 칸과 이유 칸을 함께 비웁니다 (래현이도 다이어리도 같은 버튼) */
+  if(act === 'award-reset'){
+    var apr = $('qawardP'); if(apr) apr.value = '';
+    var awr = $('qawardWhy'); if(awr) awr.value = '';
+    toast('칭찬·차감 칸을 비웠어요');
+    return;
+  }
   if(act === 'award'){
     var sign = Number(el.dataset.sign) || 1;
     var v = Math.abs(qNumVal('qawardP'));
@@ -17968,7 +18358,10 @@ async function qAct(act, el){
     var target = Math.max(10, Math.min(10000000, qNumVal('qgoal') || 300));
     var wp = Math.max(1, Math.min(100, qNumVal('qwp') || 10));
     var title = (qVal('qgt')||'').trim() || '🏝️ 오키나와 포인트';
-    return qApply('settings', {goal:{title:title, target:target}, wordPts:wp}, '설정을 저장했어요');
+    /* 🀄 한자 목록(goal.hanja)은 이 저장에서 지우지 않고 그대로 다시 보냅니다 */
+    var gsave = Object.assign({}, (QST.state && QST.state.goal) || {});
+    gsave.title = title; gsave.target = target;
+    return qApply('settings', {goal:gsave, wordPts:wp}, '설정을 저장했어요');
   }
   if(act === 'hist-del'){
     if(!id) return;
