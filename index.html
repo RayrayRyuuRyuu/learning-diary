@@ -2380,7 +2380,8 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 .qbtn{border:1px solid var(--line);background:#fff;border-radius:11px;padding:8px 11px;font:inherit;font-size:12px;font-weight:800;color:var(--ink-2);cursor:pointer}
 .qbtn.pri{background:var(--teal);border-color:var(--teal);color:#fff}
 .qbtn.dn{color:#c0392b;border-color:#f3cfc9}
-.qbtn.sm{padding:6px 9px;font-size:11.5px;border-radius:9px}
+.qbtn.sm{padding:6px 9px;font-size:11.5px;border-radius:9px;white-space:nowrap}
+.qur-head .qbtn.sm{padding:5px 7px;font-size:11px}
 .qbtn:active{transform:scale(.98)}
 .qin{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:12.5px;background:#fff;color:var(--ink)}
 .qin:focus{outline:0;border-color:var(--teal-2)}
@@ -2401,6 +2402,17 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 .qword b{font-weight:800;color:var(--ink)}
 .qprog{font-size:10.5px;font-weight:800;color:var(--muted);white-space:nowrap}
 .qprog.on{color:var(--teal-3)}
+.qur{margin-top:7px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.qur.hid{opacity:.66;background:#fbf8f2}
+.qur-head{display:flex;align-items:center;gap:5px;padding:8px 8px}
+.qur-main{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;cursor:pointer;text-align:left}
+.qur-arrow{font-size:11px;color:var(--teal-3);width:11px;flex:0 0 auto}
+.qur-main b{font-size:12.5px;font-weight:900;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qur-cnt{font-size:10.5px;color:var(--muted);font-weight:800;white-space:nowrap;flex:0 0 auto}
+.qur-hb{font-size:10px;font-weight:900;color:#8a6d3b;background:#fdf3d8;border-radius:99px;padding:2px 6px;white-space:nowrap;flex:0 0 auto}
+.qur-body{padding:2px 9px 7px;border-top:1px dashed var(--line-2)}
+.qur-body .qword:last-child{border-bottom:0}
+.qhint2{font-size:10.5px;color:var(--muted);font-weight:700;margin:3px 2px 0;line-height:1.4}
 .qerr{background:#fff3ef;border:1px solid #f6cfc6;color:#a33d2b;border-radius:12px;padding:9px 11px;font-size:12px;font-weight:800;margin-top:8px}
 .qhint{font-size:11px;color:var(--muted);font-weight:700;margin-top:6px;line-height:1.45}
 .qstat{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
@@ -17583,7 +17595,7 @@ async function boot(){
    - 아이 앱은 비로그인이라 토큰 RPC, 여기(로그인한 엄마)는 quest_mom_* RPC만 씁니다.
    - 포인트·내역·신청 승인·단어장·미션은 모두 서버에서 바로 반영돼요.
 */
-var QST = {state:null, rev:0, at:0, err:'', busy:false, open:{hist:false, deck:false, mis:false, appeals:true}};
+var QST = {state:null, rev:0, at:0, err:'', busy:false, open:{hist:false, deck:false, mis:false, appeals:true, units:{}}};
 
 function qToday(){
   var d = new Date();
@@ -17789,26 +17801,48 @@ function renderQuest(){
       var list = words.filter(function(w){ return (w.book||'pathways') === (book === 'pathways' ? 'pathways' : w.book) && (book === 'pathways' ? (w.book||'pathways') === 'pathways' : w.book === 'reading_planet'); });
       var units = [];
       list.forEach(function(w){ var u = w.unit||''; if(units.indexOf(u) < 0) units.push(u); });
-      h += '<div class="qunit"><b>' + label + '</b><span class="qprog">' + list.length + '개</span></div>';
+      var hidN = units.filter(function(u){
+        var ul = list.filter(function(w){ return (w.unit||'') === u; });
+        return ul.length > 0 && ul.every(function(w){ return !!w.hidden; });
+      }).length;
+      h += '<div class="qunit"><b>' + label + '</b><span class="qprog">' + list.length + '개' + (hidN ? ' · 🙈 숨김 ' + hidN : '') + '</span></div>';
       if(!list.length){
         h += '<div class="qsub">비어 있어요 — 아래에 단어를 넣어 주세요</div>';
       }else{
         units.forEach(function(u){
           var ul = list.filter(function(w){ return (w.unit||'') === u; });
-          h += '<div class="qrow" style="justify-content:space-between;margin-top:6px"><span class="qmeta"><b>' + esc(u||'(묶음 없음)') + '</b> ' + ul.length + '개</span>'
-            + '<button class="qbtn sm dn" data-qact="unit-del" data-book="' + book + '" data-unit="' + esc(u) + '">🗑 묶음</button></div>';
-          ul.forEach(function(w){
-            var done = w.doneAt || w.wroteAt;
-            h += '<div class="qword"><b>' + esc(w.w) + '</b><span class="qprog' + (done?' on':'') + '">' + (done ? '✅' : '') + (w.wroteAt ? ' ✍️' : '') + '</span>'
-              + '<button class="qbtn sm dn" data-qact="word-del" data-id="' + esc(w.id) + '">✕</button></div>';
-          });
+          var ukey = book + '|' + (u||'');
+          var uopen = !!QST.open.units[ukey];
+          var uh = ul.length > 0 && ul.every(function(w){ return !!w.hidden; });
+          h += '<div class="qur' + (uh ? ' hid' : '') + '">'
+            + '<div class="qur-head">'
+            +   '<button class="qur-main" data-qact="unit-toggle" data-k="' + esc(ukey) + '" aria-expanded="' + (uopen ? 'true' : 'false') + '">'
+            +     '<span class="qur-arrow">' + (uopen ? '▾' : '▸') + '</span>'
+            +     '<b>' + esc(u || '(묶음 없음)') + '</b>'
+            +     '<span class="qur-cnt">' + ul.length + '개</span>'
+            +     (uh ? '<span class="qur-hb">🙈 숨김</span>' : '')
+            +   '</button>'
+            +   '<button class="qbtn sm" data-qact="unit-hide" data-book="' + book + '" data-unit="' + esc(u) + '" data-hidden="' + (uh ? '1' : '0') + '">' + (uh ? '👁️ 보이기' : '👁️ 숨기기') + '</button>'
+            +   '<button class="qbtn sm dn" data-qact="unit-del" data-book="' + book + '" data-unit="' + esc(u) + '">🗑 삭제</button>'
+            + '</div>';
+          if(uopen){
+            h += '<div class="qur-body">';
+            ul.forEach(function(w){
+              var done = w.doneAt || w.wroteAt;
+              h += '<div class="qword"><b>' + esc(w.w) + '</b><span class="qprog' + (done?' on':'') + '">' + (done ? '✅' : '') + (w.wroteAt ? ' ✍️' : '') + '</span>'
+                + '<button class="qbtn sm dn" data-qact="word-del" data-id="' + esc(w.id) + '">✕</button></div>';
+            });
+            h += '</div>';
+          }
+          h += '</div>';
         });
       }
       h += '<div class="qrow" style="margin-top:8px"><input class="qin" id="qunit-' + book + '" maxlength="24" placeholder="묶음 이름 (예: UNIT 8)" style="flex:0 0 42%;min-width:96px"></div>'
         + '<textarea class="qin" id="qdeck-' + book + '" rows="3" placeholder="한 줄에 한 단어 — 단어 | 품사 | 영영 뜻 | 예문" style="margin-top:6px;font-size:12px"></textarea>'
         + '<div class="qrow" style="margin-top:6px"><button class="qbtn pri" data-qact="word-add" data-book="' + book + '">＋ 넣기</button></div>';
     });
-    h += '<div class="qhint">같은 책에 이미 있는 단어는 건너뛰어요. 넣으면 래현이 폰에 바로 나타나요.</div>';
+    h += '<div class="qhint">같은 책에 이미 있는 단어는 건너뛰어요. 넣으면 래현이 폰에 바로 나타나요.</div>'
+      + '<div class="qhint2">묶음 이름을 누르면 단어가 펼쳐져요 · 숨긴 묶음은 래현이 앱에서 빠지고 기록은 그대로 남아요</div>';
   }
   h += '</div>';
 
@@ -17872,6 +17906,25 @@ async function qAct(act, el){
   }
   if(act === 'app-no'){ return qApply('appeal', {id:id, status:'retry', delta:0}, '다시 도전으로 정리했어요'); }
 
+  if(act === 'unit-toggle'){
+    var uk = el.dataset.k || '';
+    QST.open.units[uk] = !QST.open.units[uk];
+    return renderQuest();
+  }
+  if(act === 'unit-hide'){
+    var hbook = el.dataset.book, hunit = el.dataset.unit || '';
+    var toHide = el.dataset.hidden !== '1';
+    var wl = (QST.state.words||[]).map(function(w){
+      var b = w.book || 'pathways';
+      if(b === hbook && (w.unit||'') === hunit){
+        var c = {}; for(var k in w) if(Object.prototype.hasOwnProperty.call(w,k)) c[k] = w[k];
+        if(toHide) c.hidden = true; else delete c.hidden;
+        return c;
+      }
+      return w;
+    });
+    return qApply('words', {words:wl}, toHide ? "'" + (hunit || '묶음 없음') + "' 묶음을 숨겼어요 — 래현이 앱에서 빠져요" : "'" + (hunit || '묶음 없음') + "' 묶음을 다시 보이게 했어요");
+  }
   if(act === 'unit-del'){
     var book = el.dataset.book, unit = el.dataset.unit || '';
     var list = (QST.state.words||[]).filter(function(w){
