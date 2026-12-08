@@ -2445,6 +2445,22 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 .qhj-add{margin-top:8px;padding:9px;border:1px solid var(--line);border-radius:12px;background:#fbfaf7}
 .qhj-add .qin{font-size:12px}
 select.qin{-webkit-appearance:none;appearance:none;background-image:none;padding-right:6px}
+/* ── #156 퀘스트 탭 정리 — 상단 카드 안 설정 접기 · ➕ 칭찬 접기 · ⭐ 즐겨찾기 ── */
+.qgoalhead{display:flex;flex-direction:column;align-items:flex-start;gap:0;background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer;flex:1;min-width:0}
+.qgoalhead .qtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.qgm{background:var(--teal-soft);border:1px solid var(--teal-soft-2);border-radius:99px;padding:3px 8px;
+  font:inherit;font-size:10.5px;font-weight:900;color:var(--teal-3);cursor:pointer;white-space:nowrap;line-height:1.3}
+.qgm-body{margin-top:9px;border-top:1px dashed var(--line);padding-top:9px}
+.qgm-sec + .qgm-sec{margin-top:11px;border-top:1px dashed var(--line);padding-top:10px}
+.qgm-lbl{font-size:12.5px;font-weight:900;color:var(--ink)}
+.qfav{margin-top:8px;background:#fbf7f1;border:1px solid var(--line-2);border-radius:12px;padding:8px 9px}
+.qfav-t{font-size:11.5px;font-weight:900;color:var(--ink)}
+.qfav-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.qfav-pill{display:inline-flex;align-items:center;border:1px solid var(--teal-soft-2);background:#fff;border-radius:99px;overflow:hidden;max-width:100%}
+.qfav-use{background:none;border:0;padding:4px 4px 4px 8px;font:inherit;font-size:11.5px;font-weight:900;color:var(--teal-3);cursor:pointer;white-space:nowrap}
+.qfav-use b{font-weight:900;color:var(--teal)}
+.qfav-use.tap{background:var(--teal-soft)}
+.qfav-x{background:none;border:0;border-left:1px solid var(--teal-soft-2);padding:4px 7px;font:inherit;font-size:12px;font-weight:900;color:var(--muted);cursor:pointer;line-height:1}
 
 .qur-body .qword:last-child{border-bottom:0}
 .qhint2{font-size:10.5px;color:var(--muted);font-weight:700;margin:3px 2px 0;line-height:1.4}
@@ -17787,7 +17803,7 @@ const Q_HANJA_BASE = [
   {c:"休",h:"쉴 휴",u:"쉴",e:"휴",g:"7급"}
 ];
 
-var QST = {state:null, rev:0, at:0, err:'', busy:false, open:{hist:false, deck:false, mis:false, appeals:true, reqPast:false, reqPastGive:'', units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
+var QST = {state:null, rev:0, at:0, err:'', busy:false, open:{hist:false, deck:false, mis:false, appeals:null, award:false, goalMore:false, reqPast:false, reqPastGive:'', units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
 
 function qToday(){
   var d = new Date();
@@ -17836,6 +17852,51 @@ function qReqMemo(id){
   var list = (QST.state && QST.state.pointRequests) || [];
   for(var i=0;i<list.length;i++) if(list[i].id === id) return list[i].memo || '';
   return '';
+}
+/* ── #156 🛡️ 항의는 대기가 0이면 접힌 채로 — 대기가 생기면 펼쳐서 보여 준다(직접 누른 기억이 있으면 그쪽을 따른다) ── */
+function qAppealsOpen(){
+  var a = (QST.state && Array.isArray(QST.state.appeals)) ? QST.state.appeals : [];
+  var pend = a.filter(function(x){ return x && x.status === 'pending'; }).length;
+  return QST.open.appeals === null ? pend > 0 : !!QST.open.appeals;
+}
+/* ── #156 ⭐ 포인트 즐겨찾기 — 이 기기에 저장(localStorage['ld_quest_favs']), 처음엔 ⭐ 리드인 +300P 하나 ── */
+var Q_FAV_KEY = 'ld_quest_favs';
+var Q_FAV_SEED = [{label:'리드인', pts:300}];
+function qFavsWrite(list){
+  try{ localStorage.setItem(Q_FAV_KEY, JSON.stringify(list)); }catch(e){}
+}
+function qFavs(){
+  var list = null;
+  try{
+    var raw = localStorage.getItem(Q_FAV_KEY);
+    if(raw !== null){ var a = JSON.parse(raw); list = Array.isArray(a) ? a : []; }
+  }catch(e){ list = []; }
+  if(list === null){ list = Q_FAV_SEED.slice(); qFavsWrite(list); }
+  var out = [];
+  list.forEach(function(f){
+    if(!f) return;
+    var lab = String(f.label || '').trim().slice(0,30);
+    var p = Math.round(Number(f.pts) || 0);
+    if(!lab || p < 1) return;
+    out.push({label:lab, pts:Math.min(9999, p)});
+  });
+  return out;
+}
+function qFavHTML(){
+  var favs = qFavs();
+  var pills = favs.map(function(f, i){
+    return '<span class="qfav-pill">'
+      + '<button type="button" class="qfav-use" data-qact="fav-use" data-i="' + i + '" title="' + esc(f.label) + ' ' + qNum(f.pts) + 'P 채우기">⭐ ' + esc(f.label) + ' <b>+' + qNum(f.pts) + 'P</b></button>'
+      + '<button type="button" class="qfav-x" data-qact="fav-del" data-i="' + i + '" aria-label="' + esc(f.label) + ' 즐겨찾기 빼기">×</button>'
+      + '</span>';
+  }).join('');
+  return '<div class="qfav">'
+    + '<div class="qrow" style="justify-content:space-between"><span class="qfav-t">⭐ 즐겨찾기</span>'
+    + '<button type="button" class="qbtn sm" data-qact="fav-add" aria-label="지금 적은 P와 이유를 즐겨찾기에 추가">＋ 추가</button></div>'
+    + (favs.length
+        ? '<div class="qfav-list">' + pills + '</div>'
+        : '<div class="qsub" style="margin-top:4px">지금 적은 P와 이유를 담아 두면 한 번에 채울 수 있어요.</div>')
+    + '</div>';
 }
 
 /* ── #152 퀘스트 탭 N 배지 — 래현이 보낸 신청·항의가 기다리면 👾 퀘스트 글자 옆에 작은 빨간 N ── */
@@ -17889,7 +17950,7 @@ function renderQuest(){
   if(!el) return;
   /* 25초 새로고침이 와도 대기 중인 신청에 적던 한마디·직접 포인트 칸은 지우지 않는다 */
   var qKeepIn = {};
-  el.querySelectorAll('input[id^="qsay-"],input[id^="qreqp-"],input[id^="qpastp-"],input[id^="qbasis-"]').forEach(function(i){ if(i.value) qKeepIn[i.id] = i.value; });
+  el.querySelectorAll('input[id^="qsay-"],input[id^="qreqp-"],input[id^="qpastp-"],input[id^="qbasis-"],#qawardP,#qawardWhy,#qnote,#qgt,#qgoal,#qwp').forEach(function(i){ if(i.value) qKeepIn[i.id] = i.value; });
   var st = QST.state;
   if(!st){
     el.innerHTML = '<div class="qcard"><div class="qtitle">👾 래현 퀘스트</div>'
@@ -17924,16 +17985,46 @@ function renderQuest(){
 
   var h = '';
 
-  /* ── 포인트 ── */
-  h += '<div class="qcard">'
-    + '<div class="qtop"><div><div class="qtitle">' + esc(gtitle) + '</div><div class="qsub">목표 ' + qNum(target) + 'P · ' + (left > 0 ? '남은 ' + qNum(left) + 'P' : '목표 달성! 🎉') + '</div></div>'
+  /* ── 포인트 ── (카드를 누르면 💬 엄마의 한마디 · 🎯 목표 설정이 이 안에서 펼쳐진다 · 기본 접힘) ── */
+  var goalMore = !!QST.open.goalMore;
+  var goalMoreAttr = ' data-qact="toggle" data-k="goalMore" aria-expanded="' + (goalMore ? 'true' : 'false') + '" aria-controls="qGoalMore"';
+  h += '<div class="qcard qgoalcard">'
+    + '<div class="qtop"><button type="button" class="qgoalhead"' + goalMoreAttr + ' title="한마디 · 목표 설정 ' + (goalMore ? '접기' : '열기') + '">'
+    +   '<span class="qtitle">' + esc(gtitle) + '</span>'
+    +   '<span class="qsub">목표 ' + qNum(target) + 'P · ' + (left > 0 ? '남은 ' + qNum(left) + 'P' : '목표 달성! 🎉') + '</span>'
+    + '</button>'
     + '<div class="qpts">' + qNum(pts) + '<small>P</small></div></div>'
     + '<div class="qbar"><i style="width:' + pct + '%"></i></div>'
     + '<div class="qrow"><span class="qchip">' + pct + '%</span><span class="qchip ok">오늘 +' + qNum(todayEarn) + 'P</span>'
     + '<span style="flex:1"></span><span class="qsub">' + (QST.at ? '☁️ ' + qWhen(QST.at) : '') + '</span>'
-    + '<button class="qbtn sm" data-qact="refresh">↻</button></div>'
+    + '<button type="button" class="qgm"' + goalMoreAttr + '>⚙️ 한마디 · 목표 ' + (goalMore ? '▴' : '▾') + '</button>'
+    + '<button class="qbtn sm" data-qact="refresh" aria-label="새로고침">↻</button></div>'
     + (QST.err ? '<div class="qerr">' + esc(QST.err) + '</div>' : '')
+    + (goalMore
+        ? '<div class="qgm-body" id="qGoalMore">'
+          + '<div class="qgm-sec"><div class="qgm-lbl">💬 엄마의 한마디</div>'
+          +   '<div class="qsub">래현이 홈 화면 흰 칸에 그대로 보여요. 비우면 칸이 사라져요.</div>'
+          +   '<textarea class="qin" id="qnote" rows="2" maxlength="70" placeholder="오늘도 끝까지 해내는 멋진 래현이!" style="margin-top:8px">' + esc(st.momNote||'') + '</textarea>'
+          +   '<div class="qrow" style="margin-top:6px"><button class="qbtn pri" data-qact="note-save">저장</button>'
+          +   '<button class="qbtn" data-qact="note-clear">비우기</button></div></div>'
+          + '<div class="qgm-sec"><div class="qgm-lbl">🎯 목표 · 단어 포인트</div>'
+          +   '<div class="qrow" style="margin-top:8px"><span class="qsub">목표 이름</span><input class="qin" id="qgt" maxlength="20" value="' + esc(gtitle) + '" style="flex:1;min-width:120px"></div>'
+          +   '<div class="qrow" style="margin-top:6px"><span class="qsub">목표</span><input class="qin qnum" id="qgoal" type="number" min="10" max="10000000" step="1000" value="' + target + '"><span class="qsub">P</span>'
+          +   '<span class="qsub" style="margin-left:8px">단어 1개</span><input class="qin qnum" id="qwp" type="number" min="1" max="100" step="1" value="' + (Number(st.wordPts)||10) + '"><span class="qsub">P</span></div>'
+          +   '<div class="qrow" style="margin-top:6px"><button class="qbtn pri" data-qact="settings-save">저장</button></div>'
+          +   '<div class="qhint">말하기 통과 · 쓰기 정답 모두 이 포인트(힌트를 쓰면 절반)예요.</div></div>'
+          + '</div>'
+        : '')
     + '</div>';
+
+  /* ── 오늘 래현이 ── */
+  h += '<div class="qcard"><div class="qtitle">📊 오늘 래현이</div>'
+    + '<div class="qstat">'
+    + '<div><b>' + todayPath + '/' + wp.length + '</b><span>Pathways</span></div>'
+    + '<div><b>' + todayRp + '/' + rpw.length + '</b><span>Reading</span></div>'
+    + '<div><b>' + qNum(st.dayOk||0) + '</b><span>한자 맞힘</span></div>'
+    + '<div><b>' + todayMis + '/' + missions.length + '</b><span>미션</span></div>'
+    + '</div></div>';
 
   /* ── 💌 포인트 신청 ── */
   h += '<div class="qcard"><div class="qtop"><div class="qtitle">💌 포인트 신청'
@@ -17986,41 +18077,24 @@ function renderQuest(){
   }
   h += '</div>';
 
-  /* ── 오늘 래현이 ── */
-  h += '<div class="qcard"><div class="qtitle">📊 오늘 래현이</div>'
-    + '<div class="qstat">'
-    + '<div><b>' + todayPath + '/' + wp.length + '</b><span>Pathways</span></div>'
-    + '<div><b>' + todayRp + '/' + rpw.length + '</b><span>Reading</span></div>'
-    + '<div><b>' + qNum(st.dayOk||0) + '</b><span>한자 맞힘</span></div>'
-    + '<div><b>' + todayMis + '/' + missions.length + '</b><span>미션</span></div>'
-    + '</div></div>';
-
-  /* ── 칭찬 / 차감 ── */
-  h += '<div class="qcard"><div class="qtitle">➕ 칭찬 · ➖ 차감</div>'
-    + '<div class="qrow" style="margin-top:8px">'
-    + [5,10,20,30,50].map(function(p){ return '<button class="qbtn sm" data-qact="fill" data-v="' + p + '">' + p + 'P</button>'; }).join('')
-    + '</div>'
-    + '<div class="qrow" style="margin-top:6px"><input class="qin qnum" id="qawardP" type="number" min="1" max="9999" step="5" placeholder="P">'
-    + '<input class="qin" id="qawardWhy" maxlength="30" placeholder="이유 (예: 방 정리)" style="flex:1;min-width:110px"></div>'
-    + '<div class="qrow" style="margin-top:6px"><button class="qbtn pri" data-qact="award" data-sign="1">➕ 주기</button>'
-    + '<button class="qbtn dn" data-qact="award" data-sign="-1">➖ 차감</button>'
-    + '<button class="qbtn" data-qact="award-reset" aria-label="포인트와 이유 칸 비우기">↩️ 초기화</button></div>'
-    + '<div class="qhint">1P = 1원. 위 버튼은 누를 때마다 더해져요. 잔액보다 많이 차감하면 0P에서 멈춰요.</div></div>';
-
-  /* ── 엄마의 한마디 ── */
-  h += '<div class="qcard"><div class="qtitle">💬 엄마의 한마디</div>'
-    + '<div class="qsub">래현이 홈 화면 흰 칸에 그대로 보여요. 비우면 칸이 사라져요.</div>'
-    + '<textarea class="qin" id="qnote" rows="2" maxlength="70" placeholder="오늘도 끝까지 해내는 멋진 래현이!" style="margin-top:8px">' + esc(st.momNote||'') + '</textarea>'
-    + '<div class="qrow" style="margin-top:6px"><button class="qbtn pri" data-qact="note-save">저장</button>'
-    + '<button class="qbtn" data-qact="note-clear">비우기</button></div></div>';
-
-  /* ── 목표 · 단어 포인트 ── */
-  h += '<div class="qcard"><div class="qtitle">🎯 목표 · 단어 포인트</div>'
-    + '<div class="qrow" style="margin-top:8px"><span class="qsub">목표 이름</span><input class="qin" id="qgt" maxlength="20" value="' + esc(gtitle) + '" style="flex:1;min-width:120px"></div>'
-    + '<div class="qrow" style="margin-top:6px"><span class="qsub">목표</span><input class="qin qnum" id="qgoal" type="number" min="10" max="10000000" step="1000" value="' + target + '"><span class="qsub">P</span>'
-    + '<span class="qsub" style="margin-left:8px">단어 1개</span><input class="qin qnum" id="qwp" type="number" min="1" max="100" step="1" value="' + (Number(st.wordPts)||10) + '"><span class="qsub">P</span></div>'
-    + '<div class="qrow" style="margin-top:6px"><button class="qbtn pri" data-qact="settings-save">저장</button></div>'
-    + '<div class="qhint">말하기 통과 · 쓰기 정답 모두 이 포인트(힌트를 쓰면 절반)예요.</div></div>';
+  /* ── 칭찬 / 차감 ── (기본 접힘 · 안에 ⭐ 즐겨찾기) */
+  var awardOpen = !!QST.open.award;
+  h += '<div class="qcard"><button type="button" class="qfold" data-qact="toggle" data-k="award" aria-expanded="' + (awardOpen ? 'true' : 'false') + '" aria-controls="qAwardBody"><span>➕ 칭찬 · ➖ 차감</span><span>' + (awardOpen ? '▴' : '▾') + '</span></button>';
+  if(awardOpen){
+    h += '<div id="qAwardBody">'
+      + qFavHTML()
+      + '<div class="qrow" style="margin-top:8px">'
+      + [5,10,20,30,50].map(function(p){ return '<button class="qbtn sm" data-qact="fill" data-v="' + p + '">' + p + 'P</button>'; }).join('')
+      + '</div>'
+      + '<div class="qrow" style="margin-top:6px"><input class="qin qnum" id="qawardP" type="number" min="1" max="9999" step="5" placeholder="P">'
+      + '<input class="qin" id="qawardWhy" maxlength="30" placeholder="이유 (예: 방 정리)" style="flex:1;min-width:110px"></div>'
+      + '<div class="qrow" style="margin-top:6px"><button class="qbtn pri" data-qact="award" data-sign="1">➕ 주기</button>'
+      + '<button class="qbtn dn" data-qact="award" data-sign="-1">➖ 차감</button>'
+      + '<button class="qbtn" data-qact="award-reset" aria-label="포인트와 이유 칸 비우기">↩️ 초기화</button></div>'
+      + '<div class="qhint">1P = 1원. 위 버튼은 누를 때마다 더해져요. 잔액보다 많이 차감하면 0P에서 멈춰요.</div>'
+      + '</div>';
+  }
+  h += '</div>';
 
   /* ── 포인트 내역 ── */
   h += '<div class="qcard"><button class="qfold" data-qact="toggle" data-k="hist"><span>📜 포인트 내역 (' + hist.length + ')</span><span>' + (QST.open.hist ? '▴' : '▾') + '</span></button>';
@@ -18037,9 +18111,10 @@ function renderQuest(){
   h += '</div>';
 
   /* ── 항의 ── */
+  var appOpen = qAppealsOpen();
   h += '<div class="qcard"><button class="qfold" data-qact="toggle" data-k="appeals"><span>🛡️ 항의 (' + pendAppeals.length + ')'
-    + (pendAppeals.length ? '<span class="qnew" style="margin-left:5px">' + questBadgeText(pendAppeals.length) + '</span>' : '') + '</span><span>' + (QST.open.appeals ? '▴' : '▾') + '</span></button>';
-  if(QST.open.appeals){
+    + (pendAppeals.length ? '<span class="qnew" style="margin-left:5px">' + questBadgeText(pendAppeals.length) + '</span>' : '') + '</span><span>' + (appOpen ? '▴' : '▾') + '</span></button>';
+  if(appOpen){
     if(!appeals.length) h += '<div class="qsub" style="margin-top:6px">아직 항의가 없어요</div>';
     else h += '<div class="qlist">' + appeals.slice(0,8).map(function(a){
       var chip = a.status === 'ok' ? '<span class="qchip ok">✅ 인정</span>' : a.status === 'retry' ? '<span class="qchip no">💬 다시 도전</span>' : '<span class="qchip wait">⏳ 대기</span>';
@@ -18291,7 +18366,12 @@ function qPastFormHTML(r){
 async function qAct(act, el){
   var id = el.dataset.id || '';
   if(act === 'refresh'){ return qLoad(); }
-  if(act === 'toggle'){ var k = el.dataset.k; QST.open[k] = !QST.open[k]; return renderQuest(); }
+  if(act === 'toggle'){
+    var k = el.dataset.k;
+    if(k === 'appeals') QST.open.appeals = !qAppealsOpen();
+    else QST.open[k] = !QST.open[k];
+    return renderQuest();
+  }
   /* 💌 지난 내역 접기/펼치기 — 화면만 바꾼다(다시 그리면 대기 중인 신청의 한마디 입력·스크롤이 날아간다) */
   if(act === 'req-past'){
     QST.open.reqPast = !QST.open.reqPast;
@@ -18419,6 +18499,40 @@ async function qAct(act, el){
     return;
   }
 
+  /* #156 ⭐ 즐겨찾기 — 누르면 P·이유만 채운다(보내지 않음: ➕ 주기를 한 번 더 눌러야 실제로 들어간다) */
+  if(act === 'fav-use'){
+    var fu = qFavs()[Number(el.dataset.i) || 0];
+    if(!fu) return;
+    var fp = $('qawardP'), fw = $('qawardWhy');
+    if(fp) fp.value = String(fu.pts);
+    if(fw) fw.value = fu.label.slice(0,30);
+    el.classList.add('tap'); setTimeout(function(){ el.classList.remove('tap'); }, 220);
+    toast('⭐ ' + fu.label + ' ' + qNum(fu.pts) + 'P — ➕ 주기만 누르면 돼요');
+    return;
+  }
+  if(act === 'fav-add'){
+    var fpts = Math.abs(qNumVal('qawardP'));
+    var flab = (qVal('qawardWhy')||'').trim().slice(0,30);
+    if(!fpts){ toast('포인트(P)를 먼저 적어 주세요'); return; }
+    if(!flab){ toast('이유를 적어 주세요 (예: 리드인)'); return; }
+    var flist = qFavs().filter(function(f){ return !(f.label === flab && f.pts === fpts); });
+    flist.push({label:flab, pts:Math.min(9999, fpts)});
+    if(flist.length > 12) flist = flist.slice(flist.length - 12);
+    qFavsWrite(flist);
+    toast('⭐ ' + flab + ' ' + qNum(fpts) + 'P를 즐겨찾기에 담았어요');
+    return renderQuest();
+  }
+  if(act === 'fav-del'){
+    var fdi = Number(el.dataset.i) || 0;
+    var fcur = qFavs();
+    if(!fcur[fdi]) return;
+    var fgone = fcur[fdi].label;
+    fcur.splice(fdi, 1);
+    qFavsWrite(fcur);
+    toast('⭐ ' + fgone + ' 즐겨찾기에서 뺐어요');
+    return renderQuest();
+  }
+
   if(act === 'req-ok' || act === 'req-custom'){
     var pts = act === 'req-ok' ? Number(el.dataset.pts)||0 : qNumVal('qreqp-' + id);
     if(!pts){ toast('포인트를 적어 주세요'); return; }
@@ -18440,10 +18554,17 @@ async function qAct(act, el){
     if(!v){ toast('포인트를 적어 주세요'); return; }
     var why = (qVal('qawardWhy')||'').trim();
     var label = (sign > 0 ? '🌟 엄마 칭찬' : '➖ 엄마 차감') + (why ? ' · ' + why : '');
+    /* 폴링이 적던 값을 되살리므로, 보낸 뒤에는 칸을 직접 비운다(같은 포인트를 두 번 주는 사고 방지) */
+    var ap0 = $('qawardP'), aw0 = $('qawardWhy');
+    if(ap0) ap0.value = '';
+    if(aw0) aw0.value = '';
     return qApply('award', {delta: sign * v, label: label}, (sign>0?'+':'−') + v + 'P 반영!');
   }
   if(act === 'note-save'){ return qApply('settings', {momNote: qVal('qnote').trim().slice(0,70)}, '엄마의 한마디를 저장했어요'); }
-  if(act === 'note-clear'){ return qApply('settings', {momNote: ''}, '한마디를 비웠어요'); }
+  if(act === 'note-clear'){
+    var n0 = $('qnote'); if(n0) n0.value = '';
+    return qApply('settings', {momNote: ''}, '한마디를 비웠어요');
+  }
   if(act === 'settings-save'){
     var target = Math.max(10, Math.min(10000000, qNumVal('qgoal') || 300));
     var wp = Math.max(1, Math.min(100, qNumVal('qwp') || 10));
