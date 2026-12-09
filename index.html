@@ -18298,8 +18298,10 @@ function renderQuest(){
       var kid = esc(m.id || ('idx' + mi));   /* id 없는 옛 미션도 입력칸을 가질 수 있게 */
       var mp = Math.round(Number(m.pts)||0);
       var mpending = qMisPend(m);
+      var clDay = String(m.clearedAt || '');
+      var clLbl = clDay.length >= 10 ? (Number(clDay.slice(5, 7)) + '/' + Number(clDay.slice(8, 10))) : clDay;
       var mchip = mpending ? '<span class="qchip wait">⏳ 확인 대기</span>'
-                : (m.clearedAt ? (m.clearedAt === today ? '<span class="qchip ok">✅ 오늘 클리어</span>' : '<span class="qchip">✅ ' + esc(qWhen(String(m.clearedAt) + 'T00:00:00')) + ' 클리어</span>') : '');
+                : (m.clearedAt ? (m.clearedAt === today ? '<span class="qchip ok">✅ 오늘 클리어</span>' : '<span class="qchip">✅ ' + esc(clLbl) + ' 클리어</span>') : '');
       return '<div class="qmisrow">'
         + '<div class="qrow" style="justify-content:space-between;gap:5px">'
         + '<input class="qin" id="qmis-t-' + kid + '" maxlength="60" value="' + esc(m.title||'') + '" style="flex:1;min-width:110px">'
