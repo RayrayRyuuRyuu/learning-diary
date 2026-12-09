@@ -2420,7 +2420,7 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 #view-quest .qmisrow.qmidone input.qin::placeholder{color:#aab2bf}
 .qmemo{font-size:12.5px;font-weight:800;color:var(--ink);white-space:pre-wrap;word-break:break-word}
 .qmeta{font-size:11px;color:var(--muted);font-weight:700}
-/* 💌 포인트 신청 — 처리한 지난 내역 접기 */
+/* 💌 편지함(전 ‘포인트 신청’) — 처리한 지난 내역 접기 */
 .qpast{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:8px;
   background:var(--teal-soft);border:1px solid var(--teal-soft-2);border-radius:10px;padding:7px 10px;
   font:inherit;font-size:11.5px;font-weight:900;color:var(--teal-3);cursor:pointer;text-align:left;line-height:1.2}
@@ -2472,7 +2472,7 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 #view-quest .qstat b{font-size:19px;font-weight:900;color:#0f172a;letter-spacing:-.4px}
 #view-quest .qstat span{font-size:11.5px;font-weight:800;color:#334155;margin-top:1px}
 
-/* 💌 포인트 신청 — 대기 있으면 코랄, 없으면 콤팩트 */
+/* 💌 편지함(전 ‘포인트 신청’) — 대기 있으면 코랄, 없으면 콤팩트 */
 #view-quest .qcard.qreqcard{border-left:5px solid #8a9bb2}
 #view-quest .qreqcard .qtitle{font-size:14.5px;color:#24384a}
 #view-quest .qreqcard.waiting{border-left-color:#e2557a;border-color:#f6c6d3;
@@ -3061,6 +3061,27 @@ function uiRestore(){
   if(!/^(write|read|shelf|food|exp)$/.test(String(o.tab||''))) return null;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(o.date||''))) return null;
   return o;
+}
+/* #161 새로고침해도 보던 탭 그대로 — 주소 해시(#quest)와 localStorage 둘 다에 남긴다.
+   (기존 uiRestore 는 quest 를 몰라 새로고침하면 기록 탭으로 돌아갔다) */
+var LS_LAST_TAB='rh_diary_last_tab';
+var TABS_OK=/^(write|read|shelf|food|quest)$/;
+function lastTabSave(name){
+  try{ localStorage.setItem(LS_LAST_TAB, name); }catch(e){}
+  try{
+    var h='#'+name;
+    /* history.state(뒤로가기 기록)는 그대로 두고 주소만 바꿔요 */
+    if(String(location.hash||'') !== h) history.replaceState(history.state, '', h);
+  }catch(e){}
+}
+function lastTabGet(){
+  try{
+    var h=String(location.hash||'').replace(/^#\/?/,'');
+    if(TABS_OK.test(h)) return h;
+    var t=String(localStorage.getItem(LS_LAST_TAB)||'');
+    if(TABS_OK.test(t)) return t;
+  }catch(e){}
+  return '';
 }
 var PhotoCache = new Map();     /* id -> {url, blob} */
 var idb = null;
@@ -10922,6 +10943,7 @@ function switchTab(name){
   if(name==='write' || name==='read') recordLast=name;
   if(changed) memoOpenId='';   /* 탭을 옮기면 메모장은 목록부터 */
   syncTabUI(name);
+  lastTabSave(name);   /* #161 해시·localStorage 에 현재 탭을 남겨 새로고침해도 같은 탭 */
   if(name==='write'){ renderWrite();
     var bar=document.querySelector('.actionbar'); if(bar) bar.style.display='flex';
   } else if(name==='read'){
@@ -17678,6 +17700,7 @@ function restoreActiveView(){
     if(activeTab==='read') renderRead();
     else if(activeTab==='shelf') renderShelf();
     else if(activeTab==='food') renderFood();
+    else if(activeTab==='quest') renderQuest();   /* #161 새로고침해도 퀘스트 탭 그대로 — 데이터는 cloudInit 뒤에 */
     else {
       var bar=document.querySelector('.actionbar'); if(bar) bar.style.display='flex';
       renderWrite();
@@ -17698,6 +17721,13 @@ async function boot(){
     else activeTab=ui.tab;
     recordLast=(activeTab==='read')? 'read' : ((activeTab==='write')? 'write' : (ui.mode==='read'? 'read':'write'));
   }
+  /* #161 주소 해시(#quest)·localStorage 에 남긴 탭이 있으면 그 탭으로 — 없으면 기존처럼 기록(write) */
+  var savedTab=lastTabGet();
+  if(savedTab){
+    activeTab=savedTab;
+    if(savedTab==='write' || savedTab==='read') recordLast=savedTab;
+  }
+  lastTabSave(activeTab);
   var td=parseYmd(selected);
   viewY=td.getFullYear(); viewM=td.getMonth();
   loadView();
@@ -17737,6 +17767,7 @@ async function boot(){
   await cloudInit();
   startCloudHeartbeat();
   qBadgeBoot();   /* #152 퀘스트 탭 N 배지 — 시작 직후 백그라운드로 래현이 신청 확인 */
+  if(activeTab==='quest'){ renderQuest(); qLoad(); }   /* #161 새로고침해도 퀘스트 탭 유지 — 로그인 확인 뒤 실제로 불러온다 */
   histBase();
   histSentinel();
 }
@@ -18223,13 +18254,13 @@ function renderQuest(){
     + '<div><b>' + todayMisOk + '</b><span>미션 완료</span></div>'
     + '</div></div>';
 
-  /* ── 💌 포인트 신청 ── (#159 확인 대기 미션도 이 카드에서 함께 처리한다) */
+  /* ── 💌 편지함 (#161 이름 변경 — 전 ‘포인트 신청’ / #159 확인 대기 미션도 이 카드에서 함께 처리한다) */
   var waitN = pend.length + misPend.length;
-  h += '<div class="qcard qreqcard' + (waitN ? ' waiting' : ' compact') + '"><div class="qtop"><div class="qtitle">💌 포인트 신청'
+  h += '<div class="qcard qreqcard' + (waitN ? ' waiting' : ' compact') + '"><div class="qtop"><div class="qtitle">💌 편지함'
     + (waitN ? '<span class="qnew">' + questBadgeText(waitN) + '</span>' : '') + '</div>'
     + '<span class="qchip' + (waitN ? ' wait' : '') + '">대기 ' + waitN + '</span></div>';
   if(!reqs.length && !misPend.length){
-    h += '<div class="qsub" style="margin-top:6px">아직 신청이 없어요. 래현이가 보내면 여기 바로 떠요.</div>';
+    h += '<div class="qsub" style="margin-top:6px">아직 편지가 없어요. 래현이가 보내면 여기 바로 떠요.</div>';
   }else{
     if(waitN){
     h += '<div class="qlist">';
@@ -18259,30 +18290,9 @@ function renderQuest(){
     });
     h += '</div>';
     }else{
-      h += '<div class="qsub" id="qReqNone" style="margin-top:6px">대기 중인 신청이 없어요</div>';
+      h += '<div class="qsub" id="qReqNone" style="margin-top:6px">대기 중인 편지가 없어요</div>';
     }
-    /* 처리한 신청은 접어 둔다 — 래현이가 보낸 게 쌓여도 카드가 끝없이 길어지지 않게 (QST.open.reqPast 로 25초 새로고침에도 펼친 채 유지) */
-    if(decided.length){
-      var pastOpen = !!QST.open.reqPast;
-      h += '<button type="button" class="qpast" data-qact="req-past" id="qPastBtn" aria-expanded="' + (pastOpen ? 'true' : 'false') + '" aria-controls="qPastList">'
-        + '<span class="qp-l"><span class="qp-ic">' + (pastOpen ? '▾' : '▸') + '</span>지난 내역 <span class="qp-n">(' + decided.length + '건)</span></span>'
-        + '<span class="qp-x">' + (pastOpen ? '접기' : '펼치기') + '</span></button>'
-        + '<div class="qpast-list" id="qPastList"' + (pastOpen ? '' : ' hidden') + '>'
-        + '<div class="qlist">'
-        + decided.map(function(r){
-            var chip = r.status === 'ok' ? '<span class="qchip ok">✅ +' + qNum(r.award||0) + 'P</span>' : '<span class="qchip no">💬 다음에 또</span>';
-            var give = QST.open.reqPastGive === r.id, rid = esc(r.id);
-            return '<div class="qitem' + (give ? '' : ' dim') + '"><div class="qrow" style="justify-content:space-between"><span class="qmeta">' + qWhen(r.at) + '</span>' + chip + '</div>'
-              + '<div class="qmemo">' + esc(r.memo||'') + '</div>'
-              + (r.say ? '<div class="qmeta">💬 ' + esc(r.say) + '</div>' : '')
-              + '<div class="qrow" style="margin-top:6px"><button type="button" class="qbtn sm qpast-give" data-qact="past-add" data-id="' + rid + '" aria-expanded="' + (give ? 'true' : 'false') + '">' + (give ? '닫기' : '＋ 포인트 더 주기') + '</button></div>'
-              + (give ? qPastFormHTML(r) : '')
-              + '</div>';
-          }).join('')
-        + '</div>'
-        + (decided.length > 10 ? '<div class="qhint">지난 신청 ' + decided.length + '건 모두 보여요</div>' : '')
-        + '</div>';
-    }
+    /* #161 처리한 지난 편지는 여기서 접어 보여 주지 않는다(사용자 요청) — 아래 📜 포인트 내역에서 보인다 */
   }
   h += '</div>';
 
@@ -18311,8 +18321,8 @@ function renderQuest(){
     + (misPend.length ? '<span class="qnew" style="margin-left:5px">' + questBadgeText(misPend.length) + '</span>' : '')
     + '</span><span>' + (QST.open.mis ? '▴' : '▾') + '</span></button>';
   if(misPend.length && !QST.open.mis){
-    /* 접혀 있어도 대기 중인 미션은 바로 보이게 — 처리는 위 💌 포인트 신청 카드에서 */
-    h += '<div class="qmis-alert">⏳ 확인 대기 ' + misPend.length + '개 — 위 <b>💌 포인트 신청</b>에서 ✅ 확인할 수 있어요</div>';
+    /* 접혀 있어도 대기 중인 미션은 바로 보이게 — 처리는 위 💌 편지함 카드에서 */
+    h += '<div class="qmis-alert">⏳ 확인 대기 ' + misPend.length + '개 — 위 <b>💌 편지함</b>에서 ✅ 확인할 수 있어요</div>';
   }
   if(!QST.open.mis && misTotal){
     /* 접혀 있어도 오늘 할 일이 한눈에 — 제목 3개 + 나머지 개수 (저장 전 초안은 ‘새 미션’으로) */
@@ -18393,10 +18403,9 @@ function renderQuest(){
       return '<div class="qhist">'
         + '<span class="qhp ' + (d>0 ? 'plus' : 'minus') + '">' + (d>0?'+':'−') + Math.abs(d) + 'P</span>'
         + '<span class="qhl">' + esc(qMisLabel(x.label||'')) + '</span>'
-        + '<span class="qprog">' + qWhen(x.at) + '</span>'
-        + '<button class="qbtn sm dn" data-qact="hist-del" data-id="' + esc(x.id||'') + '">✕</button></div>';
+        + '<span class="qprog">' + qWhen(x.at) + '</span></div>';
     }).join('') : '<div class="qsub">아직 내역이 없어요</div>') + '</div>'
-    + '<div class="qhint">✕ 를 누르면 그 내역이 취소되고 포인트도 함께 돌아가요.</div>';
+    + '<div class="qhint">포인트 내역은 지우지 않고 그대로 남겨 둬요.</div>';   /* #161 삭제 버튼 없음 */
   }
   h += '</div>';
 
@@ -18868,11 +18877,7 @@ async function qAct(act, el){
     QST.noKeep = true;   /* #158 저장한 값(서버가 다듬은 값)을 그대로 보여 준다 */
     return qApply('settings', {goal:gsave, wordPts:wp}, '설정을 저장했어요');
   }
-  if(act === 'hist-del'){
-    if(!id) return;
-    if(!window.confirm('이 포인트 내역을 취소할까요? 포인트도 함께 돌아가요.')) return;
-    return qApply('del_history', {id:id}, '내역을 취소했어요');
-  }
+  /* #161 포인트 내역은 삭제하지 않는다(사용자 요청) — hist-del 동작을 두지 않음 */
   if(act === 'app-ok'){
     var wp2 = Number((QST.state && QST.state.wordPts) || 10);
     return qApply('appeal', {id:id, status:'ok', delta:wp2, word:(function(){ var l=QST.state.appeals||[]; for(var i=0;i<l.length;i++) if(l[i].id===id) return l[i].word||''; return ''; })()}, '항의를 인정했어요 (+' + wp2 + 'P)');
