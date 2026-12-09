@@ -17826,8 +17826,35 @@ async function qRpc(fn, body){
   if(!r.ok) throw new Error((r.data && (r.data.message||r.data.msg||r.data.hint)) || ('HTTP '+r.status));
   return r.data;
 }
-async function qLoad(){
-  if(!CLOUD.session){ QST.err='로그인하면 래현이 퀘스트를 불러올 수 있어요'; renderQuest(); return; }
+/* ── #158 퀘스트 탭에서 입력 중이면 폴링이 화면을 다시 그리지 않는다 ──
+   25초 폴링이 renderQuest()로 #view-quest 전체를 갈아 끼우면 적던 글자가 사라졌다.
+   ① 입력 중(포커스가 퀘스트 탭의 INPUT·TEXTAREA·SELECT)이면 qLoad 를 건너뛴다.
+   ② 서버 값이 이전과 같으면 renderQuest 를 부르지 않는다(qDrawnSig 비교). */
+function qTyping(){
+  var box = $('view-quest');
+  if(!box) return false;
+  var ae = document.activeElement;
+  if(!ae || ae === document.body || ae === document.documentElement) return false;
+  var tag = String(ae.tagName || '').toUpperCase();
+  if(tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return false;
+  return box.contains(ae);
+}
+function qSig(st, err){
+  try{ return JSON.stringify(st === undefined ? null : st) + '|' + String(err || ''); }
+  catch(e){ return 'x' + Date.now(); }
+}
+var qDrawnSig = null;   /* 마지막으로 그린 화면의 상태 서명 */
+function qSyncAtLabel(){
+  var n = $('qSyncAt');
+  if(n && QST.at) n.textContent = '☁️ ' + qWhen(QST.at);
+}
+async function qLoad(force){
+  if(!force && qTyping()) return;   /* #158 입력 중엔 건너뛴다 — 직접 누른 ↻ 만 예외 */
+  if(!CLOUD.session){
+    QST.err='로그인하면 래현이 퀘스트를 불러올 수 있어요';
+    if(!force && qDrawnSig === qSig(null, QST.err)) return;
+    renderQuest(); return;
+  }
   QST.busy = true; QST.err = '';
   try{
     var j = await qRpc('quest_mom_get');
@@ -17838,7 +17865,9 @@ async function qLoad(){
     }
   }catch(e){ QST.err = (e && e.message) || '불러오지 못했어요'; }
   QST.busy = false;
-  renderQuest();
+  /* #158 받아 온 값이 이전과 같으면 다시 그리지 않는다(동기화 시각만 갱신) */
+  if(force || qDrawnSig !== qSig(QST.state, QST.err)) renderQuest();
+  else { qSyncAtLabel(); syncQuestBadge(); }
 }
 async function qApply(op, payload, okMsg){
   try{
@@ -17944,29 +17973,39 @@ function qBadgeBoot(){
   }, 120000);
 }
 
-/* ✉️ 비밀미션 기본 5개 — raehyun-quest 의 PRESETS 와 **같은 값**이어야 해요(한쪽을 고치면 같이 맞춰 주세요) */
-var Q_MIS_PRESETS = [
-  {t:"친구·형 얘기 들을 때 '나는 더 잘해' 대신 질문 1개 하기", p:30},
-  {t:"책상 앞 순수 집중 40분 완수하기", p:20},
-  {t:"엄마가 '화난 거 아니야, 진지한 거야' 할 때 쿨하게 듣기", p:20},
-  {t:"먼저 양보하거나 친구 칭찬 1번 해 주기", p:25},
-  {t:"오늘 숙제 스스로 먼저 시작하기", p:20}
-];
+/* ✉️ 비밀미션은 엄마가 직접 넣고 지운다 — 기본 미션 5개를 한 번에 넣는 버튼은 2026-12-09 에 뺐다
+   (잘못 누르면 아이 앱에 5개가 한꺼번에 생기고, 다 지우면 그 버튼이 또 나타나 ‘안 사라지는 것’처럼 보였다) */
 
 function renderQuest(){
   syncQuestBadge();
 
   var el = $('qBody');
   if(!el) return;
-  /* 25초 새로고침이 와도 대기 중인 신청에 적던 한마디·직접 포인트 칸은 지우지 않는다 */
-  var qKeepIn = {};
-  el.querySelectorAll('input[id^="qsay-"],input[id^="qreqp-"],input[id^="qpastp-"],input[id^="qbasis-"],#qawardP,#qawardWhy,#qnote,#qgt,#qgoal,#qwp').forEach(function(i){ if(i.value) qKeepIn[i.id] = i.value; });
+  /* #158 25초 새로고침이 와도 적던 글자를 지우지 않는다 —
+     #view-quest 안의 모든 input[id]·textarea[id]·select[id] 값을 담아 두었다가 그대로 되돌린다.
+     저장·추가·초기화처럼 일부러 비우는 동작은 QST.noKeep 로 표시해 되살리지 않는다. */
+  var qKeepIn = {}, qKeepFocus = null, qKeepSel = null;
+  if(QST.noKeep){ QST.noKeep = false; }
+  else{
+    var qBox = $('view-quest') || el;
+    var qAe = document.activeElement;
+    [].slice.call(qBox.querySelectorAll('input[id],textarea[id],select[id]')).forEach(function(f){
+      var ty = String(f.type || '').toLowerCase();
+      if(ty === 'checkbox' || ty === 'radio' || ty === 'file' || ty === 'submit' || ty === 'button') return;
+      if(f.value) qKeepIn[f.id] = f.value;
+      if(f === qAe){
+        qKeepFocus = f.id;
+        try{ qKeepSel = [f.selectionStart, f.selectionEnd]; }catch(e){ qKeepSel = null; }
+      }
+    });
+  }
   var st = QST.state;
   if(!st){
     el.innerHTML = '<div class="qcard"><div class="qtitle">👾 래현 퀘스트</div>'
       + '<div class="qsub">' + (QST.busy ? '불러오는 중…' : '래현이 폰의 퀘스트와 실시간으로 이어져요') + '</div>'
       + (QST.err ? '<div class="qerr">' + esc(QST.err) + '</div>' : '')
       + '<div class="qrow" style="margin-top:8px"><button class="qbtn pri" data-qact="refresh">' + (QST.err ? '다시 불러오기' : '불러오기') + '</button></div></div>';
+    qDrawnSig = qSig(QST.state, QST.err);
     return;
   }
 
@@ -18006,7 +18045,7 @@ function renderQuest(){
     + '<div class="qpts">' + qNum(pts) + '<small>P</small></div></div>'
     + '<div class="qbar"><i style="width:' + pct + '%"></i></div>'
     + '<div class="qrow"><span class="qchip">' + pct + '%</span><span class="qchip ok">오늘 +' + qNum(todayEarn) + 'P</span>'
-    + '<span style="flex:1"></span><span class="qsub">' + (QST.at ? '☁️ ' + qWhen(QST.at) : '') + '</span>'
+    + '<span style="flex:1"></span><span class="qsub" id="qSyncAt">' + (QST.at ? '☁️ ' + qWhen(QST.at) : '') + '</span>'
     + '<button type="button" class="qgm"' + goalMoreAttr + '>⚙️ 한마디 · 목표 ' + (goalMore ? '▴' : '▾') + '</button>'
     + '<button class="qbtn sm" data-qact="refresh" aria-label="새로고침">↻</button></div>'
     + (QST.err ? '<div class="qerr">' + esc(QST.err) + '</div>' : '')
@@ -18200,24 +18239,24 @@ function renderQuest(){
 
   /* ── 비밀미션 ── */
   var misEmpty = !missions.length;
-  h += '<div class="qcard"><button class="qfold" data-qact="toggle" data-k="mis"><span>✉️ 비밀미션 (' + missions.length + ')</span><span>' + (QST.open.mis ? '▴' : '▾') + '</span></button>';
+  h += '<div class="qcard"><button class="qfold" data-qact="toggle" data-k="mis" aria-expanded="' + (QST.open.mis ? 'true' : 'false') + '"><span>✉️ 비밀미션 (' + missions.length + ')</span><span>' + (QST.open.mis ? '▴' : '▾') + '</span></button>';
   if(misEmpty && !QST.open.mis){
-    /* 미션이 하나도 없으면 접힌 채로도 한 번에 넣을 수 있게 (래현이 앱도 0개로 똑같이 보여요) */
+    /* 미션이 하나도 없으면 접힌 채로도 바로 넣을 수 있게 (래현이 앱도 0개로 똑같이 보여요) */
     h += '<div class="qrow" style="margin-top:8px">'
-      + '<button class="qbtn pri" data-qact="mis-preset">📋 기본 미션 5개 넣기</button>'
-      + '<span class="qsub">또는 펼쳐서 ＋ 미션</span></div>';
+      + '<button class="qbtn pri" data-qact="mis-add">＋ 미션</button>'
+      + '<span class="qsub">펼쳐서 이름·포인트를 적고 저장해요</span></div>';
   }else if(misEmpty){
     h += '<div class="qsub" style="margin-top:6px">아직 미션이 없어요. 래현이 앱에도 미션이 하나도 안 보여요.</div>'
       + '<div class="qrow" style="margin-top:8px">'
-      + '<button class="qbtn pri" data-qact="mis-preset">📋 기본 미션 5개 넣기</button>'
-      + '<button class="qbtn" data-qact="mis-add">＋ 미션</button></div>'
-      + '<div class="qhint">기본 미션은 래현이에게 맞춘 5개예요. 넣은 뒤 이름·포인트를 고쳐도 돼요.</div>';
+      + '<button class="qbtn pri" data-qact="mis-add">＋ 미션</button></div>'
+      + '<div class="qhint">‘＋ 미션’을 누르면 새 줄이 생겨요. 이름과 포인트를 적고 저장하세요.</div>';
   }else if(QST.open.mis){
-    h += '<div class="qlist">' + missions.map(function(m){
+    h += '<div class="qlist">' + missions.map(function(m, mi){
+      var kid = esc(m.id || ('idx' + mi));   /* id 없는 옛 미션도 입력칸을 가질 수 있게 */
       return '<div class="qrow" style="justify-content:space-between;gap:5px">'
-        + '<input class="qin" id="qmis-t-' + esc(m.id) + '" maxlength="60" value="' + esc(m.title||'') + '" style="flex:1;min-width:110px">'
-        + '<input class="qin qnum" id="qmis-p-' + esc(m.id) + '" type="number" min="1" max="999" step="5" value="' + (Number(m.pts)||20) + '">'
-        + '<button class="qbtn sm dn" data-qact="mis-del" data-id="' + esc(m.id) + '">✕</button></div>';
+        + '<input class="qin" id="qmis-t-' + kid + '" maxlength="60" value="' + esc(m.title||'') + '" style="flex:1;min-width:110px">'
+        + '<input class="qin qnum" id="qmis-p-' + kid + '" type="number" min="1" max="999" step="5" value="' + (Number(m.pts)||20) + '">'
+        + '<button class="qbtn sm dn" data-qact="mis-del" data-id="' + esc(m.id || '') + '" data-ord="' + mi + '" aria-label="' + esc((m.title||'미션') + ' 지우기') + '">✕</button></div>';
     }).join('') + '</div>'
     + '<div class="qrow" style="margin-top:8px"><button class="qbtn" data-qact="mis-add">＋ 미션</button>'
     + '<button class="qbtn pri" data-qact="mis-save">저장</button></div>'
@@ -18227,6 +18266,17 @@ function renderQuest(){
 
   el.innerHTML = h;
   Object.keys(qKeepIn).forEach(function(k){ var n = document.getElementById(k); if(n) n.value = qKeepIn[k]; });
+  /* 커서가 있던 칸은 그 자리에 다시 세운다(글자만 살리고 포커스가 튀면 자판이 닫힌다) */
+  if(qKeepFocus){
+    var nf = document.getElementById(qKeepFocus);
+    if(nf){
+      try{ nf.focus({preventScroll:true}); }catch(e){ try{ nf.focus(); }catch(e2){} }
+      if(qKeepSel && typeof nf.setSelectionRange === 'function'){
+        try{ nf.setSelectionRange(qKeepSel[0], qKeepSel[1]); }catch(e){}
+      }
+    }
+  }
+  qDrawnSig = qSig(QST.state, QST.err);
 }
 
 
@@ -18387,7 +18437,7 @@ function qPastFormHTML(r){
 /* ── 동작 ── */
 async function qAct(act, el){
   var id = el.dataset.id || '';
-  if(act === 'refresh'){ return qLoad(); }
+  if(act === 'refresh'){ return qLoad(true); }   /* #158 직접 누른 ↻ 는 입력 중이어도 새로 받아 온다 */
   if(act === 'toggle'){
     var k = el.dataset.k;
     if(k === 'appeals') QST.open.appeals = !qAppealsOpen();
@@ -18455,6 +18505,7 @@ async function qAct(act, el){
       hcu.over[hc] = {h:hh, u:jt.u, e:jt.e, g:hgr};
     }
     QST.open.hjEdit = '';
+    QST.noKeep = true;
     return qHanjaSave(hcu, '한자를 고쳤어요 — 래현이 앱에 바로 반영돼요');
   }
   if(act === 'hj-del'){
@@ -18499,6 +18550,7 @@ async function qAct(act, el){
     }
     QST.open.hjAdd = false;
     QST.open.hjGroups['add'] = true;
+    QST.noKeep = true;
     return qHanjaSave(acu, '한자를 추가했어요 — 래현이 앱에 바로 반영돼요');
   }
   if(act === 'hj-reset'){
@@ -18567,6 +18619,7 @@ async function qAct(act, el){
   if(act === 'award-reset'){
     var apr = $('qawardP'); if(apr) apr.value = '';
     var awr = $('qawardWhy'); if(awr) awr.value = '';
+    QST.noKeep = true;   /* #158 일부러 비우는 칸은 다시 그려도 되살리지 않는다 */
     toast('칭찬·차감 칸을 비웠어요');
     return;
   }
@@ -18580,11 +18633,13 @@ async function qAct(act, el){
     var ap0 = $('qawardP'), aw0 = $('qawardWhy');
     if(ap0) ap0.value = '';
     if(aw0) aw0.value = '';
+    QST.noKeep = true;   /* #158 보낸 뒤에는 칸을 비운 채로 둔다(같은 포인트 두 번 주기 방지) */
     return qApply('award', {delta: sign * v, label: label}, (sign>0?'+':'−') + v + 'P 반영!');
   }
-  if(act === 'note-save'){ return qApply('settings', {momNote: qVal('qnote').trim().slice(0,70)}, '엄마의 한마디를 저장했어요'); }
+  if(act === 'note-save'){ QST.noKeep = true; return qApply('settings', {momNote: qVal('qnote').trim().slice(0,70)}, '엄마의 한마디를 저장했어요'); }
   if(act === 'note-clear'){
     var n0 = $('qnote'); if(n0) n0.value = '';
+    QST.noKeep = true;
     return qApply('settings', {momNote: ''}, '한마디를 비웠어요');
   }
   if(act === 'settings-save'){
@@ -18594,6 +18649,7 @@ async function qAct(act, el){
     /* 🀄 한자 목록(goal.hanja)은 이 저장에서 지우지 않고 그대로 다시 보냅니다 */
     var gsave = Object.assign({}, (QST.state && QST.state.goal) || {});
     gsave.title = title; gsave.target = target;
+    QST.noKeep = true;   /* #158 저장한 값(서버가 다듬은 값)을 그대로 보여 준다 */
     return qApply('settings', {goal:gsave, wordPts:wp}, '설정을 저장했어요');
   }
   if(act === 'hist-del'){
@@ -18667,38 +18723,39 @@ async function qAct(act, el){
       added++;
     });
     if(!added){ toast('새 단어가 없어요 (이미 있는 단어)'); return; }
+    QST.noKeep = true;   /* #158 넣은 단어 칸은 비운다 */
     return qApply('words', {words:cur}, added + '개 단어를 넣었어요');
   }
+  /* ✉️ 비밀미션 지우기 — 누르는 즉시 목록에서 빠지고 서버에 저장된다.
+     id 없는 옛 미션도 지울 수 있게 화면에 그린 순서(data-ord)를 함께 본다. */
   if(act === 'mis-del'){
-    var ms = (QST.state.missions||[]).filter(function(m){ return m.id !== id; });
-    return qApply('missions', {missions:ms}, '미션을 지웠어요');
-  }
-  if(act === 'mis-preset'){
-    var ms0 = (QST.state.missions||[]).slice();
-    var have0 = {};
-    ms0.forEach(function(m){ have0[String(m.title||'')] = 1; });
-    var addM = [];
-    Q_MIS_PRESETS.forEach(function(p, i){
-      if(have0[p.t]) return;
-      addM.push({id:'m' + Date.now().toString(36) + i + Math.random().toString(36).slice(2,4), title:p.t, pts:p.p, openAt:null, clearedAt:null});
+    var msAll = (QST.state.missions||[]).slice();
+    var ord = el.dataset.ord;
+    var ms = msAll.filter(function(m, i){
+      if(id) return String(m.id) !== String(id);
+      return String(i) !== String(ord);
     });
-    if(!addM.length){ toast('기본 미션은 이미 들어 있어요'); return; }
-    QST.open.mis = true;
-    return qApply('missions', {missions:ms0.concat(addM)}, '기본 미션 ' + addM.length + '개를 넣었어요');
+    if(ms.length === msAll.length){
+      toast('이 미션을 찾지 못했어요 — ↻ 새로고침 뒤 다시 지워 주세요');
+      return qLoad(true);
+    }
+    return qApply('missions', {missions:ms}, '미션을 지웠어요');
   }
   if(act === 'mis-add'){
     var ms2 = (QST.state.missions||[]).slice();
-    ms2.push({id:'m' + Date.now().toString(36), title:'새 미션', pts:20, openAt:null, clearedAt:null});
+    ms2.push({id:'m' + Date.now().toString(36) + Math.random().toString(36).slice(2,4), title:'새 미션', pts:20, openAt:null, clearedAt:null});
     QST.open.mis = true;
     return qApply('missions', {missions:ms2}, '미션을 추가했어요');
   }
   if(act === 'mis-save'){
-    var ms3 = (QST.state.missions||[]).map(function(m){
-      var ti = qVal('qmis-t-' + m.id);
-      var pp = qNumVal('qmis-p-' + m.id);
-      return {id:m.id, title:(ti||m.title).slice(0,60), pts:Math.max(1, Math.min(999, pp||m.pts||20)),
+    var ms3 = (QST.state.missions||[]).map(function(m, i){
+      var mid = m.id || ('m' + Date.now().toString(36) + i);   /* id 없는 미션에도 이때 id를 붙여 준다 */
+      var ti = qVal('qmis-t-' + mid);
+      var pp = qNumVal('qmis-p-' + mid);
+      return {id:mid, title:(ti||m.title||'새 미션').slice(0,60), pts:Math.max(1, Math.min(999, pp||m.pts||20)),
               openAt:m.openAt||null, clearedAt:m.clearedAt||null};
     });
+    QST.noKeep = true;   /* #158 저장한 미션 이름·포인트는 서버 값으로 보여 준다 */
     return qApply('missions', {missions:ms3}, '미션을 저장했어요');
   }
 }
