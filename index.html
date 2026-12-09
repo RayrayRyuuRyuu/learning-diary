@@ -2417,6 +2417,25 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 #view-quest .qmisrow.qmidone{background:#eef1f5;border-radius:10px;padding:6px 8px;margin:3px 0}
 #view-quest .qmisrow.qmidone + .qmisrow{border-top-color:transparent}
 #view-quest .qmisrow.qmidone input.qin{background:#f7f9fb;border-color:#e3e8ee;color:#98a2b3}
+/* ══ #162 📤 오늘 기록으로 보내기 — 확인·수정 시트 (항목마다 영역 고르기) ══ */
+.qsend-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.qsend-row{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line-2)}
+.qsend-row:last-child{border-bottom:0}
+.qsend-row .qt{font-size:12.5px;font-weight:800;color:var(--ink);line-height:1.35;word-break:break-word}
+.qsend-row .qp{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap;margin-left:4px}
+.qsend-pills{display:flex;gap:5px}
+.qpill{flex:1;min-width:0;border:1px solid var(--line-2);background:#fff;border-radius:99px;padding:6px 4px;
+  font:inherit;font-size:11.5px;font-weight:900;color:#475569;cursor:pointer;white-space:nowrap}
+.qpill.on{background:var(--teal-soft);border-color:var(--teal-2);color:var(--teal-3);box-shadow:inset 0 0 0 1px var(--teal-2)}
+.qpill.on.off{background:#eef1f5;border-color:#d8dee6;color:#6b7280;box-shadow:none}
+.qpill:active{transform:scale(.98)}
+.qsend-row.is-out{opacity:.55}
+.qsend-row.is-out .qt{text-decoration:line-through}
+.qsend-row.is-here .qt{color:#7b8794}
+.qsend-go{width:100%;margin-top:2px;height:44px;font-size:14px}
+.qsend-go[disabled]{opacity:.45}
+.qsend-foot{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:10px 0 4px;margin-top:6px;
+  box-shadow:0 -8px 14px -10px rgba(0,0,0,.25)}
 #view-quest .qmisrow.qmidone input.qin::placeholder{color:#aab2bf}
 .qmemo{font-size:12.5px;font-weight:800;color:var(--ink);white-space:pre-wrap;word-break:break-word}
 .qmeta{font-size:11px;color:var(--muted);font-weight:700}
@@ -18083,6 +18102,8 @@ function qMisPendList(){
    서버 history 는 예전 그대로 '✉️ 비밀미션 · 제목'으로 남으므로(quest_mom_apply 'mission_ok'),
    완료 수 집계와 📜 내역 표시는 옛 접두어·새 접두어를 모두 알아본다. */
 var MIS_MAX = 10;
+/* #162 새 미션 기본 포인트 — ‘＋ 미션’으로 새 줄을 넣으면 포인트 칸이 100 으로 채워진다(2026-12-09 사용자 요청) */
+var MIS_PTS_DEFAULT = 100;
 var Q_MIS_PREFIXES = ['✉️ 비밀미션', '✉️ 오늘의 미션', '📋 오늘의 미션'];
 function qIsMisLabel(lb){
   lb = String(lb || '');
@@ -18252,7 +18273,11 @@ function renderQuest(){
     + '<div><b>' + todayRp + '/' + rpw.length + '</b><span>Reading</span></div>'
     + '<div><b>' + qNum(st.dayOk||0) + '</b><span>한자 맞힘</span></div>'
     + '<div><b>' + todayMisOk + '</b><span>미션 완료</span></div>'
-    + '</div></div>';
+    + '</div>'
+    /* #162 오늘 완료한 미션·학습 요약을 📝 기록(오늘)로 옮기는 버튼 — 누르면 확인·수정 시트가 먼저 뜨다 */
+    + '<div class="qrow" style="margin-top:9px"><button class="qbtn pri" data-qact="mis-to-diary" title="오늘 완료한 미션과 Pathways·Reading·한자 요약을 📝 기록 오늘 날짜에 넣어요">📤 오늘 기록으로 보내기</button></div>'
+    + '<div class="qhint2">누르면 넣을 항목과 영역을 먼저 보여 줘요 · 두 번 보내도 겹치지 않아요</div>'
+    + '</div>';
 
   /* ── 💌 편지함 (#161 이름 변경 — 전 ‘포인트 신청’ / #159 확인 대기 미션도 이 카드에서 함께 처리한다) */
   var waitN = pend.length + misPend.length;
@@ -18374,7 +18399,7 @@ function renderQuest(){
       return '<div class="qmisrow qmidraft">'
         + '<div class="qrow" style="justify-content:space-between;gap:5px">'
         + '<input class="qin" id="qmis-t-' + did + '" maxlength="60" value="' + esc((QST.draftVals || {})[d.id] || '') + '" placeholder="미션 내용 입력" aria-label="새 미션 이름" data-misdraft="1" style="flex:1;min-width:110px">'
-        + '<input class="qin qnum" id="qmis-p-' + did + '" type="number" min="1" max="999" step="5" value="' + (Number(d.pts)||20) + '" data-misdraft="1">'
+        + '<input class="qin qnum" id="qmis-p-' + did + '" type="number" min="1" max="999" step="5" value="' + (Number(d.pts)||MIS_PTS_DEFAULT) + '" data-misdraft="1">'
         + '<button class="qbtn sm dn" data-qact="mis-del" data-draft-id="' + did + '" aria-label="새 미션 지우기">✕</button></div>'
         + '<div class="qhint2" style="margin:2px 0 2px">✏️ 저장 전 — 저장을 눌러야 래현이에게 보여요</div>'
         + '</div>';
@@ -18659,10 +18684,308 @@ function qPastFormHTML(r){
     + '</div>';
 }
 
+/* ── #162 📤 오늘 기록으로 보내기 ──────────────────────────────────────
+   오늘(KST) 끝낸 📋 오늘의 미션과 Pathways·Reading Planet·한자 요약을 모아
+   확인·수정 시트로 보여 주고, 엄마가 고른 영역에만 📝 기록(오늘 날짜)으로 옮긴다.
+   기본값은 자동 분류 — 영어 관련은 영어 영역, 그 밖은 학습 영역. */
+var Q_SEND_EN_RE = /pathway|reading|english|영어|보아즈림|리드인|단어|voca|vaca|rewrite|word|리딩|파닉스|unit/i;
+
+/* 오늘 완료한 미션 — 목록에 남은 미션(클리어·확인 대기) + 📜 내역(이미 지운 미션까지) */
+function qSendMissionsToday(){
+  var st = QST.state || {};
+  var today = qIsoDay(Date.now());
+  var mis = Array.isArray(st.missions) ? st.missions : [];
+  var hist = Array.isArray(st.history) ? st.history : [];
+  var out = [], seen = {};
+  function add(title, pts, wait){
+    title = String(title || '').replace(/\s+/g, ' ').trim();
+    if(!title) return;
+    var k = normKey(title);
+    if(!k || seen[k]) return;
+    seen[k] = 1;
+    out.push({t:title, p:Math.round(Number(pts)||0), wait:!!wait});
+  }
+  mis.forEach(function(m){
+    if(!m) return;
+    var pend = qMisPend(m) && qIsoDay(m.pendingAt) === today;
+    if(qIsoDay(m.clearedAt) === today || pend) add(m.title, m.pts, pend);
+  });
+  hist.forEach(function(x){
+    if(!x || qIsoDay(x.at) !== today) return;
+    var lb = String(x.label || '');
+    if(!qIsMisLabel(lb)) return;
+    var t = lb;
+    for(var i=0;i<Q_MIS_PREFIXES.length;i++){
+      if(t.indexOf(Q_MIS_PREFIXES[i]) === 0){ t = t.slice(Q_MIS_PREFIXES[i].length); break; }
+    }
+    add(String(t).replace(/^\s*·\s*/, ''), x.delta, false);
+  });
+  return out;
+}
+
+/* 오늘 학습 수치 — Pathways 말하기 통과 · Reading Planet 쓰기 · 한자 맞힘/틀림 (📊 오늘 래현이와 같은 기준) */
+function qSendSummaryToday(){
+  var st = QST.state || {};
+  var today = qIsoDay(Date.now());
+  var words = Array.isArray(st.words) ? st.words : [];
+  var wp = words.filter(function(w){ return w && (w.book || 'pathways') === 'pathways'; });
+  var rp = words.filter(function(w){ return w && w.book === 'reading_planet'; });
+  var nPath = wp.filter(function(w){ return qIsoDay(w.spokeAt || w.doneAt) === today; }).length;
+  var nRead = rp.filter(function(w){ return qIsoDay(w.wroteAt) === today; }).length;
+  var sameDay = String(st.day || '') === today;
+  return {pathways:nPath, pathwaysAll:wp.length, reading:nRead, readingAll:rp.length,
+          hanjaOk: sameDay ? Math.round(Number(st.dayOk) || 0) : 0,
+          hanjaNo: sameDay ? Math.round(Number(st.dayNo) || 0) : 0};
+}
+
+/* 기록 탭의 실제 영역에서 ‘영어’·‘학습’·‘메모’에 해당하는 곳을 찾는다.
+   #162 엄마의 실제 설정(영어책읽기는 숨김 · 영어학습이 보임)을 그대로 따른다 —
+   영어: 이름/기본이름 ‘영어학습’(보임 우선) → 보임 영어 묶음 중 ‘영어’ 포함 → 보임 영어 묶음 → ‘c_eng’
+   학습: 이름 ‘학습’(보임 우선) → ‘c_st’ → 보임 그 밖 묶음 중 ‘학습’ 포함
+   메모: 이름 ‘MEMO’(보임 우선) → ‘c_memo’ → 보임 ‘메모’(비공개 제외) */
+function qSendCatPick(){
+  var all = (state.categories || []).filter(function(c){ return !!c; });
+  var vis = all.filter(function(c){ return !c.hidden; });
+  function find(list, fn){ for(var i=0;i<list.length;i++){ if(fn(list[i])) return list[i]; } return null; }
+  function base(c){ return String(catBase(c) || '').replace(/\s+/g, ''); }
+  var en = find(vis, function(c){ return base(c) === '영어학습'; })
+        || find(all, function(c){ return base(c) === '영어학습'; })
+        || find(vis, function(c){ return c.group === 'english' && base(c).indexOf('영어') >= 0; })
+        || find(vis, function(c){ return c.group === 'english'; })
+        || find(all, function(c){ return c.id === 'c_eng'; })
+        || find(all, function(c){ return base(c).indexOf('영어') >= 0; })
+        || null;
+  var st = find(vis, function(c){ return base(c) === '학습'; })
+        || find(all, function(c){ return base(c) === '학습'; })
+        || find(all, function(c){ return c.id === 'c_st'; })
+        || find(vis, function(c){ return c.group !== 'english' && base(c).indexOf('학습') >= 0; })
+        || find(all, function(c){ return base(c).indexOf('학습') >= 0; })
+        || null;
+  var mm = find(vis, function(c){ return base(c).toUpperCase() === 'MEMO'; })
+        || find(all, function(c){ return base(c).toUpperCase() === 'MEMO'; })
+        || find(all, function(c){ return c.id === 'c_memo'; })
+        || find(vis, function(c){ return base(c).indexOf('메모') >= 0 && base(c).indexOf('비공개') < 0; })
+        || null;
+  return {en:en, st:st, mm:mm, cats:vis, all:all};
+}
+
+function qSendSecsText(secs){
+  var out = [];
+  Object.keys(secs || {}).forEach(function(k){ var s = secs[k]; if(s && s.t) out.push(stripFmt(s.t)); });
+  return out.join('\n');
+}
+/* 오늘 기록에 이미 들어 있는 글자(모든 영역) — 겹쳐 넣지 않기 위한 비교용 */
+function qSendExisting(ds){
+  var parts = [];
+  if(current && current.date === ds) parts.push(qSendSecsText(current.sections));
+  if(state.drafts[ds] && state.drafts[ds].sections) parts.push(qSendSecsText(state.drafts[ds].sections));
+  var en = state.entries[ds];
+  if(en && en.sections) parts.push(qSendSecsText(en.sections));
+  return normKey(parts.join('\n'));
+}
+
+/* 1) 📤 버튼 → 확인·수정 시트 */
+function qSendOpenSheet(){
+  if(!QST.state){ toast('퀘스트를 아직 못 불러왔어요 — 잠시 뒤 다시 눌러 주세요'); try{ qLoad(); }catch(e){} return; }
+  var ds = qIsoDay(Date.now());
+  var mis = qSendMissionsToday();
+  var sum = qSendSummaryToday();
+  var pick = qSendCatPick();
+  if(!pick.en && !pick.st){ toast('📝 기록에 넣을 영역이 없어요 — 영역을 하나 보이게 해 주세요'); return; }
+  var exist = qSendExisting(ds);
+  var items = [];
+  function mk(t, p, cid, line, key, kind, wait){
+    items.push({t:t, p:p, cid:cid || '', line:line, key:key || normKey(t), kind:kind, wait:!!wait,
+                here: !!(key || normKey(t)) && exist.indexOf(key || normKey(t)) >= 0});
+  }
+  mis.forEach(function(m){
+    var en = Q_SEND_EN_RE.test(m.t);
+    var c = en ? (pick.en || pick.st) : (pick.st || pick.en);
+    mk(m.t, m.p, c ? c.id : '', '☑ ' + m.t + (m.p ? ' · ' + qNum(m.p) + 'P' : ''), normKey(m.t), 'mis', m.wait);
+  });
+  var sumItems = [];
+  var enCat = (pick.en || pick.st), stCat = (pick.st || pick.en);
+  if(sum.pathways > 0){
+    var t1 = '📘 Pathways 단어 ' + sum.pathways + '개 통과' + (sum.pathwaysAll > sum.pathways ? ' (전체 ' + sum.pathwaysAll + '개)' : '');
+    sumItems.push({t:t1, p:0, cid:enCat.id, line:t1, key:normKey('📘 Pathways 단어'), kind:'sum', wait:false, here:exist.indexOf(normKey('📘 Pathways 단어')) >= 0});
+  }
+  if(sum.reading > 0){
+    var t2 = '📗 Reading Planet 쓰기 ' + sum.reading + '개 통과' + (sum.readingAll > sum.reading ? ' (전체 ' + sum.readingAll + '개)' : '');
+    sumItems.push({t:t2, p:0, cid:enCat.id, line:t2, key:normKey('📗 Reading Planet 쓰기'), kind:'sum', wait:false, here:exist.indexOf(normKey('📗 Reading Planet 쓰기')) >= 0});
+  }
+  if(sum.hanjaOk > 0 || sum.hanjaNo > 0){
+    var t3 = '🀄 한자 맞힘 ' + sum.hanjaOk + (sum.hanjaNo ? ' · 틀림 ' + sum.hanjaNo : '');
+    sumItems.push({t:t3, p:0, cid:stCat.id, line:t3, key:normKey('🀄 한자 맞힘'), kind:'sum', wait:false, here:exist.indexOf(normKey('🀄 한자 맞힘')) >= 0});
+  }
+  if(!items.length && !sumItems.length){ toast('오늘 완료한 퀘스트가 아직 없어요'); return; }
+  var all = items.concat(sumItems);
+
+  /* 기본값 — 자동 분류된 영역이 미리 눌려 있고, 이미 기록에 있는 줄은 ‘제외’로 둔다 */
+  all.forEach(function(it){
+    if(it.here){ it.pick = 'off'; return; }
+    it.pick = (pick.en && it.cid === pick.en.id) ? 'en'
+            : ((pick.st && it.cid === pick.st.id) ? 'st'
+            : ((pick.mm && it.cid === pick.mm.id) ? 'mm' : 'off'));
+  });
+  function pillHTML(i, kind, label, on){
+    return '<button type="button" class="qpill' + (kind === 'off' ? ' off' : '') + (on ? ' on' : '') + '"'
+      + ' data-qsend-set="' + i + ':' + kind + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + label + '</button>';
+  }
+  function rowHTML(it, i){
+    return '<div class="qsend-row' + (it.here ? ' is-here' : '') + (it.pick === 'off' ? ' is-out' : '') + '" data-qsendrow="' + i + '">'
+      + '<div class="qt">' + esc(it.t)
+        + (it.p ? ' <span class="qp">' + qNum(it.p) + 'P</span>' : '')
+        + (it.wait ? ' <span class="qchip wait">확인 대기</span>' : '')
+        + (it.here ? ' <span class="qchip">이미 있음</span>' : '') + '</div>'
+      + '<div class="qsend-pills" role="group" aria-label="' + esc(it.t) + ' 넣을 곳">'
+        + (pick.en ? pillHTML(i, 'en', '영어', it.pick === 'en') : '')
+        + (pick.st ? pillHTML(i, 'st', '학습', it.pick === 'st') : '')
+        + (pick.mm ? pillHTML(i, 'mm', '메모', it.pick === 'mm') : '')
+        + pillHTML(i, 'off', '제외', it.pick === 'off')
+      + '</div></div>';
+  }
+  var missHTML = items.length
+    ? items.map(function(it){ return rowHTML(it, all.indexOf(it)); }).join('')
+    : '<div class="qsub">오늘 클리어한 미션이 없어요</div>';
+  var sumHTML = sumItems.length
+    ? sumItems.map(function(it){ return rowHTML(it, all.indexOf(it)); }).join('')
+    : '<div class="qsub">오늘 Pathways·Reading Planet·한자 기록이 없어요</div>';
+
+  var html = '<div class="grab"></div>'
+    + '<div class="sheet-head"><h2>📤 오늘 기록으로 보내기</h2><button class="x" data-close aria-label="닫기">✕</button></div>'
+    + '<div class="sheet-block"><h3>📊 오늘 래현이</h3>'
+      + '<div class="qsend-meta">'
+        + '<span class="qchip">Pathways ' + sum.pathways + '/' + sum.pathwaysAll + '</span>'
+        + '<span class="qchip">Reading ' + sum.reading + '/' + sum.readingAll + '</span>'
+        + '<span class="qchip">한자 맞힘 ' + sum.hanjaOk + '</span>'
+        + '<span class="qchip ok">미션 ' + mis.length + '개 완료</span>'
+      + '</div>'
+      + '<div class="qhint2" style="margin-top:6px">영어 → ' + esc(catBase(pick.en || pick.st)) + ' · 학습 → ' + esc(catBase(pick.st || pick.en))
+        + (pick.mm ? (' · 메모 → ' + esc(catBase(pick.mm))) : '')
+        + ' · 기본은 자동 분류예요. 틀린 것만 톡 바꾸거나 ‘제외’를 고르세요.</div>'
+    + '</div>'
+    + '<div class="sheet-block"><h3>✅ 오늘 완료한 미션 (' + items.length + ')</h3>' + missHTML + '</div>'
+    + '<div class="sheet-block"><h3>🧾 오늘 학습 요약 (' + sumItems.length + ')</h3>' + sumHTML + '</div>'
+    + '<div class="qsend-foot">'
+      + '<button class="qbtn pri qsend-go" data-qsendgo>✅ 기록에 넣기</button>'
+      + '<div class="qhint2" id="qSendCnt" style="text-align:center;margin-top:6px"></div>'
+      + '<div class="qhint2" style="text-align:center;margin-top:2px;font-size:10.5px">📝 기록(오늘 ' + esc(fmtMD(ds)) + ')에 넣고 그 화면이 열려요</div>'
+    + '</div>';
+
+  openSheet(html, function(b){
+    function paint(){
+      var n = 0;
+      all.forEach(function(it, i){
+        var row = b.querySelector('[data-qsendrow="' + i + '"]');
+        if(row) row.classList.toggle('is-out', it.pick === 'off');
+        Array.prototype.forEach.call(b.querySelectorAll('[data-qsend-set]'), function(btn){
+          var parts = String(btn.getAttribute('data-qsend-set')).split(':');
+          if(+parts[0] !== i) return;
+          var on = parts[1] === it.pick;
+          btn.classList.toggle('on', on);
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        if(it.pick !== 'off') n++;
+      });
+      var cnt = b.querySelector('#qSendCnt');
+      if(cnt) cnt.textContent = n ? (n + '개 항목을 넣어요') : '넣을 항목을 하나 이상 골라 주세요';
+      var go = b.querySelector('[data-qsendgo]');
+      if(go) go.disabled = !n;
+    }
+    b.addEventListener('click', function(e){
+      var btn = e.target && e.target.closest ? e.target.closest('[data-qsend-set]') : null;
+      if(!btn) return;
+      e.preventDefault();
+      var parts = String(btn.getAttribute('data-qsend-set')).split(':');
+      var it = all[+parts[0]];
+      if(!it) return;
+      it.pick = parts[1];
+      paint();
+    });
+    paint();
+    var go = b.querySelector('[data-qsendgo]');
+    if(go) go.addEventListener('click', function(){
+      var chosen = [];
+      all.forEach(function(it){
+        if(it.pick === 'off') return;
+        var cid = (it.pick === 'en') ? (pick.en || pick.st).id
+                : (it.pick === 'mm') ? (pick.mm || pick.st || pick.en).id
+                : (pick.st || pick.en).id;
+        chosen.push({cid:cid, line:it.line, key:it.key});
+      });
+      if(!chosen.length){ toast('넣을 항목을 하나 이상 골라 주세요'); return; }
+      var added = qSendApply(ds, chosen);
+      closeSheet(true);
+      if(!added){ toast('오늘 기록에 이미 다 들어 있어요'); return; }
+      toast('📤 오늘 기록에 넣었어요! (' + added + '개)', 2600);
+      qSendShowDiary(ds);
+    });
+  }, 'qsend');
+}
+
+/* 2) 고른 항목만 📝 기록(오늘)에 넣고 저장 — 이미 있는 줄은 건더뛰다 */
+function qSendBaseSecs(ds){
+  if(current && current.date === ds) return {secs: current.sections, from:'current'};
+  if(state.drafts[ds] && state.drafts[ds].sections) return {secs: state.drafts[ds].sections, from:'draft'};
+  var en = state.entries[ds];
+  if(!en) en = state.entries[ds] = {sections:{}, savedAt:Date.now()};
+  if(!en.sections) en.sections = {};
+  return {secs: en.sections, from:'entry'};
+}
+function qSendApply(ds, chosen){
+  var base = qSendBaseSecs(ds);
+  var secs = base.secs;
+  var have = normKey(qSendSecsText(secs));
+  var added = 0;
+  chosen.forEach(function(it){
+    var cid = String(it.cid || '');
+    if(!cid) return;
+    var key = String(it.key || '');
+    if(key && have.indexOf(key) >= 0) return;
+    var line = String(it.line || '').trim();
+    if(!line) return;
+    var sec = secs[cid];
+    if(!sec) sec = secs[cid] = {m:0, t:'', p:[]};
+    var body = String(sec.t || '').replace(/\s+$/, '');
+    sec.t = (body ? body + '\n' : '') + line;
+    have += '\n' + normKey(line);
+    added++;
+  });
+  if(!added) return 0;
+  if(base.from === 'current'){
+    markEdited();
+    commitCurrentQuiet();
+  } else if(base.from === 'draft'){
+    var outSecs = normalizeSections(secs, true);
+    state.entries[ds] = {sections:outSecs, savedAt:Date.now()};
+    if(state.drafts[ds] && state.drafts[ds].star) state.entries[ds].star = 1;
+    delete state.drafts[ds];
+  } else {
+    state.entries[ds].sections = normalizeSections(secs, true);
+    state.entries[ds].savedAt = Date.now();
+  }
+  state.savedAt = Date.now();
+  try{ saveNow(); }catch(e){}
+  try{ Cloud.pushEntry(ds); }catch(e){}
+  return added;
+}
+/* 3) 넣은 뒤 📝 기록 탭(오늘)을 바로 열어 눈으로 확인하게 */
+function qSendShowDiary(ds){
+  try{
+    selected = ds;
+    loadEditor(ds);
+    switchTab('write');
+    try{ renderWrite(); }catch(e){}
+    window.scrollTo(0, 0);
+  }catch(e){}
+}
+
 /* ── 동작 ── */
 async function qAct(act, el){
   var id = el.dataset.id || '';
   if(act === 'refresh'){ return qLoad(true); }   /* #158 직접 누른 ↻ 는 입력 중이어도 새로 받아 온다 */
+  /* #162 📤 오늘 기록으로 보내기 — 확인·수정 시트를 먼저 연다 */
+  if(act === 'mis-to-diary'){ return qSendOpenSheet(); }
   if(act === 'toggle'){
     var k = el.dataset.k;
     if(k === 'appeals') QST.open.appeals = !qAppealsOpen();
@@ -19064,7 +19387,7 @@ async function qAct(act, el){
       return;
     }
     var nid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2,4);
-    draftsAdd.push({id:nid, title:'', pts:20, _draft:true});
+    draftsAdd.push({id:nid, title:'', pts:MIS_PTS_DEFAULT, _draft:true});   /* #162 기본 100P */
     if(QST.draftVals) delete QST.draftVals[nid];
     renderQuest();
     /* 새로 생긴 빈 칸에 바로 커서를 둔다 */
@@ -19093,7 +19416,7 @@ async function qAct(act, el){
       var dt = (qVal('qmis-t-' + d.id) || '').replace(/\s+/g, ' ').trim();
       var dp = qNumVal('qmis-p-' + d.id);
       if(!dt){ skippedDrafts++; return; }
-      ms3.push({id:d.id, title:dt.slice(0,60), pts:Math.max(1, Math.min(999, dp||20)),
+      ms3.push({id:d.id, title:dt.slice(0,60), pts:Math.max(1, Math.min(999, dp||MIS_PTS_DEFAULT)),   /* #162 포인트 칸을 비우면 기본 100P */
                 openAt:null, clearedAt:null, pendingAt:null});
     });
     if(ms3.length > MIS_MAX) ms3 = ms3.slice(0, MIS_MAX);
