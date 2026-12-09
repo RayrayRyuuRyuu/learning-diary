@@ -2401,6 +2401,12 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 .qlist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .qitem{border:1px solid var(--line-2);border-radius:11px;padding:8px 10px;background:#fffdf9}
 .qitem.dim{opacity:.55}
+/* #159 ✉️ 비밀미션 확인 대기 — 💌 포인트 신청 카드 안에서 바로 승인 */
+.qitem.qmis-wait{border-color:#ffd9a8;background:#fff8ec}
+.qmis-alert{margin-top:8px;border:1px solid #ffd9a8;background:#fff5e3;border-radius:10px;padding:7px 10px;
+  font-size:11.5px;font-weight:800;color:#8a5a12;line-height:1.35}
+.qmisrow{padding:2px 0}
+.qmisrow + .qmisrow{border-top:1px dashed var(--line-2);margin-top:4px;padding-top:6px}
 .qmemo{font-size:12.5px;font-weight:800;color:var(--ink);white-space:pre-wrap;word-break:break-word}
 .qmeta{font-size:11px;color:var(--muted);font-weight:700}
 /* 💌 포인트 신청 — 처리한 지난 내역 접기 */
@@ -17803,11 +17809,18 @@ const Q_HANJA_BASE = [
   {c:"休",h:"쉴 휴",u:"쉴",e:"휴",g:"7급"}
 ];
 
-var QST = {state:null, rev:0, at:0, err:'', busy:false, open:{hist:false, deck:false, mis:false, appeals:null, award:false, goalMore:false, reqPast:false, reqPastGive:'', units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
+var QST = {state:null, rev:0, at:0, err:'', busy:false, misBusy:false, open:{hist:false, deck:false, mis:false, appeals:null, award:false, goalMore:false, reqPast:false, reqPastGive:'', units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
 
 function qToday(){
   var d = new Date();
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+/* 서버가 주는 시각(UTC ISO)을 이 기기 날짜(한국 시간)로 바꾼다 */
+function qIsoDay(s){
+  try{
+    var d = new Date(s); if(isNaN(d.getTime())) return '';
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }catch(e){ return ''; }
 }
 function qNum(v){ return Math.round(Number(v)||0).toLocaleString('ko-KR'); }
 function qWhen(s){
@@ -17928,14 +17941,23 @@ function qFavHTML(){
     + '</div>';
 }
 
-/* ── #152 퀘스트 탭 N 배지 — 래현이 보낸 신청·항의가 기다리면 👾 퀘스트 글자 옆에 작은 빨간 N ── */
+/* ── #159 ✉️ 비밀미션 확인 대기 — 아이가 '미션 클리어'를 누르면 pendingAt 이 찍히고,
+   엄마가 ✅ 확인하면 clearedAt 이 같아져 대기가 끝난다. 대기 중이면 목록·배지에 함께 센다. ── */
+function qMisPend(m){ return !!(m && m.pendingAt && m.clearedAt !== m.pendingAt); }
+function qMisPendList(){
+  var ms = (QST.state && Array.isArray(QST.state.missions)) ? QST.state.missions : [];
+  return ms.filter(qMisPend);
+}
+
+/* ── #152 퀘스트 탭 N 배지 — 래현이 보낸 신청·항의(#159 부터는 확인 대기 미션까지)가 기다리면 👾 퀘스트 글자 옆에 작은 빨간 N ── */
 function questPending(){
   var st = QST.state || {};
   var reqs = Array.isArray(st.pointRequests) ? st.pointRequests : [];
   var apps = Array.isArray(st.appeals) ? st.appeals : [];
   var req = reqs.filter(function(r){ return r && r.status === 'pending'; }).length;
   var app = apps.filter(function(a){ return a && a.status === 'pending'; }).length;
-  return {req:req, app:app, total:req + app};
+  var mis = qMisPendList().length;
+  return {req:req, app:app, mis:mis, total:req + app + mis};
 }
 function questBadgeText(n){ return n > 99 ? '99+' : String(n); }
 function syncQuestBadge(){
@@ -17949,7 +17971,7 @@ function syncQuestBadge(){
   if(btn){
     var lab = n > 0 ? '👾 퀘스트 · 새 소식 ' + n + '개' : '👾 퀘스트';
     if(btn.getAttribute('aria-label') !== lab) btn.setAttribute('aria-label', lab);
-    var tip = n > 0 ? '래현이가 보낸 신청·항의 ' + n + '개가 기다려요' : '래현 퀘스트';
+    var tip = n > 0 ? '래현이가 보낸 신청·항의·미션 ' + n + '개가 기다려요' : '래현 퀘스트';
     if(btn.title !== tip) btn.title = tip;
   }
 }
@@ -18029,8 +18051,11 @@ function renderQuest(){
   var rpw = words.filter(function(w){ return w.book !== 'pathways'; });
   var todayPath = wp.filter(function(w){ return String(w.spokeAt||w.doneAt||'').slice(0,10) === today; }).length;
   var todayRp = rpw.filter(function(w){ return String(w.wroteAt||'').slice(0,10) === today; }).length;
-  var todayMis = missions.filter(function(m){ return m.clearedAt === today; }).length;
-  var todayEarn = hist.filter(function(h){ return String(h.at||'').slice(0,10) === today && Number(h.delta) > 0; }).reduce(function(a,h){ return a + Number(h.delta||0); }, 0);
+  /* #159 미션은 엄마가 확인하면 목록에서 지워지므로, 오늘 완료 수는 📜 내역의 '✉️ 비밀미션' 줄로 센다 */
+  var todayMisOk = hist.filter(function(x){ return qIsoDay(x.at) === today && String(x.label||'').indexOf('✉️ 비밀미션') === 0; }).length;
+  var misPend = missions.filter(qMisPend);
+  var misDone = missions.filter(function(m){ return !!m.clearedAt && !qMisPend(m); });
+  var todayEarn = hist.filter(function(h){ return qIsoDay(h.at) === today && Number(h.delta) > 0; }).reduce(function(a,h){ return a + Number(h.delta||0); }, 0);
 
   var h = '';
 
@@ -18072,18 +18097,30 @@ function renderQuest(){
     + '<div><b>' + todayPath + '/' + wp.length + '</b><span>Pathways</span></div>'
     + '<div><b>' + todayRp + '/' + rpw.length + '</b><span>Reading</span></div>'
     + '<div><b>' + qNum(st.dayOk||0) + '</b><span>한자 맞힘</span></div>'
-    + '<div><b>' + todayMis + '/' + missions.length + '</b><span>미션</span></div>'
+    + '<div><b>' + todayMisOk + '</b><span>미션 완료</span></div>'
     + '</div></div>';
 
-  /* ── 💌 포인트 신청 ── */
+  /* ── 💌 포인트 신청 ── (#159 확인 대기 미션도 이 카드에서 함께 처리한다) */
+  var waitN = pend.length + misPend.length;
   h += '<div class="qcard"><div class="qtop"><div class="qtitle">💌 포인트 신청'
-    + (pend.length ? '<span class="qnew">' + questBadgeText(pend.length) + '</span>' : '') + '</div>'
-    + '<span class="qchip' + (pend.length ? ' wait' : '') + '">대기 ' + pend.length + '</span></div>';
-  if(!reqs.length){
+    + (waitN ? '<span class="qnew">' + questBadgeText(waitN) + '</span>' : '') + '</div>'
+    + '<span class="qchip' + (waitN ? ' wait' : '') + '">대기 ' + waitN + '</span></div>';
+  if(!reqs.length && !misPend.length){
     h += '<div class="qsub" style="margin-top:6px">아직 신청이 없어요. 래현이가 보내면 여기 바로 떠요.</div>';
   }else{
-    if(pend.length){
+    if(waitN){
     h += '<div class="qlist">';
+    misPend.forEach(function(m){
+      var mp = Math.round(Number(m.pts)||0);
+      h += '<div class="qitem qmis-wait">'
+        + '<div class="qrow" style="justify-content:space-between"><span class="qmeta">✉️ 비밀미션</span><span class="qchip wait">⏳ 확인 대기</span></div>'
+        + '<div class="qmemo">' + esc(m.title||'미션') + '</div>'
+        + '<div class="qmeta">래현이가 완료를 눌렀어요 · 확인하면 ' + qNum(mp) + 'P를 주고 미션은 목록에서 지워져요</div>'
+        + '<div class="qrow" style="margin-top:6px">'
+        +   '<button class="qbtn pri" data-qact="mis-ok" data-id="' + esc(m.id||'') + '">✅ 확인 · +' + qNum(mp) + 'P 주기</button>'
+        +   '<button class="qbtn" data-qact="mis-no" data-id="' + esc(m.id||'') + '">↩️ 다시 하기</button>'
+        + '</div></div>';
+    });
     pend.forEach(function(r){
       h += '<div class="qitem">'
         + '<div class="qrow" style="justify-content:space-between"><span class="qmeta">' + qWhen(r.at) + '</span><span class="qchip wait">⏳ 대기</span></div>'
@@ -18237,9 +18274,15 @@ function renderQuest(){
   /* ── 🀄 한자 목록 ── */
   h += qHanjaCardHTML();
 
-  /* ── 비밀미션 ── */
+  /* ── 비밀미션 ── (#159 엄마 최종 승인 — 대기 중이면 접힌 채로도 눈에 띄게, 상태 배지·바로 승인) */
   var misEmpty = !missions.length;
-  h += '<div class="qcard"><button class="qfold" data-qact="toggle" data-k="mis" aria-expanded="' + (QST.open.mis ? 'true' : 'false') + '"><span>✉️ 비밀미션 (' + missions.length + ')</span><span>' + (QST.open.mis ? '▴' : '▾') + '</span></button>';
+  h += '<div class="qcard"><button class="qfold" data-qact="toggle" data-k="mis" aria-expanded="' + (QST.open.mis ? 'true' : 'false') + '"><span>✉️ 비밀미션 (' + missions.length + ')'
+    + (misPend.length ? '<span class="qnew" style="margin-left:5px">' + questBadgeText(misPend.length) + '</span>' : '')
+    + '</span><span>' + (QST.open.mis ? '▴' : '▾') + '</span></button>';
+  if(misPend.length && !QST.open.mis){
+    /* 접혀 있어도 대기 중인 미션은 바로 보이게 — 처리는 위 💌 포인트 신청 카드에서 */
+    h += '<div class="qmis-alert">⏳ 확인 대기 ' + misPend.length + '개 — 위 <b>💌 포인트 신청</b>에서 ✅ 확인할 수 있어요</div>';
+  }
   if(misEmpty && !QST.open.mis){
     /* 미션이 하나도 없으면 접힌 채로도 바로 넣을 수 있게 (래현이 앱도 0개로 똑같이 보여요) */
     h += '<div class="qrow" style="margin-top:8px">'
@@ -18253,14 +18296,32 @@ function renderQuest(){
   }else if(QST.open.mis){
     h += '<div class="qlist">' + missions.map(function(m, mi){
       var kid = esc(m.id || ('idx' + mi));   /* id 없는 옛 미션도 입력칸을 가질 수 있게 */
-      return '<div class="qrow" style="justify-content:space-between;gap:5px">'
+      var mp = Math.round(Number(m.pts)||0);
+      var mpending = qMisPend(m);
+      var mchip = mpending ? '<span class="qchip wait">⏳ 확인 대기</span>'
+                : (m.clearedAt ? (m.clearedAt === today ? '<span class="qchip ok">✅ 오늘 클리어</span>' : '<span class="qchip">✅ ' + esc(qWhen(String(m.clearedAt) + 'T00:00:00')) + ' 클리어</span>') : '');
+      return '<div class="qmisrow">'
+        + '<div class="qrow" style="justify-content:space-between;gap:5px">'
         + '<input class="qin" id="qmis-t-' + kid + '" maxlength="60" value="' + esc(m.title||'') + '" style="flex:1;min-width:110px">'
         + '<input class="qin qnum" id="qmis-p-' + kid + '" type="number" min="1" max="999" step="5" value="' + (Number(m.pts)||20) + '">'
-        + '<button class="qbtn sm dn" data-qact="mis-del" data-id="' + esc(m.id || '') + '" data-ord="' + mi + '" aria-label="' + esc((m.title||'미션') + ' 지우기') + '">✕</button></div>';
+        + '<button class="qbtn sm dn" data-qact="mis-del" data-id="' + esc(m.id || '') + '" data-ord="' + mi + '" aria-label="' + esc((m.title||'미션') + ' 지우기') + '">✕</button></div>'
+        + ((mchip || mpending)
+            ? '<div class="qrow" style="margin:2px 0 6px">' + mchip
+              + (mpending ? '<button class="qbtn sm pri" data-qact="mis-ok" data-id="' + esc(m.id||'') + '">✅ 확인 · +' + qNum(mp) + 'P 주기</button>'
+                + '<button class="qbtn sm" data-qact="mis-no" data-id="' + esc(m.id||'') + '">↩️ 다시 하기</button>' : '')
+              + '</div>'
+            : '')
+        + '</div>';
     }).join('') + '</div>'
     + '<div class="qrow" style="margin-top:8px"><button class="qbtn" data-qact="mis-add">＋ 미션</button>'
-    + '<button class="qbtn pri" data-qact="mis-save">저장</button></div>'
-    + '<div class="qhint">‘＋ 미션’을 누르면 새 줄이 생겨요. 이름과 포인트를 고친 뒤 저장하세요.</div>';
+    + '<button class="qbtn pri" data-qact="mis-save">저장</button>'
+    + (misDone.length ? '<button class="qbtn dn" data-qact="mis-clean">🧹 완료된 미션 정리 (' + misDone.length + ')</button>' : '')
+    + '</div>'
+    + '<div class="qhint">‘＋ 미션’을 누르면 새 줄이 생겨요. 이름과 포인트를 고친 뒤 저장하세요.</div>'
+    + '<div class="qhint2">✅ 확인을 누르면 포인트가 들어가고 그 미션은 목록에서 지워져요 · 지운 기록은 📜 포인트 내역에 남아요</div>';
+  }else if(misDone.length){
+    /* 접힌 채로도 이미 클리어된 미션은 정리할 수 있게 */
+    h += '<div class="qrow" style="margin-top:8px"><button class="qbtn dn" data-qact="mis-clean">🧹 완료된 미션 정리 (' + misDone.length + ')</button></div>';
   }
   h += '</div>';
 
@@ -18741,6 +18802,46 @@ async function qAct(act, el){
     }
     return qApply('missions', {missions:ms}, '미션을 지웠어요');
   }
+  /* ✅ 확인 — 아이가 누른 확인 대기 미션을 엄마가 최종 승인한다.
+     서버(quest_mom_apply 'mission_ok')가 한 번에 ① 포인트 지급 + '✉️ 비밀미션 · 제목' 내역 ② 미션 삭제를 한다.
+     그래서 다이어리·래현 퀘스트 양쪽 📜 내역에 그대로 남고, 아이 앱 미션 목록에서도 사라진다.
+     버튼을 두 번 눌러도 이미 pendingAt 이 없어 포인트가 두 번 들어가지 않는다(QST.misBusy 로 한 번 더 막는다). */
+  if(act === 'mis-ok'){
+    var mmOk = (QST.state.missions||[]).filter(function(m){ return String(m.id||'') === String(id) && qMisPend(m); })[0];
+    if(!mmOk){ toast('이미 처리된 미션이에요 — ↻ 로 새로 받아 볼게요'); return qLoad(true); }
+    if(QST.misBusy) return;
+    QST.misBusy = true;
+    try{
+      await qApply('mission_ok', {id: mmOk.id},
+        '✅ ' + (mmOk.title||'미션') + ' · +' + qNum(Math.round(Number(mmOk.pts)||0)) + 'P — 미션은 지웠어요');
+    } finally { QST.misBusy = false; }
+    return;
+  }
+  /* ↩️ 다시 하기 — 포인트 없이 pendingAt 만 지워 아이가 다시 도전하게 한다 */
+  if(act === 'mis-no'){
+    var mmNo = (QST.state.missions||[]).filter(function(m){ return String(m.id||'') === String(id) && qMisPend(m); })[0];
+    if(!mmNo){ toast('이미 처리된 미션이에요 — ↻ 로 새로 받아 볼게요'); return qLoad(true); }
+    if(QST.misBusy) return;
+    QST.misBusy = true;
+    try{
+      var msNo = (QST.state.missions||[]).map(function(m){
+        if(String(m.id||'') !== String(id)) return m;
+        var c = {}; for(var k in m) if(Object.prototype.hasOwnProperty.call(m,k)) c[k] = m[k];
+        delete c.pendingAt;   /* 확인 대기만 취소 — 클리어 기록은 그대로 */
+        return c;
+      });
+      await qApply('missions', {missions:msNo}, '↩️ ' + (mmNo.title||'미션') + ' — 다시 하기로 보냈어요 (포인트 없음)');
+    } finally { QST.misBusy = false; }
+    return;
+  }
+  /* 🧹 완료된 미션 정리 — 이미 클리어된(clearedAt 있는) 미션을 목록에서 지운다. 포인트 내역은 그대로 */
+  if(act === 'mis-clean'){
+    var doneMis = (QST.state.missions||[]).filter(function(m){ return !!m.clearedAt && !qMisPend(m); });
+    if(!doneMis.length){ toast('정리할 완료 미션이 없어요'); return; }
+    if(!window.confirm('완료된 미션 ' + doneMis.length + '개를 목록에서 지울까요?\n포인트 내역(📜)은 그대로 남아요.')) return;
+    var keepMis = (QST.state.missions||[]).filter(function(m){ return !(!!m.clearedAt && !qMisPend(m)); });
+    return qApply('missions', {missions:keepMis}, doneMis.length + '개 완료된 미션을 지웠어요');
+  }
   if(act === 'mis-add'){
     var ms2 = (QST.state.missions||[]).slice();
     ms2.push({id:'m' + Date.now().toString(36) + Math.random().toString(36).slice(2,4), title:'새 미션', pts:20, openAt:null, clearedAt:null});
@@ -18753,7 +18854,7 @@ async function qAct(act, el){
       var ti = qVal('qmis-t-' + mid);
       var pp = qNumVal('qmis-p-' + mid);
       return {id:mid, title:(ti||m.title||'새 미션').slice(0,60), pts:Math.max(1, Math.min(999, pp||m.pts||20)),
-              openAt:m.openAt||null, clearedAt:m.clearedAt||null};
+              openAt:m.openAt||null, clearedAt:m.clearedAt||null, pendingAt:m.pendingAt||null};   /* #159 확인 대기는 저장해도 지우지 않는다 */
     });
     QST.noKeep = true;   /* #158 저장한 미션 이름·포인트는 서버 값으로 보여 준다 */
     return qApply('missions', {missions:ms3}, '미션을 저장했어요');
