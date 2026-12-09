@@ -242,6 +242,8 @@ main{padding:12px 13px 8px;display:flex;flex-direction:column;gap:12px}
   font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:7px;
   background:var(--amber-soft);color:#8a6413;letter-spacing:-.01em;white-space:nowrap;
 }
+/* #163 `💾 저장` 전에는 이 날 기록이 아직 저장되지 않았다는 표시 */
+.badge.dirty{background:#fdecec;color:#b83c3c;border:1px solid #f3cfcf}
 
 /* ── Jump bar ───────────────────────────── */
 .jumpbar{display:flex;gap:6px;overflow-x:auto;padding:1px 2px 0;margin-bottom:-5px;scrollbar-width:none;-ms-overflow-style:none}
@@ -1863,6 +1865,17 @@ body.memo-order #memoBody{padding-bottom:64px}
 .rtp .rtp-c{flex:0 0 auto;font-size:10.5px;font-weight:900;color:var(--teal-3);background:var(--teal-soft);border:1px solid var(--teal-soft-2);border-radius:9px;padding:3px 7px}
 .rtp-e,.rtp-d{flex:0 0 auto;width:34px;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-size:13px;line-height:1;display:grid;place-items:center}
 .rtp-e:active,.rtp-d:active{background:var(--teal-soft)}
+/* #163 루틴을 영역별로 — 이 영역 + 공용만 보이고, `전체 보기`로 다른 영역 것도 잠깐 */
+.rtp-top{display:flex;align-items:flex-start;gap:6px;margin:0 0 2px}
+.rtp-top .hint{flex:1 1 auto;margin:0}
+.rtp-all{flex:0 0 auto;height:24px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:#fff;
+  font-size:10.5px;font-weight:800;color:var(--teal-3);white-space:nowrap}
+.rtp-all.on{background:var(--teal-soft);border-color:var(--teal-soft-2)}
+.rtp .rtp-a{flex:0 0 auto;font-size:9.5px;font-weight:800;color:#8a7a63;background:#f7f0e3;border:1px solid #ecdfc9;
+  border-radius:7px;padding:1px 5px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rtp-row.other .rtp{opacity:.9}
+.rt-cat{display:block;width:100%;height:34px;border:1px solid var(--line);border-radius:10px;background:#fff;
+  font-size:12.5px;font-weight:700;color:var(--ink-2);padding:0 8px}
 #rtItems{width:100%;min-height:112px;border:1px solid var(--line);border-radius:11px;background:#fff;padding:8px 11px;font-size:14px;font-weight:600;line-height:1.5;resize:vertical}
 /* #58 날짜 이동 바는 왼쪽에 컴팩트하게 + `오늘로` 바로 옆 */
 .wt-datebar{justify-content:flex-start}
@@ -2004,8 +2017,15 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 .actionbar .btn.save-fab:active{transform:scale(.97);filter:brightness(.96)}
 .actionbar .btn.save-fab.saving{background:linear-gradient(160deg,#93a9b3,#6f8894)}
 .actionbar .btn.save-fab.saved{background:linear-gradient(160deg,#2b8396,#267a8c)}
+.actionbar .btn.save-fab{position:relative}
 .actionbar .btn.save-fab .sv-ic{display:block;font-size:21px;line-height:1}
 .actionbar .btn.save-fab.saved .sv-ic{font-size:24px;font-weight:900;color:#fff}
+/* #163 저장 안 한 글이 있으면 빨간 점이 콱 붙어 있다 — `💾 저장`을 눌러야 기록에 들어간다 */
+.actionbar .btn.save-fab.dirty{box-shadow:0 8px 20px -9px rgba(38,122,140,.8),0 0 0 3px rgba(224,90,90,.22)}
+.actionbar .btn.save-fab.dirty::after{content:'';position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;
+  background:#e05a5a;border:1.5px solid #fff}
+@keyframes saveDotPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.actionbar .btn.save-fab.dirty::after{animation:saveDotPulse 1.4s ease-in-out infinite}
 @media (max-width:360px){
   .actionbar{padding:0 11px calc(12px + var(--safe-b))}
   .actionbar .btn.primary{min-width:96px;height:42px;font-size:13px;padding:0 14px}
@@ -3492,6 +3512,7 @@ function normalizeState(s){
   /* #96 단골 루틴 — 자주 쓰는 체크리스트 묶음 */
   st.routines=normRoutines(st.routines);
   st.routinesAt=Number(st.routinesAt)||0;
+  st.routinesCatV=Number(st.routinesCatV)||0;   /* #163 영역별로 나눈 판 */
   st.recipes=normRecipes(st.recipes);
   st.recipeAt=Number(st.recipeAt)||0;
   st.recipeFolders=strList(st.recipeFolders,50).map(function(f){ return String(f).replace(/\s+/g,' ').trim().slice(0,30); }).filter(Boolean);
@@ -3641,8 +3662,11 @@ function markEdited(){
   current.isDraft=true;
   state.drafts[current.date]={sections: current.sections, at: Date.now()};
   hotDraftWrite();       /* #130 앱이 바로 꺼져도 되살릴 수 있게 즉시 사본 */
-  scheduleSave();        /* 450ms 뒤 로컬(IndexedDB·localStorage) 저장 */
-  scheduleAutoSave();    /* #87 900ms 뒤 그 날 기록 확정 + 클라우드 자동 저장 */
+  scheduleSave();        /* 450ms 뒤 로컬(IndexedDB·localStorage)에 사본만 남긴다 */
+  /* #163 입력 중 자동 저장은 그만둔다 — `💾 저장`을 눌렀을 때만 기록(entries)·클라우드에 들어간다.
+     (예전 #87 은 900ms 뒤 autoSaveNow 로 확정·업로드했다) */
+  autoDirty=true;
+  updateDraftBadge();
   updateTodayAnalysis();
   syncJumpBar();
 }
@@ -4702,7 +4726,20 @@ function carryOverSkip(ds, cid, text, n){
     if(touchedCurrent) markEdited(); else scheduleSave();
     try{ saveNow(); }catch(e){}
     Cloud.pushEntry(d1);
-    if(touchedCurrent && activeTab==='write') setTimeout(function(){ try{ renderSections(); }catch(e){} }, 0);
+    if(touchedCurrent && activeTab==='write') setTimeout(function(){
+      /* #163 다시 그리더라도 화면·스크롤이 맨 위로 튀지 않게 */
+      try{
+        var yCb=window.scrollY||0;
+        var edA=document.querySelector('#sections .sec[data-cat="'+cssEsc(cid)+'"] .sec-text');
+        var scA=edA? edA.closest('.sec-scroll') : null;
+        var topA=scA? scA.scrollTop : 0;
+        renderSections();
+        var edB=document.querySelector('#sections .sec[data-cat="'+cssEsc(cid)+'"] .sec-text');
+        var scB=edB? edB.closest('.sec-scroll') : null;
+        if(scB) scB.scrollTop=topA;
+        if((window.scrollY||0)!==yCb) window.scrollTo(0, yCb);
+      }catch(e){ try{ renderSections(); }catch(_){} }
+    }, 0);
     toast('내일 같은 영역 맨 위에 옮겼어요', 2400);
     return true;
   }catch(e){ return false; }
@@ -6082,13 +6119,19 @@ function richApplyFmtOne(ed, kind, color){
       el.setAttribute('style','color:'+hex);
       var frag=range.extractContents();
       el.appendChild(frag);
-      /* #138 이미 같은 색으로 감싸진 부분은 다시 감싸지 않는다(`[c:…][c:…]` 겹침 방지) */
-      Array.prototype.slice.call(el.querySelectorAll('span[style*="color"], span[style*="COLOR"]')).forEach(function(n){
-        var c=n.style && n.style.color? rgbToHex6(n.style.color) : '';
-        if(c!==hex || !n.parentNode) return;
-        var p=n.parentNode;
-        while(n.firstChild) p.insertBefore(n.firstChild, n);
-        p.removeChild(n);
+      /* #163 이미 다른 색이 입혀진 글씨와 일반 글씨를 함께 골라도 새 색 하나로 덮는다.
+         (예전에는 같은 색만 벗겨서, 빨강으로 쓰던 부분이 빨강으로 남았다) */
+      Array.prototype.slice.call(el.querySelectorAll('span[style*="color"], span[style*="COLOR"], font[color], span.fc')).forEach(function(n){
+        if(!n.parentNode) return;
+        if(n.tagName==='FONT') n.removeAttribute('color');
+        if(n.style && n.style.color) n.style.color='';
+        if(n.classList && n.classList.contains('fc')) n.classList.remove('fc');
+        var still=String((n.getAttribute && n.getAttribute('style'))||'').trim();
+        if(!still){
+          var p=n.parentNode;
+          while(n.firstChild) p.insertBefore(n.firstChild, n);
+          p.removeChild(n);
+        }
       });
       range.insertNode(el);
       var nr=document.createRange(); nr.selectNodeContents(el);
@@ -6613,6 +6656,69 @@ function routineById(id){
   for(var i=0;i<list.length;i++){ if(list[i].id===id) return list[i]; }
   return null;
 }
+/* ══════════ #163 루틴을 영역별로 ══════════
+   `catId` 가 없으면 `전체 공용`(예전 루틴·일부러 공용으로 둔 것), 있으면 그 영역에서만 보인다.
+   `＋ 새 루틴` 은 지금 연 카드의 영역으로 바로 들어간다. ✏️ 편집에서 영역을 바꿀 수 있다. */
+function routineForCat(r, cid){
+  if(!r) return false;
+  if(!r.catId) return true;                 /* 전체 공용 */
+  return !!cid && r.catId===cid;
+}
+function routineAreaName(r){
+  if(!r || !r.catId) return '전체 공용';
+  var c=catById(r.catId);
+  return c? catLabel(c) : '지운 영역';
+}
+/* 기존 루틴을 영역으로 나누는 기준 영역 찾기
+   · 영어: 이름에 `영어학습` → 없으면 보이는 영어 영역 → 없으면 영어 묶음 중 하나
+   · 엄마의 하루: 이름에 `엄마의 하루` → 없으면 첫 번째 일반 영역(영어·비공개·MEMO 제외) */
+function routineCatPick(kind){
+  var vis=visibleCats(), i, c;
+  function named(re){ for(var j=0;j<vis.length;j++){ if(re.test(String(vis[j].name||''))) return vis[j]; } return null; }
+  if(kind==='english'){
+    c=named(/영어\s*학습/); if(c) return c;
+    for(i=0;i<vis.length;i++){ if(vis[i].group==='english') return vis[i]; }
+    for(i=0;i<state.categories.length;i++){ if(state.categories[i].group==='english') return state.categories[i]; }
+    return null;
+  }
+  c=named(/엄마의\s*하루/); if(c) return c;
+  for(i=0;i<vis.length;i++){
+    var v=vis[i];
+    if(v.group==='english') continue;
+    if(isPrivate(v)) continue;
+    if(/^\s*MEMO/i.test(String(v.name||''))) continue;
+    return v;
+  }
+  return null;
+}
+function migrateRoutines163(){
+  var st=state.settings;
+  if(!st || !Array.isArray(st.routines) || !st.routines.length) return false;
+  if(Number(st.routinesCatV)>=163) return false;
+  st.routines=normRoutines(st.routines);
+  var needsEn=false, needsMom=false;
+  st.routines.forEach(function(r){
+    if(r.catId) return;
+    var hay=(String(r.name||'')+' '+(r.items||[]).join(' ')).toLowerCase();
+    if(/pathways|reading\s*planet/.test(hay)) needsEn=true; else needsMom=true;
+  });
+  if(!needsEn && !needsMom){ st.routinesCatV=163; return false; }
+  var ec=needsEn? routineCatPick('english') : null;
+  var mc=needsMom? routineCatPick('mom') : null;
+  if((needsEn && !ec) || (needsMom && !mc)) return false;   /* 영역 목록이 아직 없으면 다음에 다시 */
+  var n=0;
+  st.routines.forEach(function(r){
+    if(r.catId) return;
+    var hay=(String(r.name||'')+' '+(r.items||[]).join(' ')).toLowerCase();
+    var tgt=/pathways|reading\s*planet/.test(hay)? ec : mc;
+    if(!tgt || !tgt.id) return;
+    r.catId=tgt.id; n++;
+  });
+  st.routinesCatV=163;
+  if(n){ try{ routinesTouch(); }catch(e){} return true; }
+  try{ scheduleSave(); }catch(e){}
+  return false;
+}
 function applyRoutine(cid, rt, opts){
   opts=opts||{};
   var sec=ensureSec(cid);
@@ -6636,15 +6742,24 @@ function applyRoutine(cid, rt, opts){
 function openRoutinePick(cid){
   var c=catById(cid);
   if(!c){ toast('영역을 찾지 못했어요'); return; }
+  try{ migrateRoutines163(); }catch(e){}
+  var showAll=false;
   function rowsHTML(used){
     var list=normRoutines(state.settings.routines);
+    var mine=[], others=[];
+    list.forEach(function(r){ if(routineForCat(r, cid)) mine.push(r); else others.push(r); });
     if(!list.length) return '<p class="hint">아직 저장한 루틴이 없어요. 아래 <b>＋ 새 루틴</b>으로 자주 쓰는 체크리스트를 만들어 보세요.</p>';
-    return list.map(function(r){
+    if(!mine.length && !showAll) return '<p class="hint">‘'+esc(catBase(c))+'’ 영역에 쓸 루틴이 아직 없어요. 아래 <b>＋ 새 루틴</b>으로 만들면 이 영역에만 들어가요. 다른 영역 루틴은 오른쪽 위 <b>전체 보기</b>로 볼 수 있어요.</p>';
+    var shown=mine.concat(showAll? others : []);
+    return shown.map(function(r){
       var prev=(r.items||[]).slice(0,2).join(' · ');
       if((r.items||[]).length>2) prev+=' …';
-      return '<div class="rtp-row">'
+      var other=!routineForCat(r, cid);
+      return '<div class="rtp-row'+(other? ' other':'')+'">'
         +'<button class="rtp'+(used[r.id]? ' on':'')+'" type="button" data-rtpick="'+esc(r.id)+'" aria-label="'+esc(r.name)+' 루틴 넣기">'
-          +'<span class="rtp-m"><span class="rtp-n">'+esc(r.name)+'</span><span class="rtp-p">'+esc(prev)+'</span></span>'
+          +'<span class="rtp-m"><span class="rtp-n">'+esc(r.name)
+            +(other? ' <span class="rtp-a">'+esc(routineAreaName(r))+'</span>' : (r.catId? '':' <span class="rtp-a">공용</span>'))+'</span>'
+            +'<span class="rtp-p">'+esc(prev)+'</span></span>'
           +'<span class="rtp-c">'+((used[r.id]? '✓ ':'')+r.items.length)+'개</span>'
         +'</button>'
         +'<button class="rtp-e" type="button" data-rtedit="'+esc(r.id)+'" aria-label="'+esc(r.name)+' 루틴 고치기">✏️</button>'
@@ -6655,7 +6770,10 @@ function openRoutinePick(cid){
   var html='<div class="grab"></div>'
     +'<div class="sheet-head"><h2>🧾 루틴 고르기</h2><button class="x" data-close aria-label="닫기">✕</button></div>'
     +'<div class="sheet-block">'
-      +'<p class="hint">‘'+esc(catBase(c))+'’ 영역에 넣을 루틴을 <b>한 번 탭</b>하면 바로 들어가요. 두 개는 하나 더 탭하면 돼요.</p>'
+      +'<div class="rtp-top">'
+        +'<p class="hint">‘'+esc(catBase(c))+'’ 영역에 넣을 루틴을 <b>한 번 탭</b>하면 바로 들어가요. 두 개는 하나 더 탭하면 돼요.</p>'
+        +'<button class="rtp-all" type="button" data-rtall aria-pressed="false">전체 보기</button>'
+      +'</div>'
       +'<div class="rtp-list" id="rtpList">'+rowsHTML({})+'</div>'
     +'</div>'
     +'<div class="two-btns" style="margin-top:2px">'
@@ -6669,6 +6787,15 @@ function openRoutinePick(cid){
       if(l) l.innerHTML=rowsHTML(used);
     }
     root.addEventListener('click', function(e){
+      var all=e.target.closest('[data-rtall]');
+      if(all){
+        e.preventDefault();
+        showAll=!showAll;
+        all.classList.toggle('on', showAll);
+        all.setAttribute('aria-pressed', showAll? 'true':'false');
+        refresh();
+        return;
+      }
       var pick=e.target.closest('[data-rtpick]');
       if(pick){
         e.preventDefault();
@@ -6708,12 +6835,26 @@ function openRoutinePick(cid){
 function openRoutineSheet(cid, startEditId){
   var c=catById(cid);
   if(!c){ toast('영역을 찾지 못했어요'); return; }
+  try{ migrateRoutines163(); }catch(e){}
+  var showAll=false;
+  function catOptions(sel){
+    var v=String(sel||'');
+    return '<option value=""'+(v? '':' selected')+'>공용–모든 영역</option>'
+      + visibleCats().map(function(k){
+          return '<option value="'+esc(k.id)+'"'+(k.id===v? ' selected':'')+'>'+esc(catLabel(k))+'</option>';
+        }).join('');
+  }
   function listHTML(){
-    var list=state.settings.routines||[];
+    var list=normRoutines(state.settings.routines);
     if(!list.length) return '<p class="hint">아직 저장한 루틴이 없어요. 아래에서 자주 쓰는 체크리스트를 만들어 보세요.</p>';
-    return list.map(function(r){
-      return '<div class="routine-row" data-rid="'+esc(r.id)+'">'
-        +'<span class="rn">'+esc(r.name)+'</span><span class="rc">'+r.items.length+'개</span>'
+    var mine=[], others=[];
+    list.forEach(function(r){ if(routineForCat(r, cid)) mine.push(r); else others.push(r); });
+    var shown=mine.concat(showAll? others : []);
+    if(!shown.length) return '<p class="hint">이 영역에 쓸 루틴이 아직 없어요. 아래에서 새로 만들어 보세요.</p>';
+    return shown.map(function(r){
+      var other=!routineForCat(r, cid);
+      return '<div class="routine-row'+(other? ' other':'')+'" data-rid="'+esc(r.id)+'">'
+        +'<span class="rn">'+esc(r.name)+' <span style="font-weight:700;color:var(--muted);font-size:9.5px">'+esc(routineAreaName(r))+'</span></span><span class="rc">'+r.items.length+'개</span>'
         +'<button class="rgo" type="button" data-rtgo="'+esc(r.id)+'">넣기</button>'
         +'<button class="redit" type="button" data-rtedit="'+esc(r.id)+'" aria-label="이 루틴 고치기">✏️</button>'
         +'<button class="rdel" type="button" data-rtdel="'+esc(r.id)+'" aria-label="이 루틴 지우기">🗑</button>'
@@ -6723,12 +6864,17 @@ function openRoutineSheet(cid, startEditId){
   var html='<div class="grab"></div>'
     +'<div class="sheet-head"><h2>🧾 단골 루틴</h2><button class="x" data-close aria-label="닫기">✕</button></div>'
     +'<div class="sheet-block">'
-      +'<p class="hint">‘'+esc(catBase(c))+'’ 영역에 넣을 체크리스트 묶음이에요. <b>넣기</b>를 누르면 이 영역 글 뒤에 ☐ 목록으로 붙습니다.</p>'
+      +'<div class="rtp-top"><p class="hint">‘'+esc(catBase(c))+'’ 영역에 넣을 체크리스트 묶음이에요. <b>넣기</b>를 누르면 이 영역 글 뒤에 ☐ 목록으로 붙습니다.</p>'
+        +'<button class="rtp-all" type="button" data-rtall aria-pressed="false">전체 보기</button></div>'
       +'<div id="rtList">'+listHTML()+'</div>'
     +'</div>'
     +'<div class="sheet-block">'
       +'<h3 id="rtFormTitle">새 루틴 만들기</h3>'
       +'<input class="inp" id="rtName" type="text" maxlength="30" placeholder="루틴 이름 (예: 영어 숙제)" aria-label="루틴 이름">'
+      +'<div style="display:flex;align-items:center;gap:6px;margin-top:7px">'
+        +'<span style="font-size:10.5px;font-weight:800;color:var(--muted);white-space:nowrap">보이는 곳</span>'
+        +'<select class="rt-cat" id="rtCat" aria-label="이 루틴을 보여 줄 영역">'+catOptions(cid)+'</select>'
+      +'</div>'
       +'<textarea class="ta" id="rtItems" rows="5" placeholder="한 줄에 하나씩 적어 주세요&#10;예) 단어 10개 외우기&#10;예) 지문 1개 읽기" aria-label="루틴 항목" style="margin-top:7px"></textarea>'
       +'<div class="two-btns" style="margin-top:10px">'
         +'<button class="btn-line teal" type="button" id="rtSave">저장</button>'
@@ -6738,14 +6884,28 @@ function openRoutineSheet(cid, startEditId){
   openSheet(html, function(root){
     var editId='';
     function refresh(){ var l=root.querySelector('#rtList'); if(l) l.innerHTML=listHTML(); }
+    function setCat(v){
+      var s=root.querySelector('#rtCat');
+      if(s) s.value=String(v||'');
+    }
     function resetForm(){
       editId='';
       if(root.querySelector('#rtName')) root.querySelector('#rtName').value='';
       if(root.querySelector('#rtItems')) root.querySelector('#rtItems').value='';
       if(root.querySelector('#rtFormTitle')) root.querySelector('#rtFormTitle').textContent='새 루틴 만들기';
       if(root.querySelector('#rtCancel')) root.querySelector('#rtCancel').hidden=true;
+      setCat(cid);
     }
     root.addEventListener('click', function(e){
+      var all=e.target.closest('[data-rtall]');
+      if(all){
+        e.preventDefault();
+        showAll=!showAll;
+        all.classList.toggle('on', showAll);
+        all.setAttribute('aria-pressed', showAll? 'true':'false');
+        refresh();
+        return;
+      }
       var go=e.target.closest('[data-rtgo]');
       if(go){
         e.preventDefault();
@@ -6765,6 +6925,7 @@ function openRoutineSheet(cid, startEditId){
         if(root.querySelector('#rtItems')) root.querySelector('#rtItems').value=r2.items.join('\n');
         if(root.querySelector('#rtFormTitle')) root.querySelector('#rtFormTitle').textContent='루틴 고치기';
         if(root.querySelector('#rtCancel')) root.querySelector('#rtCancel').hidden=false;
+        setCat(r2.catId||'');   /* #163 지금 보이는 영역 — 비어 있으면 공용 */
         var nm=root.querySelector('#rtName'); if(nm) nm.focus();
         return;
       }
@@ -6790,19 +6951,28 @@ function openRoutineSheet(cid, startEditId){
         if(!name){ toast('루틴 이름을 적어 주세요'); return; }
         if(!items.length){ toast('넣을 항목을 한 줄에 하나씩 적어 주세요'); return; }
         var list=state.settings=state.settings||{};
+        var catSel=root.querySelector('#rtCat');
+        var catId=catSel? String(catSel.value||'').replace(/\s+/g,'') : '';
+        if(catId==='all') catId='';
         list.routines=normRoutines(list.routines);
         if(editId){
           var tgt=null;
           list.routines.forEach(function(x){ if(x.id===editId) tgt=x; });
-          if(tgt){ tgt.name=name.slice(0,30); tgt.items=items.slice(0,30); }
+          if(tgt){
+            tgt.name=name.slice(0,30); tgt.items=items.slice(0,30);
+            if(catId) tgt.catId=catId; else delete tgt.catId;   /* #163 영역 바꾸기·공용으로 */
+          }
         } else {
           if(list.routines.length>=60){ toast('루틴은 60개까지만 둘 수 있어요'); return; }
-          list.routines.push({id:'rt'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), name:name.slice(0,30), items:items.slice(0,30)});
+          var nr={id:'rt'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), name:name.slice(0,30), items:items.slice(0,30)};
+          if(catId) nr.catId=catId;
+          list.routines.push(nr);
         }
         routinesTouch();
         var wasEdit=!!editId;
         resetForm(); refresh();
-        toast(wasEdit? '루틴을 고쳤어요' : '루틴을 저장했어요 — 다음에 🧾 루틴으로 한 번에 넣어요');
+        var areaName=catId? catBase(catById(catId)||{name:''}) : '모든 영역';
+        toast(wasEdit? '루틴을 고쳤어요' : ('루틴을 저장했어요 — ‘'+areaName+'’에서 보여요'), 2400);
         return;
       }
       if(e.target.closest('#rtCancel')){ e.preventDefault(); resetForm(); return; }
@@ -6815,6 +6985,7 @@ function openRoutineSheet(cid, startEditId){
         if(root.querySelector('#rtItems')) root.querySelector('#rtItems').value=r0.items.join('\n');
         if(root.querySelector('#rtFormTitle')) root.querySelector('#rtFormTitle').textContent='루틴 고치기';
         if(root.querySelector('#rtCancel')) root.querySelector('#rtCancel').hidden=false;
+        setCat(r0.catId||'');   /* #163 ✏️ 로 열었을 때도 영역 선택이 같이 열린다 */
         var nm0=root.querySelector('#rtName'); if(nm0) nm0.focus();
       }
     }
@@ -7806,7 +7977,17 @@ function renderSections(){
   renderJumpBar();
 }
 function updateDraftBadge(){
-  $('draftBadge').hidden = !(current && current.isDraft);
+  /* #163 저장 안 한 수정이 있으면 날짜 옆 `미저장` + 오른쪽 아래 💾 에 빨간 점 */
+  var dirty=!!(current && current.isDraft);
+  var b=$('draftBadge');
+  if(b){
+    b.hidden=!dirty;
+    b.textContent='미저장';
+    b.className='badge'+(dirty? ' dirty':'');
+    b.title=dirty? '💾 저장을 눌러야 이 날 기록에 들어가요' : '';
+  }
+  var sb=$('btnSaveW');
+  if(sb) sb.classList.toggle('dirty', dirty);
 }
 function updateWtInfo(){
   var el=$('wtInfo'); if(!el || !current) return;
@@ -10906,7 +11087,11 @@ function importBackupFile(file){
 function selectDate(ds){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return;
   var changed=(ds!==selected);
-  if(changed) flushAutoSave();   /* #87 날짜를 옮기기 전에 그 날 변경분을 먼저 저장 */
+  if(changed){
+    var hadUnsaved=hasUnsavedEdits();
+    flushAutoSave();   /* #163 그 날 변경분은 임시저장본으로만 남긴다 */
+    if(hadUnsaved) warnUnsaved();
+  }
   selected=ds;
   var d=parseYmd(ds);
   viewY=d.getFullYear(); viewM=d.getMonth();
@@ -10957,7 +11142,11 @@ function switchTab(name){
   if(name==='exp'){ showKidPage('exp'); return; }   /* #71 체험은 래니😚 페이지 안에서 */
   if(name!=='write' && name!=='read' && name!=='shelf' && name!=='food' && name!=='quest') name='write';
   var changed=(name!==activeTab);
-  if(activeTab==='write' && name!=='write') flushAutoSave();   /* #87 탭을 옮길 때도 먼저 저장 */
+  if(activeTab==='write' && name!=='write'){
+    var hadUnsaved=hasUnsavedEdits();
+    flushAutoSave();   /* #163 탭을 옮길 때도 기록에는 넣지 않고 임시저장본만 */
+    if(hadUnsaved) warnUnsaved();
+  }
   activeTab=name;
   if(name==='write' || name==='read') recordLast=name;
   if(changed) memoOpenId='';   /* 탭을 옮기면 메모장은 목록부터 */
@@ -11026,9 +11215,8 @@ function restoreSavePill(){
   if(CLOUD.err) setPill('error', CLOUD.err); else setPill('synced');
 }
 function scheduleAutoSave(){
+  /* #163 자동 확정은 쓰지 않는다 — 호출하는 곳이 남아 있어도 '저장 안 됨' 표시만 한다 */
   autoDirty=true;
-  clearTimeout(autoSaveTimer);
-  autoSaveTimer=setTimeout(function(){ autoSaveNow(); }, 900);
 }
 /* 화면을 다시 그리지 않고 그 날 기록만 확정 (커서·포커스 유지). 동기 실행이라 pagehide 에도 안전 */
 function commitCurrentQuiet(){
@@ -11090,11 +11278,25 @@ async function autoSaveNow(opts){
 }
 /* 날짜 이동·탭 전환·페이지 이탈에서 남은 변경을 바로 확정한다 */
 function flushAutoSave(now){
-  if(!current) return;
-  clearTimeout(autoSaveTimer);
-  if(syncEditorsQuiet()) autoDirty=true;   /* #130 화면에만 있던 마지막 글자까지 확정 */
-  if(!autoDirty) return;
-  autoSaveNow({now: now!==false});
+  /* #163 날짜 이동·탭 전환·앱 이탈에서는 쓰던 글을 '임시저장본'으로만 남긴다.
+     기록(entries)·클라우드에는 들어가지 않는다 — 그것은 `💾 저장`을 누를 때만. */
+  return stashUnsavedQuiet();
+}
+function stashUnsavedQuiet(){
+  if(!current) return false;
+  try{ if(syncEditorsQuiet()) autoDirty=true; }catch(e){}
+  if(!autoDirty) return false;
+  var d=current.date;
+  var secs=normalizeSections(current.sections, false);
+  if(Object.keys(secs).length){
+    state.drafts[d]={sections:secs, at:Date.now()};
+    if(current.star) state.drafts[d].star=1;
+    current.isDraft=true;
+  }
+  try{ hotDraftWrite(); }catch(e){}
+  try{ saveNow(); }catch(e){}    /* 이 기기의 사본만 — 서버에는 안 올린다 */
+  updateDraftBadge();
+  return true;
 }
 async function doSave(opts){
   opts=opts||{};
@@ -11115,12 +11317,24 @@ function setSaveBtn(kind){
   var lbl = kind==='saving'? '저장 중' : (kind==='saved'? '저장됨' : '저장');
   b.setAttribute('aria-label', lbl); b.setAttribute('title', lbl);
 }
+function hasUnsavedEdits(){
+  if(!current || !current.isDraft) return false;
+  return Object.keys(current.sections||{}).some(function(k){ return hasContent(current.sections[k]); });
+}
+var unsavedWarnAt=0;
+function warnUnsaved(){
+  var now=Date.now();
+  if(now-unsavedWarnAt<15000) return;
+  unsavedWarnAt=now;
+  toast('✏️ 저장 안 한 글이 있어요 — 그 날짜에 임시로 남겨 뒀어요. 💾 저장을 누르면 기록에 들어가요', 3400);
+}
 async function doSaveUser(){
   if(!current) return;
   clearTimeout(saveBtnTimer);
   var any=Object.keys(current.sections).some(function(k){ return hasContent(current.sections[k]); });
   setSaveBtn('saving');
   try{ await doSave({toastEmpty:false}); }catch(e){}
+  updateDraftBadge();
   setSaveBtn(any? 'saved' : '');
   if(any) toast('저장했어요', 1300);
   else toast('저장할 내용이 없어 빈 날로 두었어요');
@@ -12626,7 +12840,12 @@ function normRoutines(v){
     });
     if(!items.length) return;
     seen[id]=1;
-    out.push({id:id, name:name, items:items.slice(0,30)});
+    /* #163 영역별 루틴 — catId 가 있으면 그 영역에서만, 없으면 오래 쓰던 `전체 공용` */
+    var catId=String(raw.catId==null? '':raw.catId).replace(/\s+/g,'').slice(0,40);
+    if(catId==='all' || catId==='*') catId='';
+    var o={id:id, name:name, items:items.slice(0,30)};
+    if(catId) o.catId=catId;
+    out.push(o);
   });
   return out.slice(0,60);
 }
@@ -16034,47 +16253,90 @@ function bindEvents(){
   /* #62·#63 본문 사진 끌어서 옮기기 · 모서리 크기 조절 */
   bindPhotoDragDrop();
 
+  /* #163 체크 상자 — 누르는 순간의 커서·스크롤을 먼저 기억해 둔다.
+     contenteditable 안의 contenteditable=false 상자를 탭하면 크롬이 커서를 편집장 맨 앞으로 옮기기 때문에,
+     click 단계에서 읽으면 이미 0 번이다. pointerdown(기본 동작 전)에서 잡아야 한다. */
+  window.__cbTap=null;
+  function cbChipOf(e){ return (e.target && e.target.closest)? e.target.closest('.sec-text .cb-g') : null; }
+  function cbMemoTake(e){
+    var chip=cbChipOf(e);
+    if(!chip) return;
+    if(window.__cbTap && window.__cbTap.chip===chip && Date.now()-window.__cbTap.at<700) return;   /* 첫 이벤트(기본 동작 전) 값만 쓴다 */
+    var ed=chip.closest('.sec-text');
+    if(!ed) return;
+    var sc=ed.closest('.sec-scroll');
+    var off=null;
+    try{
+      var sel=window.getSelection();
+      var r=(sel && sel.rangeCount)? sel.getRangeAt(0) : null;
+      if(r && ed.contains(r.startContainer)) off=richCaretOffset(ed);
+    }catch(err){ off=null; }
+    if(off==null){
+      /* 커서가 이 편집장에 없었으면 방금 누른 상자 바로 뒤에 두는 게 자연스럽다 */
+      try{
+        var p=chip.parentNode, idx=0;
+        for(var i=0;i<p.childNodes.length;i++){ if(p.childNodes[i]===chip){ idx=i; break; } }
+        var res=richTextFromEl(ed, {caret:{node:p, off:idx+1}});
+        off=(res && res.caretAt!=null)? res.caretAt : null;
+      }catch(err2){ off=null; }
+    }
+    window.__cbTap={chip:chip, ed:ed, off:off, y:(window.scrollY||0), sc:(sc? sc.scrollTop:0), at:Date.now()};
+    window.__cbTapAt=Date.now();   /* 체크 상자 탭 — 자판용 `가운데로 스크롤`은 건너뛴다 */
+  }
+  $('sections').addEventListener('pointerdown', cbMemoTake, true);
+  $('sections').addEventListener('touchstart', cbMemoTake, true);
+  $('sections').addEventListener('mousedown', cbMemoTake, true);
+
   /* 섹션 클릭 */
   $('sections').addEventListener('click', function(e){
     /* #50 체크 상자를 눌러 체크/해제 */
     var cbx=e.target.closest? e.target.closest('.sec-text .cb-g') : null;
     if(cbx){
       e.preventDefault(); e.stopPropagation();
+      window.__cbTapAt=Date.now();   /* #163 — 이 탭으로 생긴 focusin 의 자판 스크롤을 건너뛴다 */
       var edCb=cbx.closest('.sec-text');
       if(edCb){
         var artCb=edCb.closest('[data-cat]');
         var cidCb=artCb? artCb.getAttribute('data-cat') : '';
         var nCb=Array.prototype.indexOf.call(edCb.querySelectorAll('.cb-g'), cbx)+1;
+        var tapCb=(window.__cbTap && window.__cbTap.chip===cbx && Date.now()-window.__cbTap.at<2500)? window.__cbTap : null;
+        var yTap=tapCb? tapCb.y : (window.scrollY||0);
+        var scTap=edCb.closest('.sec-scroll'), topTap=tapCb? tapCb.sc : (scTap? scTap.scrollTop : 0);
+        var offTap=tapCb? tapCb.off : null;
         checklistToggleChip(cbx, edCb, function(ed, next, chipCb){
           syncSectionText(ed);
           var secCb=cidCb? ensureSec(cidCb) : null;
           if(next===2 && secCb && current) carryOverSkip(current.date, cidCb, String(secCb.t||''), nCb);
-          /* #147 편집창을 통째로 다시 그리지 않는다(커서·스크롤이 맨 위로 튀던 문제).
-             ✕ 줄의 취소선만 그 줄에서 바로 바꾸고, 커서와 스크롤 위치는 그대로 둔다. */
-          var yCb=window.scrollY||0;
-          var scCb=ed.closest('.sec-scroll'), topCb=scCb? scCb.scrollTop : 0;
-          var caretCb=richCaretOffset(ed);
+          /* #147·#163 편집장을 통째로 다시 그리지 않는다. ✕ 줄의 취소선도 그 줄에서만 바꾸고,
+             커서는 누르기 직전(또는 그 상자 바로 뒤)으로, 스크롤은 누르기 직전 자리로 돌려 둔다. */
           var didInPlace=cbSetSkipVisual(ed, chipCb||cbx, next===2);
-          if(!didInPlace){
-            /* 줄을 못 찾았을 때만 다시 그리되, 커서는 방금 누른 상자 바로 뒤로 돌려 놓는다 */
-            if(secCb){
-              ed.innerHTML=richHTML(secCb.t, secCb.p, {layout:secLayout(secCb), phzoom:true});
-              autoGrow(ed);
-              var chip2=ed.querySelectorAll('.cb-g')[nCb-1];
-              if(chip2){
-                try{
-                  var nrCb=document.createRange(); nrCb.setStartAfter(chip2); nrCb.collapse(true);
-                  var selCb=window.getSelection(); selCb.removeAllRanges(); selCb.addRange(nrCb);
-                }catch(e){}
-              }
-            }
-          } else if(caretCb!=null){
-            try{ richSetCaretByOffset(ed, caretCb); }catch(e){}
+          if(!didInPlace && secCb){
+            ed.innerHTML=richHTML(secCb.t, secCb.p, {layout:secLayout(secCb), phzoom:true});
+            autoGrow(ed);
           }
-          if(scCb) scCb.scrollTop=topCb;
-          if((window.scrollY||0)!==yCb) window.scrollTo(0,yCb);
-          try{ autoGrow(ed); markScrollable(); }catch(e){}
+          /* 커서 되돌리기 — 먼저 기억한 자리로, 그것도 안 되면 방금 누른 상자 바로 뒤로 */
+          var restored=false;
+          if(offTap!=null && offTap>0){ try{ restored=richSetCaretByOffset(ed, offTap); }catch(err){ restored=false; } }
+          if(!restored){
+            var chipNow=ed.querySelectorAll('.cb-g')[nCb-1];
+            if(chipNow){
+              try{
+                var nrCb=document.createRange(); nrCb.setStartAfter(chipNow); nrCb.collapse(true);
+                var selCb=window.getSelection(); selCb.removeAllRanges(); selCb.addRange(nrCb);
+              }catch(err2){}
+            }
+          }
+          try{ autoGrow(ed); markScrollable(); }catch(err3){}
+          if(scTap){ scTap.scrollTop=topTap; }
+          if((window.scrollY||0)!==yTap) window.scrollTo(0, yTap);
+          var reScroll=function(){
+            if(scTap) scTap.scrollTop=topTap;
+            if((window.scrollY||0)!==yTap) window.scrollTo(0, yTap);
+          };
+          try{ requestAnimationFrame(reScroll); }catch(errR){} 
+          setTimeout(reScroll, 70);
         });
+        window.__cbTap=null;
       }
       return;
     }
@@ -16708,12 +16970,11 @@ function bindEvents(){
     }catch(e){}
   }
 
-  /* 페이지 이탈 시 저장 (#130 화면 글자까지 먼저 확정 + localStorage 사본) */
+  /* 페이지 이탈 시 사본만 남긴다 (#163 — 자동으로 기록에 넣지 않는다) */
   function flushBeforeLeave(){
     try{ syncEditorsQuiet(); }catch(e){}
-    if(autoDirty){ try{ hotDraftWrite(); }catch(e){} }   /* 아직 확정 안 된 편집이 있을 때만 사본 */
-    try{ flushAutoSave(); }catch(e){}
-    if(!autoDirty) hotDraftClear();                      /* 이미 다 저장됐으면 사본을 남기지 않는다 */
+    try{ if(autoDirty) hotDraftWrite(); }catch(e){}   /* 아직 저장 안 한 편집이 있을 때만 사본 */
+    try{ stashUnsavedQuiet(); }catch(e){}
     uiPersistNow();
     try{ localStorage.setItem(LS_STATE, JSON.stringify(state)); }catch(e){}
   }
@@ -16722,7 +16983,8 @@ function bindEvents(){
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState==='hidden'){
       try{ syncEditorsQuiet(); }catch(e){}
-      flushAutoSave(); uiPersistNow(); saveNow();
+      try{ stashUnsavedQuiet(); }catch(e){}
+      uiPersistNow(); saveNow();
     }
   });
 }
@@ -16782,6 +17044,8 @@ function bindKeyboardFix(){
       kbMeasure();
       if(!el.isConnected) return;
       if(tag==='INPUT' && ty==='date') return;   /* 날짜 선택기는 자체 창이 뜬다 */
+      /* #163 체크 상자를 탭해 편집창에 초점이 간 것이면 화면을 천천히 다시 스크롤하지 않는다 */
+      if(window.__cbTapAt && Date.now()-window.__cbTapAt<1600) return;
       kbScrollIntoView(kbScrollTarget(el));
     }, 240);
   }, true);
@@ -17093,7 +17357,8 @@ async function pushProfileNow(){
     }), growthAt:Number(st.growthAt)||0, growthSeed:Number(st.growthSeed)||0, growthBirth:gBirthDate(),
     expStar:normExpIds(st.expStar), expVisit:normExpVisit(st.expVisit), expPhotos:normExpPhotos(st.expPhotos),
     expAt:Number(st.expAt)||0, expCat:st.expCat||'', expRegion:st.expRegion||'', expStarOnly:!!st.expStarOnly, expSort:st.expSort||'cat',
-    routines:normRoutines(st.routines), routinesAt:Number(st.routinesAt)||0
+    routines:normRoutines(st.routines), routinesAt:Number(st.routinesAt)||0,
+    routinesCatV:Number(st.routinesCatV)||0
   }, updated_at:new Date().toISOString()};
   var r=await sbApi('/rest/v1/diary_profiles?on_conflict=user_id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:body});
   if(!r.ok) throw new Error(sbErrText(r));
@@ -17227,6 +17492,8 @@ async function mergeCloud(profRow, rows){  var cloudDates={}, push=[], needProfi
     var cRtList=normRoutines(cs.routines), lRtList=normRoutines(state.settings.routines);
     if(cRt>lRt){ state.settings.routines=cRtList; state.settings.routinesAt=cRt; }
     else if(cRt<lRt || JSON.stringify(lRtList)!==JSON.stringify(cRtList)) needProfilePush=true;
+    /* #163 구름 쪽이 이미 영역별로 나눠 둔 목록이면 다시 나누지 않는다 */
+    if(Number(cs.routinesCatV)>=163 && !(Number(state.settings.routinesCatV)>=163)) state.settings.routinesCatV=163;
     /* #141 양식 여러 개 — 마지막으로 바꾼 쪽 (구름에 목록이 없으면 예전 단일 양식에서) */
     if(mergeCloudTplList(cs)) needProfilePush=true;
     var cRP=normRefMap(cs.recipePhotos);
@@ -17784,6 +18051,8 @@ async function boot(){
   if(!idb) console.info('IndexedDB unavailable — using localStorage');
   appRendered=true;
   await cloudInit();
+  /* #163 기존 루틴을 영역별로 한 번 나눈다 — 영역 목록이 준비된 뒤(구름 설정 반영 후)에 */
+  setTimeout(function(){ try{ migrateRoutines163(); }catch(e){} }, 1200);
   startCloudHeartbeat();
   qBadgeBoot();   /* #152 퀘스트 탭 N 배지 — 시작 직후 백그라운드로 래현이 신청 확인 */
   if(activeTab==='quest'){ renderQuest(); qLoad(); }   /* #161 새로고침해도 퀘스트 탭 유지 — 로그인 확인 뒤 실제로 불러온다 */
