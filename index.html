@@ -17900,7 +17900,7 @@ const Q_HANJA_BASE = [
   {c:"休",h:"쉴 휴",u:"쉴",e:"휴",g:"7급"}
 ];
 
-var QST = {state:null, rev:0, at:0, err:'', busy:false, misBusy:false, draftMissions:[], misDirty:false, open:{hist:false, deck:false, mis:false, appeals:null, award:false, goalMore:false, reqPast:false, reqPastGive:'', units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
+var QST = {state:null, rev:0, at:0, err:'', busy:false, misBusy:false, draftMissions:[], draftVals:{}, misDirty:false, open:{hist:false, deck:false, mis:false, appeals:null, award:false, goalMore:false, reqPast:false, reqPastGive:'', units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
 /* #161 ‘＋ 미션’은 서버로 바로 보내지 않는다 — QST.draftMissions 에 빈 줄만 담아 두고
    ‘저장’을 눌렀을 때 한 번에 서버에 보낸다(그 전엔 래현이 앱에 보이지 않는다). */
 
@@ -18361,7 +18361,7 @@ function renderQuest(){
       var did = esc(d.id);
       return '<div class="qmisrow qmidraft">'
         + '<div class="qrow" style="justify-content:space-between;gap:5px">'
-        + '<input class="qin" id="qmis-t-' + did + '" maxlength="60" value="" placeholder="미션 내용 입력" aria-label="새 미션 이름" data-misdraft="1" style="flex:1;min-width:110px">'
+        + '<input class="qin" id="qmis-t-' + did + '" maxlength="60" value="' + esc((QST.draftVals || {})[d.id] || '') + '" placeholder="미션 내용 입력" aria-label="새 미션 이름" data-misdraft="1" style="flex:1;min-width:110px">'
         + '<input class="qin qnum" id="qmis-p-' + did + '" type="number" min="1" max="999" step="5" value="' + (Number(d.pts)||20) + '" data-misdraft="1">'
         + '<button class="qbtn sm dn" data-qact="mis-del" data-draft-id="' + did + '" aria-label="새 미션 지우기">✕</button></div>'
         + '<div class="qhint2" style="margin:2px 0 2px">✏️ 저장 전 — 저장을 눌러야 래현이에게 보여요</div>'
@@ -18947,6 +18947,7 @@ async function qAct(act, el){
     var draftId = el.dataset.draftId || '';
     if(draftId){
       QST.draftMissions = (QST.draftMissions||[]).filter(function(d){ return String(d.id) !== String(draftId); });
+      if(QST.draftVals) delete QST.draftVals[draftId];
       if(!QST.draftMissions.length) QST.misDirty = false;
       renderQuest();
       toast('새 미션 줄을 지웠어요 (저장 전)');
@@ -19042,6 +19043,7 @@ async function qAct(act, el){
     }
     var nid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2,4);
     draftsAdd.push({id:nid, title:'', pts:20, _draft:true});
+    if(QST.draftVals) delete QST.draftVals[nid];
     renderQuest();
     /* 새로 생긴 빈 칸에 바로 커서를 둔다 */
     var nin = $('qmis-t-' + nid);
@@ -19074,7 +19076,10 @@ async function qAct(act, el){
     });
     if(ms3.length > MIS_MAX) ms3 = ms3.slice(0, MIS_MAX);
     var keepDrafts = draftsSv.slice();
+    var typedVals = {};
+    draftsSv.forEach(function(d){ typedVals[d.id] = qVal('qmis-t-' + d.id); });
     QST.draftMissions = [];
+    QST.draftVals = {};
     QST.misDirty = false;
     QST.noKeep = true;   /* #158 저장한 미션 이름·포인트는 서버 값으로 보여 준다 */
     QST.err = '';
@@ -19082,6 +19087,7 @@ async function qAct(act, el){
       skippedDrafts ? ('미션을 저장했어요 · 빈 칸 ' + skippedDrafts + '개는 넣지 않았어요') : '미션을 저장했어요');
     if(QST.err){   /* 저장 실패 — 적던 초안을 잃지 않게 되돌린다 */
       QST.draftMissions = keepDrafts;
+      QST.draftVals = typedVals;
       QST.misDirty = true;
       renderQuest();
     }
@@ -19111,6 +19117,7 @@ document.addEventListener('input', function(e){
   var idv = String(el.id||'');
   if(idv.indexOf('qmis-t-') !== 0 && idv.indexOf('qmis-p-') !== 0) return;
   if(el.closest && !el.closest('#view-quest')) return;
+  if(idv.indexOf('qmis-t-') === 0 && QST.draftVals) delete QST.draftVals[idv.slice(7)];   /* 새로 적은 값이 우선 */
   QST.misDirty = true;
   var sb = document.querySelector('#view-quest [data-qact="mis-save"]');
   if(sb && String(sb.textContent).indexOf('*') < 0) sb.textContent = '저장 *';
