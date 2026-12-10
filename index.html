@@ -20174,10 +20174,16 @@ document.addEventListener('input', function(e){
 });
 /* #161 저장을 끝내면 QST.misDirty 가 풀리므로 다시 그릴 때 ‘저장’ 으로 돌아간다 */
 if($('tabQuest')) $('tabQuest').addEventListener('click', function(){ switchTab('quest'); });
-/* 퀘스트 탭을 보고 있는 동안 25초마다 새로 (래현이가 보낸 신청이 바로 뜨도록) */
+/* 퀘스트 탭을 보고 있는 동안 15초마다 새로 (래현이가 보낸 신청·오늘 푼 단어가 바로 뜨도록 — #165 25초 → 15초) */
 setInterval(function(){
   if(activeTab === 'quest' && CLOUD.session && !QST.busy) qLoad();
-}, 25000);
+}, 15000);
+/* #165 퀘스트 탭으로 돌아오거나(앱 전환)·창에 다시 들어올 때 바로 새로 받기 — “지금 풀고 있는데 숫자가 그대로” 때문 */
+function qQuickRefresh(){
+  try{ if(activeTab === 'quest' && CLOUD.session && !QST.busy) qLoad(); }catch(e){}
+}
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') qQuickRefresh(); });
+window.addEventListener('focus', qQuickRefresh);
 
 
 boot();
