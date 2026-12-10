@@ -2433,13 +2433,7 @@ body.ph-dragging,body.ph-dragging *{user-select:none !important;-webkit-user-sel
 #view-quest .qmisrow.qmidone{background:#eef1f5;border-radius:10px;padding:6px 8px;margin:3px 0}
 #view-quest .qmisrow.qmidone + .qmisrow{border-top-color:transparent}
 #view-quest .qmisrow.qmidone input.qin{background:#f7f9fb;border-color:#e3e8ee;color:#98a2b3}
-/* ══ #165 ① 미션 순서 ↑↓ — 각 미션 줄에 작은 화살표 두 개(모바일에서도 헷갈리지 않게) ══ */
-#view-quest .qord{display:inline-flex;gap:4px;flex:0 0 auto}
-#view-quest .qordbtn{width:30px;height:28px;padding:0;border:1px solid var(--line);background:#fff;border-radius:9px;
-  font:inherit;font-size:13px;font-weight:900;line-height:1;color:#8a4d09;cursor:pointer}
-#view-quest .qordbtn:active{transform:scale(.95)}
-#view-quest .qordbtn.dis{background:#f4f3f0;border-color:var(--line-2);color:#c9c6bf;cursor:default;transform:none}
-#view-quest .qmidone .qordbtn{background:#fff}
+/* ══ #165 ① 미션 순서 — #166 부터는 줄을 길게 눌러 드래그(↑↓ 버튼 CSS 는 지웠다) ══ */
 /* ══ #166 ① 미션 1줄 — 왼쪽 체크박스(빈 칸 → 초록 체크) + 제목·포인트·⠿·✕ (래현 퀘스트 v3.6.11 과 같은 느낌) ══ */
 #view-quest .qmisline{display:flex;align-items:center;gap:5px}
 #view-quest .qmisrow .qmisline input.qin{flex:1 1 auto;min-width:58px}
