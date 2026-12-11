@@ -3214,8 +3214,9 @@ function lastTabSave(name){
   }catch(e){}
 }
 /* #170 래니😚 페이지 안 탭(성장·메모장·체험·책장·음식)까지 주소 #해시·localStorage 에 남긴다 */
-function kidNavSave(){
-  if(HIST.restoring) return;
+function kidNavSave(force){
+  /* 뒤로가기 복원 중에는 주소를 건드리지 않는다 — 단, 페이지를 닫을 때(hideKidPage)는 지금 탭으로 맞춘다 */
+  if(HIST.restoring && !force) return;
   try{
     var n = kidOpen? kidTab : activeTab;
     localStorage.setItem(LS_LAST_TAB, n);
@@ -10542,9 +10543,9 @@ function showKidPage(tab){
   kidTab=kidTabName(tab);
   if(kidTab==='memo') memoOpenId='';
   if(kidTab==='exp') memoOpenId='';
+  if(!was) histPushNav(); else histReplaceNav();   /* #170 먼저 history 칸을 만든 뒤 그리기 — 연 직후 주소(#책장)가 이전 칸을 덮지 않게 */
   renderKid();
   kidScrollTop();
-  if(!was) histPushNav(); else histReplaceNav();
 }
 function hideKidPage(){
   if(typeof memoOrderMode!=='undefined' && memoOrderMode){
@@ -10567,7 +10568,7 @@ function hideKidPage(){
   if($('kidPage')) $('kidPage').hidden=true;
   /* #170 페이지를 닫으면 그 안의 책장·음식 뷰도 함께 감춘다 (다시 열 때 renderKid 가 켠다) */
   ['view-shelf','view-food'].forEach(function(id){ var el=$(id); if(el) el.hidden=true; });
-  kidNavSave();
+  kidNavSave(true);   /* 페이지가 닫히면 주소도 지금(기록/퀘스트) 탭으로 */
 }
 function closeKidPage(){
   if(!kidOpen) return;
