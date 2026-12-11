@@ -10573,7 +10573,8 @@ function hideKidPage(){
 function closeKidPage(){
   if(!kidOpen) return;
   var st=history.state;
-  if(st && st.ldy && st.kid && !HIST.restoring && !HIST.closing){
+  /* #170 새로고침·딥링크로 페이지가 첫 화면이 된 경우(base 칸)에는 back 이 페이지를 못 닫으므로 바로 닫는다 */
+  if(st && st.ldy && st.kid && !st.base && !HIST.restoring && !HIST.closing){
     HIST.closing=true;
     try{ history.back(); return; }catch(e){ HIST.closing=false; }
   }
