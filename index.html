@@ -2505,6 +2505,14 @@ body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior
 .qdet-row .wem{font-weight:700;color:var(--muted);font-size:11px}
 .qdet-row .mchip2{flex:0 0 auto;font-size:10.5px;font-weight:900;border-radius:99px;padding:2px 7px;background:var(--teal-soft);color:var(--teal-3);white-space:nowrap}
 .qdet-row .mchip2.rep{background:#eef1f5;color:#5b6577}
+/* #169 Pathways A세트·B세트 줄 배지 — A는 파랑, B는 주황 */
+.qdet-row .mchip2.pset{font-size:10px;padding:2px 6px;letter-spacing:-.2px;background:#e7f2ff;color:#1f5fa8;border:1px solid #cfe4fb}
+.qdet-row .mchip2.pset.pset-b{background:#fff1e0;color:#9a5410;border:1px solid #f6dcc0}
+.qchip.pset-a{background:#e7f2ff;color:#1f5fa8}
+.qchip.pset-b{background:#fff1e0;color:#9a5410}
+.qchip.pset-all{background:#eef1f5;color:#4a5768}
+.qchip.pset-done{background:#e6fff6;color:#0b7d5c}
+.qchip.pbonus{background:#fff4dd;color:#8a6410}
 .qdet-row .pp{flex:0 0 auto;font-size:11px;font-weight:900;color:#6d5bd0;white-space:nowrap}
 /* #168 한자 출처 배지 — 익힘(카드)과 풀기(문제)를 글자·색 둘 다로 나눔 */
 .qdet-row .hjsrc{flex:0 0 auto;font-size:10px;font-weight:900;line-height:1.25;border-radius:99px;padding:2px 6px;white-space:nowrap;letter-spacing:-.2px}
@@ -19185,6 +19193,8 @@ function qTodayWordAct(book){
     var e = pick(w);
     if(lb.indexOf('🎤') === 0) e.say++; else e.write++;
     if(lb.indexOf('(반복)') >= 0) e.reps++;
+    /* #169 포인트 내역 라벨에 적힌 세트 — 단어장에서 지운 단어도 라벨로 남는다 */
+    if(!e.lset && book === 'pathways'){ var sl = qPathSetOfLabel(lb); if(sl) e.lset = sl; }
     e.rows++;
     e.pts += Math.round(Number(h.delta) || 0);
   });
@@ -19301,6 +19311,80 @@ function qTodayStats(){
   var today = qIsoDay(Date.now());
   return {today:today, path:qTodayWordAct('pathways'), rp:qTodayWordAct('reading_planet'),
           hanja:qTodayHanja(today), mis:qTodayMisRows(today)};
+}
+
+/* ══ #169 Pathways A세트·B세트 — 오늘 한 단어가 어느 세트인지 ═══════════════
+   류류님(2026-12-11): “요것도 a세트인지 전체인지 모르겠엉 ㅠ” (📊 오늘 래현이 → 📘 Pathways)
+   · 래현 퀘스트 pathScope() 와 같은 나눔 — 한 묶음의 단어를 순서대로
+     앞 10개 = A세트, 그 뒤 = B세트 (10개 이하 묶음은 나누지 않고 ‘전체’ 하나).
+   · 위치는 words 배열 안 순서(래현이 앱과 같은 배열). 포인트 내역 라벨에도
+     ‘Pathways (UNIT 7 · A세트)’처럼 적혀 오므로 그게 있으면 그것을 먼저 믿는다. */
+var Q_PATH_SET_N = 10;
+function qPathSetOfLabel(lb){
+  var s = String(lb || '');
+  if(s.indexOf('Pathways') < 0) return '';
+  if(s.indexOf('A세트') >= 0) return 'A';
+  if(s.indexOf('B세트') >= 0) return 'B';
+  return '';
+}
+function qPathUnitWords(unit){
+  var st = QST.state || {};
+  var words = Array.isArray(st.words) ? st.words : [];
+  var u = String(unit || '').trim();
+  return words.filter(function(w){
+    return w && (w.book || 'pathways') === 'pathways' && !w.hidden
+        && String(w.unit || '').trim() === u;
+  });
+}
+function qPathSetOf(w){
+  var base = qPathUnitWords(w && w.unit), idx = -1;
+  for(var i = 0; i < base.length; i++){
+    if(w && w.id && base[i].id === w.id){ idx = i; break; }
+  }
+  if(idx < 0){
+    var t = qNorm(w && w.w);
+    for(var j = 0; j < base.length && t; j++){ if(qNorm(base[j].w) === t){ idx = j; break; } }
+  }
+  var split = base.length > Q_PATH_SET_N;
+  var set = (split && idx >= 0) ? (idx < Q_PATH_SET_N ? 'A' : 'B') : '';
+  var size = !split ? base.length
+           : (idx >= 0 && idx >= Q_PATH_SET_N ? base.length - Q_PATH_SET_N : Q_PATH_SET_N);
+  return {set:set, idx:idx, size:size, total:base.length, split:split};
+}
+/* 오늘 받은 Pathways 세트 완주 보너스 — 🎉 Pathways A세트 완료 보너스 +30P · 🎉 Pathways 전체 완료 보너스 +30P */
+function qPathBonusActs(today){
+  var st = QST.state || {};
+  var out = [];
+  (Array.isArray(st.history) ? st.history : []).forEach(function(h){
+    if(!h || qIsoDay(h.at) !== today) return;
+    var s = String(h.label || '');
+    if(s.indexOf('🎉') !== 0 || s.indexOf('Pathways') < 0 || s.indexOf('보너스') < 0) return;
+    var name = s.replace(/^🎉\s*/, '').replace(/\s*완료\s*보너스.*$/, '').trim();   /* ‘Pathways A세트’ */
+    var scope = '';
+    if(name.indexOf('A세트') >= 0) scope = 'A';
+    else if(name.indexOf('B세트') >= 0) scope = 'B';
+    else if(name.indexOf('전체') >= 0) scope = 'all';
+    else scope = name.replace(/^Pathways\s*/, '').trim();                          /* ‘UNIT 7’ */
+    out.push({scope:scope, name:name, pts:Math.round(Number(h.delta) || 0), at:h.at});
+  });
+  out.sort(function(a, b){ return (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0); });
+  return out;
+}
+function qPathBonusText(b){
+  var t = b.scope === 'A' ? 'A세트' : b.scope === 'B' ? 'B세트'
+        : (b.scope === 'all' ? 'Pathways 전체' : (b.scope || '세트'));
+  return '🎉 ' + t + ' 완주' + (b.pts ? ' +' + qNum(b.pts) + 'P' : '');
+}
+/* 한 묶음 안에서 오늘 A·B·전체를 몇 개 했는지 — 묶음 이름은 그 줄의 단어에서 직접 읽는다 */
+function qPathUnitStat(u){
+  var items = u.items || [];
+  var unitKey = items.length && items[0].w ? (items[0].w.unit || '') : (u.unit || '');
+  var total = qPathUnitWords(unitKey).length, a = 0, b = 0, none = 0;
+  items.forEach(function(e){
+    var k = e.lset || qPathSetOf(e.w).set || '';
+    if(k === 'A') a++; else if(k === 'B') b++; else none++;
+  });
+  return {total:total, split:total > Q_PATH_SET_N, a:a, b:b, none:none, n:u.n};
 }
 
 /* ── #160 미션 이름을 '📋 오늘의 미션'으로 (2026-12-09) · 오늘 숙제장처럼 최대 10개 ──
@@ -20155,26 +20239,50 @@ function qStatSheet(kind){
   if(kind === 'path' || kind === 'rp'){
     var d = (kind === 'path') ? s.path : s.rp;
     var d0 = (kind === 'path') ? s.path : s.rp;
+    var pBonus = (kind === 'path') ? qPathBonusActs(s.today) : [];
+    var splitUnit = false;
+    if(kind === 'path'){ d.units.forEach(function(u){ if(qPathUnitStat(u).split) splitUnit = true; }); }
     var chipsArr = [['오늘 ' + d0.n + '개', 'ok']];
     if(d0.firstN) chipsArr.push(['처음 ' + d0.firstN + '개', '']);
     if(d0.reps) chipsArr.push(['반복 연습 ' + d0.reps + '회', '']);
     if(d0.pts) chipsArr.push(['+' + qNum(d0.pts) + 'P', '']);
     body += '<div class="sheet-block">'
       + qStatChips(chipsArr)
+      + ((pBonus.length)
+          ? '<div class="qdet-meta" style="margin-top:6px">' + pBonus.map(function(b){
+              return '<span class="qchip pbonus">' + esc(qPathBonusText(b)) + '</span>';
+            }).join('') + '</div>'
+          : '')
       + '<div class="qhint2" style="margin-top:6px">' + (kind === 'path' ? '말하기 통과' : '쓰기·말하기 통과')
-      + '한 단어를 세요 — 처음 통과한 단어도, 다시 연습한 단어도 함께 들어가요.</div></div>';
+      + '한 단어를 세요 — 처음 통과한 단어도, 다시 연습한 단어도 함께 들어가요.'
+      + (splitUnit ? '<br><b>A세트</b> = 묶음 앞 10개, <b>B세트</b> = 그 뒤 · 숫자는 오늘 한 단어 수예요.' : '')
+      + '</div></div>';
     if(!d.n){
       body += '<div class="sheet-block"><div class="qdet-empty">오늘 ' + names[kind] + ' 기록이 아직 없어요.<br>래현이가 앱에서 하면 바로 여기 보여요.</div></div>';
     }else{
       d.units.forEach(function(u){
+        var ustat = qPathUnitStat(u);
         body += '<div class="sheet-block"><h3>' + esc(u.unit) + ' · ' + u.n + '개</h3>';
+        /* #169 이 묶음에서 오늘 A세트·B세트·전체를 몇 개 했는지 한 줄로 */
+        if(kind === 'path' && ustat.total){
+          var ucs = [];
+          if(ustat.split){
+            var bsz = ustat.total - Q_PATH_SET_N;
+            ucs.push([(ustat.a >= Q_PATH_SET_N ? '🎉 ' : '') + '오늘 A세트 ' + ustat.a + '/' + Q_PATH_SET_N, 'pset-a' + (ustat.a >= Q_PATH_SET_N ? ' pset-done' : '')]);
+            ucs.push([(ustat.b >= bsz ? '🎉 ' : '') + '오늘 B세트 ' + ustat.b + '/' + bsz, 'pset-b' + (ustat.b >= bsz ? ' pset-done' : '')]);
+          }
+          ucs.push([(u.n >= ustat.total ? '🎉 ' : '') + '오늘 전체 ' + u.n + '/' + ustat.total, 'pset-all' + (u.n >= ustat.total ? ' pset-done' : '')]);
+          body += qStatChips(ucs);
+        }
         u.items.forEach(function(e){
           var modes = [];
           if(e.say) modes.push('🎤 ' + e.say);
           if(e.write) modes.push('✍️ ' + e.write);
+          var sk = (kind === 'path') ? (e.lset || qPathSetOf(e.w).set || '') : '';
           body += '<div class="qdet-row">'
             + '<span class="w">' + esc(e.w.w || '')
             + ((e.w.p || e.w.d) ? ' <span class="wem">' + esc([e.w.p, e.w.d].filter(function(x){ return !!x; }).join(' · ')) + '</span>' : '') + '</span>'
+            + (sk ? '<span class="mchip2 pset' + (sk === 'B' ? ' pset-b' : '') + '">' + sk + '세트</span>' : '')
             + (e.reps ? '<span class="mchip2 rep">반복 ' + e.reps + '</span>' : '<span class="mchip2">처음</span>')
             + '<span class="mchip2 rep">' + (modes.join(' · ') || '—') + '</span>'
             + '<span class="pp">' + (e.pts ? '+' + qNum(e.pts) + 'P' : '') + '</span></div>';
