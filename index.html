@@ -1473,9 +1473,13 @@ body.kb-open .backdrop-fs .sheet{padding-bottom:calc(8px + var(--kb,0px))}
 .kid-tt{flex:1;min-width:0}
 .kid-tt b{display:block;font-size:16px;font-weight:900;letter-spacing:-.02em;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kid-tt span{display:block;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.8);margin-top:1px}
-.kid-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:7px;background:rgba(255,255,255,.16);border-radius:11px;padding:3px}
-.kid-tab{height:31px;border-radius:8px;font-size:12px;font-weight:800;color:rgba(255,255,255,.86);display:flex;align-items:center;justify-content:center;gap:4px}
-@media (max-width:380px){ .kid-tab{font-size:11px;gap:2px;letter-spacing:-.03em} }
+/* #170 래니😚 페이지 5탭(성장·메모장·체험·책장·음식)이 360px에서도 한 줄에 들어가게 */
+.kid-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:7px;background:rgba(255,255,255,.16);border-radius:11px;padding:3px}
+.kid-tab{height:31px;min-width:0;border-radius:8px;font-size:11.5px;font-weight:800;color:rgba(255,255,255,.86);display:flex;align-items:center;justify-content:center;gap:3px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden}
+@media (max-width:380px){ .kid-tab{font-size:10.5px;gap:2px;letter-spacing:-.04em} }
+@media (max-width:339px){ .kid-tab{font-size:9.5px;letter-spacing:-.05em} }
+/* #170 책장·음식이 페이지 안으로 와도 카드 사이 여백은 기존 보기와 같게 */
+#kidPaneShelf>#view-shelf,#kidPaneFood>#view-food{gap:9px}
 .kid-tab.on{background:#fff;color:var(--teal-3);box-shadow:0 3px 10px -4px rgba(0,0,0,.28)}
 .kid-body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 11px calc(16px + var(--safe-b));display:flex;flex-direction:column;gap:9px}
 .kid-pane{display:flex;flex-direction:column;gap:9px}
@@ -1569,8 +1573,8 @@ body.kb-open .backdrop-fs .sheet{padding-bottom:calc(8px + var(--kb,0px))}
 .g-tip:after{content:'';position:absolute;left:var(--ax,50%);bottom:-3.5px;width:8px;height:8px;background:rgba(24,34,46,.96);transform:translateX(-4px) rotate(45deg);border-radius:1px}
 .g-tip.below:after{bottom:auto;top:-3.5px}
 .g-hint{font-size:9px;font-weight:800;color:var(--muted)}
-/* #30 상단 탭 3개 (기록 · 책장 · 음식) */
-.tabs{grid-template-columns:repeat(3,1fr)}
+/* #30 상단 탭 3개 (기록 · 책장 · 음식) → #170 메인 탭 2개 (기록 · 퀘스트), 책장·음식은 래니😚 안으로 */
+.tabs{grid-template-columns:repeat(2,1fr)}
 #tabRecord .tl{letter-spacing:-.03em}
 /* #26 메모장 상단 슬림 바 (흰 카드 없이 폴더 칩 + 새 메모) */
 .memo-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -1662,8 +1666,8 @@ body.memo-order #memoBody{padding-bottom:64px}
 #tabRecord .tl{letter-spacing:-.01em}
 
 /* ══ 2026-11-26 (#42~#48) ══ */
-/* 탭 3개(기록 · 책장 · 음식) — 🧭 체험은 래니😚 페이지 안으로 (#71) */
-.tabs{grid-template-columns:repeat(3,1fr)}
+/* 탭 3개(기록 · 책장 · 음식) — 🧭 체험은 래니😚 페이지 안으로 (#71) → #170 메인 탭 2개(기록·퀘스트) */
+.tabs{grid-template-columns:repeat(2,1fr)}
 
 /* #45 상단: 달력 옆 미니 Today 요약 + 날짜 이동 줄을 아래로 */
 .td-mini{border:1px solid var(--line);border-radius:10px;background:#fff;padding:5px 7px 6px;display:flex;flex-direction:column;gap:2px;overflow:hidden;min-height:156px}
@@ -2390,8 +2394,8 @@ body.bx-dragging,body.bx-dragging *{user-select:none !important;-webkit-user-sel
   .read-sec .txt .szp3{font-size:1.56em !important}
   .read-sec .txt .szp4{font-size:1.8em !important}
 }
-/* ── 👾 래현 퀘스트 탭이 들어가며 상단 탭 4개(기록·책장·음식·퀘스트) ── */
-.tabs{grid-template-columns:repeat(4,1fr)}
+/* ── 👾 래현 퀘스트 탭이 들어가며 상단 탭 4개(기록·책장·음식·퀘스트) → #170 메인 탭 2개(기록·퀘스트) ── */
+.tabs{grid-template-columns:repeat(2,1fr)}
 /* #152 👾 퀘스트 글자 옆 작은 N 배지 — 래현이 신청·항의가 기다릴 때만 */
 .qnav-n{display:none;min-width:15px;height:15px;padding:0 3px;border-radius:99px;background:#ff3b1d;color:#fff;
   font-size:10px;font-weight:900;line-height:15px;letter-spacing:0;text-align:center;white-space:nowrap;
@@ -2752,8 +2756,6 @@ select.qin{-webkit-appearance:none;appearance:none;background-image:none;padding
     </div>
     <div class="tabs" role="tablist" aria-label="학습노트 모드">
       <button class="tab active" id="tabRecord" data-tab="record" role="tab" aria-selected="true" title="한 번 더 누르면 쓰기 ↔ 보기"><span class="tl tl-long">📝 기록</span><span class="tl tl-short">📝 기록</span></button>
-      <button class="tab" id="tabShelf" data-tab="shelf" role="tab" aria-selected="false"><span class="tl tl-long">📚 책장</span><span class="tl tl-short">📚 책장</span></button>
-      <button class="tab" id="tabFood" data-tab="food" role="tab" aria-selected="false"><span class="tl tl-long">🍳 음식</span><span class="tl tl-short">🍳 음식</span></button>
       <button class="tab" id="tabQuest" data-tab="quest" role="tab" aria-selected="false"><span class="tl tl-long">👾 퀘스트</span><span class="tl tl-short">👾 퀘스트</span><span class="qnav-n" id="tabQuestN" aria-hidden="true"></span></button>
     </div>
     <!-- #116·#142 스크롤로 상단 바가 접힐 때 — 가려진 탭 대신 지금 날짜 + 전날(‹)·다음날(›) -->
@@ -2778,6 +2780,8 @@ select.qin{-webkit-appearance:none;appearance:none;background-image:none;padding
         <button class="kid-tab on" id="kidTabGrowth" type="button" data-kid="growth" role="tab" aria-selected="true">📏 성장</button>
         <button class="kid-tab" id="kidTabMemo" type="button" data-kid="memo" role="tab" aria-selected="false">📝 메모장</button>
         <button class="kid-tab" id="kidTabExp" type="button" data-kid="exp" role="tab" aria-selected="false">🧭 체험</button>
+        <button class="kid-tab" id="kidTabShelf" type="button" data-kid="shelf" role="tab" aria-selected="false">📚 책장</button>
+        <button class="kid-tab" id="kidTabFood" type="button" data-kid="food" role="tab" aria-selected="false">🍳 음식</button>
       </div>
     </div>
     <div class="kid-body">
@@ -2826,6 +2830,89 @@ select.qin{-webkit-appearance:none;appearance:none;background-image:none;padding
             </div>
           </div>
           <div id="expBody"></div>
+        </section>
+      </div>
+      <!-- #170 📚 책장 · 🍳 음식 — 메인 탭에서 빼고 래니😚 페이지 안으로 옮겼다 (기능·데이터 그대로) -->
+      <div class="kid-pane" id="kidPaneShelf" hidden>
+        <!-- ══ 책장 ══ -->
+        <section id="view-shelf" hidden>
+          <div class="card shelf-top">
+            <div class="cv-tabs" role="tablist" aria-label="책장 보기" id="shTabs" style="margin-bottom:7px">
+              <button class="cv-tab on" id="shTabBook" type="button" data-sh="book" role="tab" aria-selected="true">📚 책</button>
+              <button class="cv-tab" id="shTabVideo" type="button" data-sh="video" role="tab" aria-selected="false">🎬 영상</button>
+            </div>
+            <div class="shelf-subrow">
+              <div class="sub-tabs" role="tablist" aria-label="목록 고르기" id="shSubTabs"></div>
+              <div class="shelf-sum shelf-sum-row" id="shelfSum"><b>0권</b><span>누적 0회</span></div>
+            </div>
+            <form class="shelf-form" id="shelfForm" autocomplete="off">
+              <input class="inp" id="shelfQuery" type="search" placeholder="제목·저자로 찾기" maxlength="40" enterkeyhint="search" aria-label="책장에서 찾기">
+              <button class="btn-line teal" id="shelfAdd" type="button">＋ 책 추가</button>
+              <div class="wish-tools" id="wishTools" hidden>
+                <button class="mini-btn" type="button" data-wishadd>＋ 찜하기</button>
+                <button class="mini-btn" type="button" data-wishsel aria-pressed="false">☑️ 선택</button>
+                <button class="mini-btn" type="button" data-wishjson aria-label="목록 JSON 불러오기">⬆️ JSON</button>
+              </div>
+              <div class="shelf-tools" id="shelfTools">
+                <button class="mini-btn" id="shelfSelBtn" type="button" aria-pressed="false" title="여러 개를 골라 합치거나 지우기">☑️ 선택</button>
+              </div>
+            </form>
+            <div class="wish-folds" id="wishFolds" hidden></div>
+            <div class="shelf-linerow">
+            <div class="shelf-lang" id="shelfLang" role="group" aria-label="책장 거르기">
+              <button class="lchip on" type="button" data-lang="all" aria-pressed="true">전체</button>
+              <button class="lchip" type="button" data-lang="kr" aria-pressed="false">한글책</button>
+              <button class="lchip" type="button" data-lang="en" aria-pressed="false">영어책</button>
+            </div>
+            <div class="shelf-lang" id="shVideoFilter" role="group" aria-label="영상 거르기" hidden>
+              <button class="lchip on" type="button" data-vfilter="all" aria-pressed="true">전체</button>
+              <button class="lchip" type="button" data-vfilter="yt" aria-pressed="false">▶️ 유튜브</button>
+              <button class="lchip" type="button" data-vfilter="movie" aria-pressed="false">🎬 영화·시리즈</button>
+              <button class="lchip" type="button" data-vfilter="channel" aria-pressed="false">📺 채널별</button>
+            </div>
+            <div class="shelf-sort" id="shelfSortRow">
+              <select id="shelfSort" aria-label="책장 정렬">
+                <option value="new">최신순</option>
+                <option value="old">오래된순</option>
+                <option value="name">이름순</option>
+                <option value="rate">별점순</option>
+                <option value="count">많이 본 순</option>
+              </select>
+            </div>
+            </div>
+          </div>
+          <div id="shelfBody"></div>
+          <div id="wishBody" hidden></div>
+          <div class="sel-bar" id="shelfSelBar" hidden>
+            <button class="merge" type="button" data-selact="merge">🔗 합치기 (0개)</button>
+            <button class="del" type="button" data-selact="del">🗑 삭제 (0개)</button>
+            <button class="x" type="button" data-selact="cancel" aria-label="선택 취소">✕</button>
+          </div>
+        </section>
+
+        
+      </div>
+      <div class="kid-pane" id="kidPaneFood" hidden>
+        <!-- ══ 음식 · 레시피 ══ -->
+        <section id="view-food" hidden>
+          <div class="card shelf-top" id="foodTop">
+            <div class="memo-top">
+              <div class="shelf-sum" id="recipeSum"><b>🍳 0개</b><span>레시피를 모아 두면 초보도 바로 따라 해요</span></div>
+              <button class="btn-line teal" id="recipeAdd" type="button">＋ 레시피</button>
+            </div>
+            <div class="shelf-linerow" id="recipeSortRow">
+              <div class="wish-folds" id="recipeFolds" hidden style="margin:0"></div>
+              <div class="shelf-sort"><span class="sort-dec" aria-hidden="true">▾</span>
+                <select id="recipeSort" aria-label="레시피 정렬">
+                  <option value="new">최신순</option>
+                  <option value="count">많이 해본 순</option>
+                  <option value="recent">최근 만든 순</option>
+                  <option value="never">아직 안 해본 것</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div id="recipeBody"></div>
         </section>
       </div>
     </div>
@@ -2989,84 +3076,6 @@ select.qin{-webkit-appearance:none;appearance:none;background-image:none;padding
       </div>
     </section>
 
-    <!-- ══ 책장 ══ -->
-    <section id="view-shelf" hidden>
-      <div class="card shelf-top">
-        <div class="cv-tabs" role="tablist" aria-label="책장 보기" id="shTabs" style="margin-bottom:7px">
-          <button class="cv-tab on" id="shTabBook" type="button" data-sh="book" role="tab" aria-selected="true">📚 책</button>
-          <button class="cv-tab" id="shTabVideo" type="button" data-sh="video" role="tab" aria-selected="false">🎬 영상</button>
-        </div>
-        <div class="shelf-subrow">
-          <div class="sub-tabs" role="tablist" aria-label="목록 고르기" id="shSubTabs"></div>
-          <div class="shelf-sum shelf-sum-row" id="shelfSum"><b>0권</b><span>누적 0회</span></div>
-        </div>
-        <form class="shelf-form" id="shelfForm" autocomplete="off">
-          <input class="inp" id="shelfQuery" type="search" placeholder="제목·저자로 찾기" maxlength="40" enterkeyhint="search" aria-label="책장에서 찾기">
-          <button class="btn-line teal" id="shelfAdd" type="button">＋ 책 추가</button>
-          <div class="wish-tools" id="wishTools" hidden>
-            <button class="mini-btn" type="button" data-wishadd>＋ 찜하기</button>
-            <button class="mini-btn" type="button" data-wishsel aria-pressed="false">☑️ 선택</button>
-            <button class="mini-btn" type="button" data-wishjson aria-label="목록 JSON 불러오기">⬆️ JSON</button>
-          </div>
-          <div class="shelf-tools" id="shelfTools">
-            <button class="mini-btn" id="shelfSelBtn" type="button" aria-pressed="false" title="여러 개를 골라 합치거나 지우기">☑️ 선택</button>
-          </div>
-        </form>
-        <div class="wish-folds" id="wishFolds" hidden></div>
-        <div class="shelf-linerow">
-        <div class="shelf-lang" id="shelfLang" role="group" aria-label="책장 거르기">
-          <button class="lchip on" type="button" data-lang="all" aria-pressed="true">전체</button>
-          <button class="lchip" type="button" data-lang="kr" aria-pressed="false">한글책</button>
-          <button class="lchip" type="button" data-lang="en" aria-pressed="false">영어책</button>
-        </div>
-        <div class="shelf-lang" id="shVideoFilter" role="group" aria-label="영상 거르기" hidden>
-          <button class="lchip on" type="button" data-vfilter="all" aria-pressed="true">전체</button>
-          <button class="lchip" type="button" data-vfilter="yt" aria-pressed="false">▶️ 유튜브</button>
-          <button class="lchip" type="button" data-vfilter="movie" aria-pressed="false">🎬 영화·시리즈</button>
-          <button class="lchip" type="button" data-vfilter="channel" aria-pressed="false">📺 채널별</button>
-        </div>
-        <div class="shelf-sort" id="shelfSortRow">
-          <select id="shelfSort" aria-label="책장 정렬">
-            <option value="new">최신순</option>
-            <option value="old">오래된순</option>
-            <option value="name">이름순</option>
-            <option value="rate">별점순</option>
-            <option value="count">많이 본 순</option>
-          </select>
-        </div>
-        </div>
-      </div>
-      <div id="shelfBody"></div>
-      <div id="wishBody" hidden></div>
-      <div class="sel-bar" id="shelfSelBar" hidden>
-        <button class="merge" type="button" data-selact="merge">🔗 합치기 (0개)</button>
-        <button class="del" type="button" data-selact="del">🗑 삭제 (0개)</button>
-        <button class="x" type="button" data-selact="cancel" aria-label="선택 취소">✕</button>
-      </div>
-    </section>
-
-    <!-- ══ 음식 · 레시피 ══ -->
-    <section id="view-food" hidden>
-      <div class="card shelf-top" id="foodTop">
-        <div class="memo-top">
-          <div class="shelf-sum" id="recipeSum"><b>🍳 0개</b><span>레시피를 모아 두면 초보도 바로 따라 해요</span></div>
-          <button class="btn-line teal" id="recipeAdd" type="button">＋ 레시피</button>
-        </div>
-        <div class="shelf-linerow" id="recipeSortRow">
-          <div class="wish-folds" id="recipeFolds" hidden style="margin:0"></div>
-          <div class="shelf-sort"><span class="sort-dec" aria-hidden="true">▾</span>
-            <select id="recipeSort" aria-label="레시피 정렬">
-              <option value="new">최신순</option>
-              <option value="count">많이 해본 순</option>
-              <option value="recent">최근 만든 순</option>
-              <option value="never">아직 안 해본 것</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <div id="recipeBody"></div>
-    </section>
-
     <!-- ══ 👾 래현 퀘스트 (엄마 관리) ══ -->
     <section id="view-quest" hidden>
       <div id="qBody"></div>
@@ -3195,12 +3204,22 @@ function uiRestore(){
 /* #161 새로고침해도 보던 탭 그대로 — 주소 해시(#quest)와 localStorage 둘 다에 남긴다.
    (기존 uiRestore 는 quest 를 몰라 새로고침하면 기록 탭으로 돌아갔다) */
 var LS_LAST_TAB='rh_diary_last_tab';
-var TABS_OK=/^(write|read|shelf|food|quest)$/;
+var TABS_OK=/^(write|read|shelf|food|quest|growth|memo|exp)$/;
 function lastTabSave(name){
   try{ localStorage.setItem(LS_LAST_TAB, name); }catch(e){}
   try{
     var h='#'+name;
     /* history.state(뒤로가기 기록)는 그대로 두고 주소만 바꿔요 */
+    if(String(location.hash||'') !== h) history.replaceState(history.state, '', h);
+  }catch(e){}
+}
+/* #170 래니😚 페이지 안 탭(성장·메모장·체험·책장·음식)까지 주소 #해시·localStorage 에 남긴다 */
+function kidNavSave(){
+  if(HIST.restoring) return;
+  try{
+    var n = kidOpen? kidTab : activeTab;
+    localStorage.setItem(LS_LAST_TAB, n);
+    var h='#'+n;
     if(String(location.hash||'') !== h) history.replaceState(history.state, '', h);
   }catch(e){}
 }
@@ -10402,7 +10421,7 @@ function applyNavState(s){
       else hideKidPage();
       changed=true;
     }
-    if(s.tab && s.tab!=='memo' && s.tab!==activeTab){ switchTab(s.tab); changed=true; }
+    if(s.tab && /^(write|read|quest)$/.test(String(s.tab)) && s.tab!==activeTab){ switchTab(s.tab); changed=true; }
     if(typeof s.memo==='string' && (s.memo||'')!==memoOpenId && kidOpen && kidTab==='memo'){
       memoOpenId=s.memo||''; renderMemo(); changed=true;
     }
@@ -10484,28 +10503,37 @@ function closeSheet(internal){
 
 /* ────────────────────────────── 🧒 아이 페이지 (래니😚 → 📏 성장 · 📝 메모장 · 🧭 체험) ────────────────────────────── */
 var kidOpen=false, kidTab='growth';
-var KID_TABS={growth:1, memo:1, exp:1};
+/* #170 📚 책장 · 🍳 음식도 래니😚 페이지 안 탭이 됐다 (메인 탭은 기록·퀘스트 2개) */
+var KID_TABS={growth:1, memo:1, exp:1, shelf:1, food:1};
+var KID_ORDER=['growth','memo','exp','shelf','food'];
+var KID_SUB={exp:'잠수네 체험·캠프 모음', shelf:'📚 책장 · 🎬 영상 모음', food:'🍳 레시피 모음'};
 function kidTabName(t){ return KID_TABS[t]? t : 'growth'; }
+function kidCap(t){ return t.charAt(0).toUpperCase()+t.slice(1); }
+function kidPaneOf(t){ return $('kidPane'+kidCap(t)); }
+function kidTabOf(t){ return $('kidTab'+kidCap(t)); }
+function kidScrollTop(){ var kb=$('kidPage')? $('kidPage').querySelector('.kid-body') : null; if(kb) kb.scrollTop=0; }
 function renderKid(){
   var pg=$('kidPage'); if(!pg) return;
   pg.hidden=!kidOpen;
   if(!kidOpen) return;
   kidTab=kidTabName(kidTab);
-  ['growth','memo','exp'].forEach(function(k){
-    var btn=$(k==='growth'? 'kidTabGrowth' : (k==='memo'? 'kidTabMemo':'kidTabExp'));
-    var on=(kidTab===k);
+  KID_ORDER.forEach(function(k){
+    var btn=kidTabOf(k), on=(kidTab===k);
     if(btn){ btn.classList.toggle('on', on); btn.setAttribute('aria-selected', on?'true':'false'); }
-    var pane=$(k==='growth'? 'kidPaneGrowth' : (k==='memo'? 'kidPaneMemo':'kidPaneExp'));
+    var pane=kidPaneOf(k);
     if(pane) pane.hidden=!on;
   });
   var nm=state.child.name||'우리 아이';
   if($('kidName')) $('kidName').textContent=nm+'😚';
   var latest=gLatest(), mo=latest? gMonthsOn(latest.date) : null;
   var sub=[state.child.grade||'', mo!=null? '만 '+gAgeText(mo) : '', '기록 '+growthList().length+'개'].filter(Boolean).join(' · ');
-  if($('kidSub')) $('kidSub').textContent=(kidTab==='exp')? '잠수네 체험·캠프 모음' : sub;
+  if($('kidSub')) $('kidSub').textContent=KID_SUB[kidTab]||sub;
   if(kidTab==='growth') renderGrowth();
   else if(kidTab==='exp') renderExp();
+  else if(kidTab==='shelf'){ if($('view-shelf')) $('view-shelf').hidden=false; renderShelf(); }
+  else if(kidTab==='food'){ if($('view-food')) $('view-food').hidden=false; renderFood(); }
   else { if($('view-memo')) $('view-memo').hidden=false; renderMemo(); }
+  kidNavSave();
 }
 function showKidPage(tab){
   if(activeTab==='write') flushAutoSave();   /* #130 다른 화면으로 넘어가기 전에 쓰던 글 확정 */
@@ -10515,6 +10543,7 @@ function showKidPage(tab){
   if(kidTab==='memo') memoOpenId='';
   if(kidTab==='exp') memoOpenId='';
   renderKid();
+  kidScrollTop();
   if(!was) histPushNav(); else histReplaceNav();
 }
 function hideKidPage(){
@@ -10523,8 +10552,22 @@ function hideKidPage(){
     document.body.classList.remove('memo-order');
     var mob=$('memoOrderBar'); if(mob) mob.hidden=true;
   }
+  /* #170 책장·음식이 페이지 안으로 와서 — 나갈 때 다중 선택을 풀어 둔다 */
+  if(typeof shelfSelectMode!=='undefined' && shelfSelectMode){
+    shelfSelectMode=false; shelfSel={};
+    document.body.classList.remove('shelf-sel','sel-mode');
+    var sbar=$('shelfSelBar'); if(sbar) sbar.hidden=true;
+  }
+  if(typeof wishSelectMode!=='undefined' && wishSelectMode){
+    wishSelectMode=false; wishSel={};
+    document.body.classList.remove('wish-sel');
+    var wbar=$('wishSelBar'); if(wbar) wbar.hidden=true;
+  }
   kidOpen=false;
   if($('kidPage')) $('kidPage').hidden=true;
+  /* #170 페이지를 닫으면 그 안의 책장·음식 뷰도 함께 감춘다 (다시 열 때 renderKid 가 켠다) */
+  ['view-shelf','view-food'].forEach(function(id){ var el=$(id); if(el) el.hidden=true; });
+  kidNavSave();
 }
 function closeKidPage(){
   if(!kidOpen) return;
@@ -11775,14 +11818,13 @@ function syncTabUI(name){
     var lab=recordTabLabel(isRec? name : recordLast);
     rt.innerHTML='<span class="tl tl-long">'+lab+'</span><span class="tl tl-short">'+lab+'</span>';
   }
-  if($('tabShelf')){ $('tabShelf').classList.toggle('active', name==='shelf'); $('tabShelf').setAttribute('aria-selected', name==='shelf'?'true':'false'); }
   if($('tabMemo')){ $('tabMemo').classList.toggle('active', name==='memo'); $('tabMemo').setAttribute('aria-selected', name==='memo'?'true':'false'); }
-  if($('tabFood')){ $('tabFood').classList.toggle('active', name==='food'); $('tabFood').setAttribute('aria-selected', name==='food'?'true':'false'); }
   if($('tabQuest')){ $('tabQuest').classList.toggle('active', name==='quest'); $('tabQuest').setAttribute('aria-selected', name==='quest'?'true':'false'); }
   if($('view-write')) $('view-write').hidden = name!=='write';
   if($('view-read')) $('view-read').hidden = name!=='read';
-  if($('view-shelf')) $('view-shelf').hidden = name!=='shelf';
-  if($('view-food')) $('view-food').hidden = name!=='food';
+  /* #170 📚 책장·🍳 음식은 래니😚 페이지 안에서만 보인다 */
+  if($('view-shelf')) $('view-shelf').hidden = !(kidOpen && kidTab==='shelf');
+  if($('view-food')) $('view-food').hidden = !(kidOpen && kidTab==='food');
   if($('view-quest')) $('view-quest').hidden = name!=='quest';
   /* #71 🧭 체험는 메인 탭에서 빠져 래니😚 페이지 안에서 열린다 (view-exp 는 kidPaneExp 안) */
   /* 달력은 쓰기·보기 상단의 초소형 달력 하나로 통일했다 */
@@ -11791,6 +11833,8 @@ function syncTabUI(name){
 function switchTab(name){
   if(name==='memo'){ showKidPage('memo'); return; }
   if(name==='exp'){ showKidPage('exp'); return; }   /* #71 체험은 래니😚 페이지 안에서 */
+  if(name==='shelf'){ showKidPage('shelf'); return; }   /* #170 책장도 래니😚 페이지 안에서 */
+  if(name==='food'){ showKidPage('food'); return; }     /* #170 음식도 래니😚 페이지 안에서 */
   if(name!=='write' && name!=='read' && name!=='shelf' && name!=='food' && name!=='quest') name='write';
   var changed=(name!==activeTab);
   if(activeTab==='write' && name!=='write'){
@@ -16714,7 +16758,7 @@ function bindEvents(){
     if(t==='memo' || t==='exp') memoOpenId='';
     renderKid();
     histReplaceNav();
-    if(t==='exp'){ var kb=$('kidPage'); if(kb) kb.scrollTop=0; }
+    kidScrollTop();
   });
   var kback=$('kidBack');
   if(kback) kback.addEventListener('click', function(){ closeKidPage(); });
@@ -18430,6 +18474,12 @@ function setGateMode(m){
 }
 /* 로그인 전에는 앱 화면(아이 이름·학년·기록)이 DOM에 남지 않도록 비워 둔다 */
 var appRendered=false;
+var kidResume='';        /* #170 게이트에 가려지기 전에 열려 있던 래니😚 탭 */
+function resumeKidPage(){
+  if(!kidResume) return;
+  var t=kidTabName(kidResume); kidResume='';
+  kidOpen=true; kidTab=t; renderKid();
+}
 function lockAppForGate(){
   try{
     var ct=$('childTitle'); if(ct) ct.innerHTML='나의 학습노트';
@@ -18443,6 +18493,8 @@ function lockAppForGate(){
     document.body.classList.remove('memo-order','shelf-sel','sel-mode');
     shelfSelectMode=false; shelfSel={};
     var mob=$('memoOrderBar'); if(mob) mob.hidden=true;
+    /* #170 게이트가 앱을 잠글 때(새로고침·딥링크) 열려 있던 래니😚 탭을 기억해 뒀다가 로그인·게스트 뒤에 되살린다 */
+    if(kidOpen && kidTab) kidResume=kidTab;
     if($('kidPage')) $('kidPage').hidden=true;
     kidOpen=false;
     var dc=$('draftBadge'); if(dc) dc.hidden=true;
@@ -18468,6 +18520,7 @@ function showApp(){
   $('authGate').hidden=true;
   $('appRoot').hidden=false;
   ensureAppRendered();
+  try{ resumeKidPage(); }catch(e){}
   setPill();
   updateCloudUI();
   try{ syncStickyTop(); }catch(e){}
@@ -18476,6 +18529,7 @@ function startGuest(){
   $('authGate').hidden=true;
   $('appRoot').hidden=false;
   ensureAppRendered();
+  try{ resumeKidPage(); }catch(e){}
   try{ if(!localStorage.getItem(LS_OWNER)) localStorage.setItem(LS_OWNER,'guest'); }catch(e){}
   setPill();
   toast('로그인 없이 이 기기에만 저장돼요');
@@ -18659,18 +18713,21 @@ async function boot(){
   var bootKid='';
   if(ui){
     selected=ui.date;
-    /* 예전 버전에서 `🧭 체험` 탭을 보던 상태면 래니😚 페이지의 체험으로 이어서 열어 준다 (#71) */
-    if(ui.tab==='exp'){ bootKid='exp'; activeTab=(ui.mode==='read')? 'read':'write'; }
+    /* 예전 버전에서 `🧭 체험`·`📚 책장`·`🍳 음식` 탭을 보던 상태면 래니😚 페이지 안 그 탭으로 이어서 열어 준다 (#71·#170) */
+    if(ui.tab==='exp' || ui.tab==='shelf' || ui.tab==='food'){ bootKid=ui.tab; activeTab=(ui.mode==='read')? 'read':'write'; }
     else activeTab=ui.tab;
     recordLast=(activeTab==='read')? 'read' : ((activeTab==='write')? 'write' : (ui.mode==='read'? 'read':'write'));
   }
   /* #161 주소 해시(#quest)·localStorage 에 남긴 탭이 있으면 그 탭으로 — 없으면 기존처럼 기록(write) */
   var savedTab=lastTabGet();
+  if(savedTab==='growth' || savedTab==='memo' || savedTab==='exp' || savedTab==='shelf' || savedTab==='food'){
+    bootKid=savedTab; savedTab='';   /* #170 페이지 탭은 페이지로 열고, 뒤 화면은 기록 탭 */
+  }
   if(savedTab){
     activeTab=savedTab;
     if(savedTab==='write' || savedTab==='read') recordLast=savedTab;
   }
-  lastTabSave(activeTab);
+  lastTabSave(bootKid || activeTab);
   var td=parseYmd(selected);
   viewY=td.getFullYear(); viewM=td.getMonth();
   loadView();
