@@ -2450,9 +2450,9 @@ body.bx-dragging,body.bx-dragging *{user-select:none !important;-webkit-user-sel
 #view-quest .qmisrow.qmidone input.qin{background:#f7f9fb;border-color:#e3e8ee;color:#98a2b3}
 /* ══ #165 ① 미션 순서 — #166 부터는 줄을 길게 눌러 드래그(↑↓ 버튼 CSS 는 지웠다) ══ */
 /* ══ #166 ① 미션 1줄 — 왼쪽 체크박스(빈 칸 → 초록 체크) + 제목·포인트·⠿·✕ (래현 퀘스트 v3.6.11 과 같은 느낌) ══ */
-#view-quest .qmisline{display:flex;align-items:center;gap:5px}
+#view-quest .qmisline{display:flex;align-items:center;gap:4px}
 #view-quest .qmisrow .qmisline input.qin{flex:1 1 auto;min-width:58px}
-#view-quest .qmisline input.qnum{width:52px;flex:0 0 auto;padding:8px 5px;text-align:right}
+#view-quest .qmisline input.qnum{width:46px;flex:0 0 auto;padding:8px 4px;text-align:right}
 #view-quest .qmisck{flex:0 0 auto;width:30px;height:30px;padding:0;border:2px solid #d9cfbe;border-radius:10px;
   background:#fff;color:transparent;font:inherit;font-size:13px;font-weight:900;line-height:1;display:grid;place-items:center;cursor:pointer}
 #view-quest .qmisck:active{transform:scale(.93)}
@@ -2465,10 +2465,17 @@ body.bx-dragging,body.bx-dragging *{user-select:none !important;-webkit-user-sel
 #view-quest .qmisrow.qmispend input.qin{background:#fffdf8;border-color:#f0dcbc;color:#7a5316}
 #view-quest .qmidone .qmisck.on{animation:qmispop .4s cubic-bezier(.2,1.5,.5,1)}
 @keyframes qmispop{0%{transform:scale(.55)}100%{transform:scale(1)}}
-#view-quest .qmisgrip{flex:0 0 auto;width:22px;height:30px;padding:0;border:0;background:transparent;color:#c9b394;
+#view-quest .qmisgrip{flex:0 0 auto;width:18px;height:30px;padding:0;border:0;background:transparent;color:#c9b394;
   font:inherit;font-size:15px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 #view-quest .qmisgrip:active{cursor:grabbing;color:#a8814a}
-#view-quest .qmisline .qbtn.qmisx{flex:0 0 auto;width:28px;height:28px;padding:0;line-height:1;font-size:12px}
+#view-quest .qmisline .qbtn.qmisx{flex:0 0 auto;width:26px;height:28px;padding:0;line-height:1;font-size:11.5px}
+/* #171 📦 — 오늘의 미션 줄에서 임시보관함으로 내리기 (✕ 왼쪽, 같은 크기) */
+#view-quest .qmisline .qbtn.qmisbin{flex:0 0 auto;width:26px;height:28px;padding:0;line-height:1;font-size:12.5px;
+  background:#fbf5e6;border:1px solid #ecd9ae;color:#8a6a35}
+#view-quest .qmisline .qbtn.qmisbin:active{background:#fff1d2;transform:scale(.94)}
+/* 오늘 날짜 줄 (📅 12월 11일 금요일) */
+#view-quest .qmis-date{font-size:11.5px;font-weight:800;color:#8a6a35;margin:1px 2px 0;letter-spacing:.1px}
+#view-quest .qmis-date b{color:#8a4d09}
 /* 길게 눌러 드래그 — 들린 느낌 + 그 사이 스크롤·글자 선택 잠금 */
 body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior:contain}
 #view-quest .qmisrow.qmis-dragging{background:#fff8ec;border-radius:12px;
@@ -2486,6 +2493,18 @@ body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior
 #view-quest .qbinrow.qbindraft{background:#fffaf0;border:1px dashed #efc98a;border-radius:10px;padding:4px 6px;margin:3px 0}
 #view-quest .qbin-prev{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 #view-quest .qbin-prev span{font-size:11.5px;font-weight:800;color:#6f5320;background:#fff;border:1px solid #eadfc6;border-radius:99px;padding:2px 8px}
+/* ══ #175 🌿 매일 생활 루틴 확인 · 🌙 취침 기록 ══ */
+#view-quest .qitem.qlife-wait{border-left:4px solid #59b98a;background:#f7fdfa}
+#view-quest .qlife-when{font-weight:900;color:#1f6b57;letter-spacing:.1px}
+#view-quest .qcard.qsleepcard{border-left:5px solid #5a5bb0;border-color:#dedcf2;background:#fbfaff}
+#view-quest .qsleepcard .qfold{font-size:14px;color:#403f86}
+#view-quest .qsleepcard .qsub,#view-quest .qsleepcard .qhint2{color:#5d5c92}
+#view-quest .qsleeplist{display:flex;flex-direction:column;gap:4px}
+#view-quest .qsleeprow{display:flex;align-items:center;gap:8px;padding:5px 2px;border-top:1px dashed #e7e5f6;font-size:12.5px}
+#view-quest .qsleeprow:first-child{border-top:0}
+#view-quest .qsleeprow b{flex:0 0 auto;font-size:12.5px;color:#403f86}
+#view-quest .qsleeprow .qsl-time{flex:1 1 auto;font-weight:900;font-size:13.5px;color:#1f2d4d;letter-spacing:.2px}
+#view-quest .qsleeprow .qchip{flex:0 0 auto}
 /* ══ #165 ② 잘못 누른 확인 취소 — 지급했던 포인트까지 되돌린다 ══ */
 #view-quest .qbtn.undo{background:#fff;border-color:#f0d9b3;color:#8a4d09}
 #view-quest .qitem.qmis-recent{border:1px solid #cfe0ff;background:#f5f9ff}
@@ -18938,13 +18957,20 @@ const Q_HANJA_BASE = [
 var QST = {state:null, rev:0, at:0, err:'', busy:false, misBusy:false, draftMissions:[], draftVals:{}, misDirty:false,
   misOrder:null, justPaid:[],   /* #165 ↑↓ 로 바꾼 순서(저장 전) · 이번에 확인한 미션(편지함에 ↩️ 바로 보이게) */
   binDrafts:[], binDirty:false,   /* #166 📦 미션 임시보관함 — 저장 전 새 줄 · 저장 안 된 변경 */
-  open:{hist:false, deck:false, mis:false, bin:false, appeals:null, award:false, goalMore:false, reqPast:false, reqPastGive:'', units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
+  lifeBusy:false,   /* #175 🌿 생활 루틴 확인 처리 중 */
+  open:{hist:false, deck:false, mis:false, bin:false, sleep:false, appeals:null, award:false, goalMore:false, reqPast:false, reqPastGive:'', units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
 /* #161 ‘＋ 미션’은 서버로 바로 보내지 않는다 — QST.draftMissions 에 빈 줄만 담아 두고
    ‘저장’을 눌렀을 때 한 번에 서버에 보낸다(그 전엔 래현이 앱에 보이지 않는다). */
 
 function qToday(){
   var d = new Date();
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+/* #175+ 📋 오늘의 미션 카드의 오늘 날짜 — ‘12월 11일 금요일’ (한국 시간, 0 패딩 없이) */
+function qTodayLabel(){
+  var d = new Date(Date.now() + 9 * 3600 * 1000);
+  var w = ['일','월','화','수','목','금','토'][d.getUTCDay()];
+  return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 ' + w + '요일';
 }
 /* 서버가 주는 시각(UTC ISO)을 한국 시간 날짜로 바꾼다. #161 새벽 3시 50분 기준은 없어짐 — KST 자정(UTC+9) 기준. */
 function qIsoDay(s){
@@ -19449,7 +19475,8 @@ function qPathUnitStat(u){
 /* ── #160 미션 이름을 '📋 오늘의 미션'으로 (2026-12-09) · 오늘 숙제장처럼 최대 10개 ──
    서버 history 는 예전 그대로 '✉️ 비밀미션 · 제목'으로 남으므로(quest_mom_apply 'mission_ok'),
    완료 수 집계와 📜 내역 표시는 옛 접두어·새 접두어를 모두 알아본다. */
-var MIS_MAX = 10;
+/* #172 (2026-12-11) 오늘의 미션 개수 제한을 없앴다 — 예전 MIS_MAX=10 / QBIN_MAX=30 을 지우고
+   화면 제목도 ‘(6/10)’ 대신 ‘(6개)’ 로 보여 준다.  아이 앱(raehyun-quest)의 MISSION_MAX 도 함께 풀었다. */
 /* #162 새 미션 기본 포인트 — ‘＋ 미션’으로 새 줄을 넣으면 포인트 칸이 100 으로 채워진다(2026-12-09 사용자 요청) */
 var MIS_PTS_DEFAULT = 100;
 var Q_MIS_PREFIXES = ['✉️ 비밀미션', '✉️ 오늘의 미션', '📋 오늘의 미션'];
@@ -19519,7 +19546,6 @@ function qBadgeBoot(){
 /* ══ #166 📦 미션 임시보관함 — 다다음날·주말에 낼 미션을 미리 담아 두고 ‘⬆ 오늘로’ 한 번으로 올린다.
    저장은 퀘스트 클라우드 상태의 goal.misBin — quest_mom_apply('settings') 가 goal 을 통째로 받으므로
    기존 goal 값(title·target·hanja …)을 그대로 복사해 함께 보낸다(아이 앱은 goal 을 읽기만 함). */
-var QBIN_MAX = 30;
 function qBinItems(){
   var g = (QST.state && QST.state.goal) || {};
   var a = Array.isArray(g.misBin) ? g.misBin : [];
@@ -19610,11 +19636,81 @@ function qBinHTML(){
         + '</div>';
     }).join('')
     + '</div>'
-    + '<div class="qrow" style="margin-top:8px"><button class="qbtn' + (n >= QBIN_MAX ? ' dis' : '') + '" data-qact="bin-add" aria-disabled="' + (n >= QBIN_MAX ? 'true' : 'false') + '">＋ 보관함에 추가</button>'
+    + '<div class="qrow" style="margin-top:8px"><button class="qbtn" data-qact="bin-add">＋ 보관함에 추가</button>'
     + '<button class="qbtn pri" data-qact="bin-save">' + (dirty ? '저장 *' : '저장') + '</button></div>'
     + '<div class="qhint">보관함은 클라우드에 저장돼 폰·PC 어디서 열어도 그대로예요.</div>'
-    + '<div class="qhint2">비어 있는 새 줄은 저장할 때 넣지 않아요 · 최대 ' + QBIN_MAX + '개</div>';
+    + '<div class="qhint2">비어 있는 새 줄은 저장할 때 넣지 않아요 · 개수 제한 없이 담을 수 있어요</div>';
   return h + '</div>';
+}
+
+/* ══ #175 🌿 매일 생활 루틴 · 🌙 취침 기록 — 아이 앱(raehyun-quest)에서 누른 생활 타일은
+   기존 승인 대기 목록(pointRequests)에 status:'pending' · life:'brush|tidy|bag|meal|wash|sleep' 로 올라온다.
+   엄마는 💌 편지함에서 누른 날짜·시각(예: 12/11 21:04)을 보고 ✅ 확인(+P) 또는 ↩️ 넘기기를 고른다.
+   🌙 자러가요를 확인하면 goal.sleepLog 에 {date,time,pts} 로 날짜별 취침 시각을 남긴다
+   (quest_mom_apply('settings') 가 goal 을 통째로 받으므로 SQL 변경 없이 보존된다). */
+var Q_LIFE_NAMES = {brush:'🪥 양치', tidy:'🧸 정리', bag:'🎒 가방', meal:'🍚 밥', wash:'🚿 씻기', sleep:'🌙 자러가요'};
+var Q_LIFE_ORDER = ['brush','tidy','bag','meal','wash','sleep'];
+function qLifeKind(r){ return String((r && r.life) || ''); }
+function qLifeLabel(r){
+  var k = qLifeKind(r);
+  return Q_LIFE_NAMES[k] || String((r && r.memo) || '생활 루틴');
+}
+/* 눌린 시각 — 아이 앱이 적어 준 ‘12/11 21:04’(lifeAt)를 먼저 쓰고, 없으면 at 에서 계산 */
+function qLifeWhenText(r){
+  var a = String((r && r.lifeAt) || '').trim();
+  if(a) return a;
+  return qWhen(r && r.at);
+}
+function qHHMM(s){
+  var a = qWhen(s).split(' ');
+  return a.length > 1 ? a[1] : '';
+}
+/* 같은 생활 타일을 여러 번 누른 것은 한 묶음으로 보여 준다(✅ 모두 확인 한 번) */
+function qLifeGroups(list){
+  var map = {}, out = [];
+  (list || []).forEach(function(r){
+    var k = qLifeKind(r); if(!k) return;
+    if(!map[k]){ map[k] = {kind:k, items:[], pts:0}; out.push(map[k]); }
+    map[k].items.push(r);
+    map[k].pts += Math.max(0, Math.round(Number(r.want) || 0));
+  });
+  out.sort(function(a, b){ return Q_LIFE_ORDER.indexOf(a.kind) - Q_LIFE_ORDER.indexOf(b.kind); });
+  out.forEach(function(g){
+    g.items.sort(function(a, b){ return String(a.at || '').localeCompare(String(b.at || '')); });
+  });
+  return out;
+}
+function qSleepLog(){
+  var g = (QST.state && QST.state.goal) || {};
+  var a = Array.isArray(g.sleepLog) ? g.sleepLog : [];
+  var out = [];
+  a.forEach(function(x){
+    if(!x || !x.date) return;
+    out.push({date:String(x.date).slice(0, 10), time:String(x.time || '').slice(0, 5),
+              pts:Math.max(0, Math.round(Number(x.pts) || 0))});
+  });
+  out.sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); });
+  return out;
+}
+function qSleepDayLabel(date){
+  var ds = String(date || '').slice(0, 10);
+  var w = '';
+  try{
+    var d = new Date(ds + 'T00:00:00+09:00');
+    if(!isNaN(d.getTime())) w = ' (' + ['일','월','화','수','목','금','토'][d.getDay()] + ')';
+  }catch(e){}
+  return ds ? (Number(ds.slice(5, 7)) + '/' + Number(ds.slice(8, 10)) + w) : '';
+}
+function qSleepAdd(date, time, pts){
+  var ds = String(date || '').slice(0, 10), hm = String(time || '').slice(0, 5);
+  if(!ds || !hm) return Promise.resolve();
+  var g = Object.assign({}, (QST.state && QST.state.goal) || {});
+  var log = qSleepLog().filter(function(x){ return x.date !== ds; });
+  log.push({date:ds, time:hm, pts:Math.max(0, Math.round(Number(pts) || 0))});
+  log.sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); });
+  if(log.length > 400) log = log.slice(log.length - 400);
+  g.sleepLog = log;
+  return qApply('settings', {goal:g});
 }
 
 function renderQuest(){
@@ -19659,7 +19755,10 @@ function renderQuest(){
   var today = qIsoDay(Date.now());
   var hist = Array.isArray(st.history) ? st.history : [];
   var reqs = (Array.isArray(st.pointRequests) ? st.pointRequests : []).slice().sort(function(a,b){ return String(b.at||'').localeCompare(String(a.at||'')); });
-  var pend = reqs.filter(function(r){ return r.status === 'pending'; });
+  /* #175 생활 루틴 요청(🌿·🌙)은 💌 편지함에서 따로 묶어 보여 준다 */
+  var pendAll = reqs.filter(function(r){ return r.status === 'pending'; });
+  var pendLife = pendAll.filter(function(r){ return !!qLifeKind(r); });
+  var pend = pendAll.filter(function(r){ return !qLifeKind(r); });
   var decided = reqs.filter(function(r){ return r.status !== 'pending'; });
   var words = Array.isArray(st.words) ? st.words : [];
   var missions = Array.isArray(st.missions) ? st.missions : [];
@@ -19687,7 +19786,6 @@ function renderQuest(){
   }).filter(function(m){ return !!(m && m.clearedAt); }).slice(0, 3);
   var misDrafts = Array.isArray(QST.draftMissions) ? QST.draftMissions : [];   /* #161 저장 전 초안 */
   var misTotal = missions.length + misDrafts.length;
-  var misFull = misTotal >= MIS_MAX;
   var misDirty = misDrafts.length > 0 || !!QST.misDirty;   /* #161 저장 안 된 변경이 있으면 ‘저장 *’ */
   var todayEarn = hist.filter(function(h){ return qIsoDay(h.at) === today && Number(h.delta) > 0; }).reduce(function(a,h){ return a + Number(h.delta||0); }, 0);
 
@@ -19740,13 +19838,12 @@ function renderQuest(){
     + '</div>';
 
   /* ── 💌 편지함 (#161 이름 변경 — 전 ‘포인트 신청’ / #159 확인 대기 미션도 이 카드에서 함께 처리한다) */
-  var waitN = pend.length + misPend.length;
+  var waitN = pend.length + pendLife.length + misPend.length;
   h += '<div class="qcard qreqcard' + (waitN ? ' waiting' : ' compact') + '"><div class="qtop"><div class="qtitle">💌 편지함'
     + (waitN ? '<span class="qnew">' + questBadgeText(waitN) + '</span>' : '') + '</div>'
     + '<span class="qchip' + (waitN ? ' wait' : '') + '">대기 ' + waitN + '</span></div>';
   if(!reqs.length && !misPend.length){
-    h += '<div class="qsub" style="margin-top:6px">아직 편지가 없어요. 래현이가 보내면 여기 바로 떠요.</div>';
-  }else{
+    h += '<div class="qsub" style="margin-top:6px">아직 편지가 없어요. 래현이가 보내면 여기 바로 떠요.</div>';  }else{
     if(waitN){
     h += '<div class="qlist">';
     misPend.forEach(function(m){
@@ -19758,6 +19855,27 @@ function renderQuest(){
         + '<div class="qrow" style="margin-top:6px">'
         +   '<button class="qbtn pri" data-qact="mis-ok" data-id="' + esc(m.id||'') + '">✅ 확인 · +' + qNum(mp) + 'P 주기</button>'
         +   '<button class="qbtn" data-qact="mis-no" data-id="' + esc(m.id||'') + '">↩️ 다시 하기</button>'
+        + '</div></div>';
+    });
+    /* #175 🌿 매일 생활 루틴 · 🌙 자러가요 — 누른 날짜·시각을 또렷하게 보여 주고 한 번에 확인 */
+    qLifeGroups(pendLife).forEach(function(g){
+      var isSleep = g.kind === 'sleep';
+      var hms = g.items.map(function(r){ return String(r.lifeHM || qHHMM(r.at) || ''); }).filter(Boolean);
+      var days = {};
+      g.items.forEach(function(r){ days[String(r.lifeDate || qIsoDay(r.at)).slice(0, 10)] = 1; });
+      var dk = Object.keys(days);
+      var whenTxt = (dk.length === 1 && dk[0])
+        ? (Number(dk[0].slice(5, 7)) + '/' + Number(dk[0].slice(8, 10)) + ' ' + hms.join(' · '))
+        : g.items.map(qLifeWhenText).join(' · ');
+      h += '<div class="qitem qlife-wait">'
+        + '<div class="qrow" style="justify-content:space-between"><span class="qmeta">' + (isSleep ? '🌙 자러가요' : '🌿 매일 생활 루틴') + '</span><span class="qchip wait">⏳ 확인 대기</span></div>'
+        + '<div class="qmemo">' + (isSleep
+            ? (g.pts > 0 ? '+' + qNum(g.pts) + 'P' : '포인트 없음')
+            : esc(qLifeLabel(g.items[0])) + (g.items.length > 1 ? ' · ' + g.items.length + '번' : '') + ' · ' + (g.pts > 0 ? '+' + qNum(g.pts) + 'P' : '포인트 없음')) + '</div>'
+        + '<div class="qmeta qlife-when">🕒 ' + esc(whenTxt) + ' 에 래현이가 눌렀어요' + (isSleep ? ' · 확인하면 🌙 취침 기록에 남겨요' : '') + '</div>'
+        + '<div class="qrow" style="margin-top:6px">'
+        +   '<button class="qbtn pri" data-qact="life-ok" data-life="' + esc(g.kind) + '">✅ ' + (g.items.length > 1 ? '모두 확인' : '확인') + ' · ' + (g.pts > 0 ? '+' + qNum(g.pts) + 'P' : '기록만') + '</button>'
+        +   '<button class="qbtn sm" data-qact="life-no" data-life="' + esc(g.kind) + '">↩️ 넘기기</button>'
         + '</div></div>';
     });
     pend.forEach(function(r){
@@ -19800,23 +19918,25 @@ function renderQuest(){
     h += '<div id="qAwardBody">'
       + qFavHTML()
       + '<div class="qrow" style="margin-top:8px">'
-      + [5,10,20,30,50].map(function(p){ return '<button class="qbtn sm" data-qact="fill" data-v="' + p + '">' + p + 'P</button>'; }).join('')
+      + [5,10,20,30,50,100].map(function(p){ return '<button class="qbtn sm" data-qact="fill" data-v="' + p + '">' + p + 'P</button>'; }).join('')
       + '</div>'
-      + '<div class="qrow" style="margin-top:6px"><input class="qin qnum" id="qawardP" type="number" min="1" max="9999" step="5" placeholder="P">'
-      + '<input class="qin" id="qawardWhy" maxlength="30" placeholder="이유 (예: 방 정리)" style="flex:1;min-width:110px"></div>'
-      + '<div class="qrow" style="margin-top:6px"><button class="qbtn pri" data-qact="award" data-sign="1">➕ 주기</button>'
-      + '<button class="qbtn dn" data-qact="award" data-sign="-1">➖ 차감</button>'
-      + '<button class="qbtn" data-qact="award-reset" aria-label="포인트와 이유 칸 비우기">↩️ 초기화</button></div>'
-      + '<div class="qhint">1P = 1원. 위 버튼은 누를 때마다 더해져요. 잔액보다 많이 차감하면 0P에서 멈춰요.</div>'
+      + '<div class="qrow" style="margin-top:6px"><input class="qin qnum" id="qawardP" type="number" step="5" placeholder="P" aria-label="포인트 — 차감은 -300 처럼 마이너스로">'
+      + '<button type="button" class="qbtn sm" data-qact="award-sign" aria-label="마이너스로 바꾸기" title="누르면 마이너스로 바뀌어요 (차감)">±</button>'
+      + '<input class="qin" id="qawardWhy" maxlength="30" placeholder="이유 (예: 방 정리)" style="flex:1;min-width:96px"></div>'
+      + '<div class="qrow" style="margin-top:6px"><button class="qbtn" data-qact="award-reset" aria-label="포인트와 이유 칸 비우기">↩️ 초기화</button>'
+      + '<span style="flex:1"></span>'
+      + '<button class="qbtn pri" data-qact="award" data-sign="1" title="적은 포인트를 보내요 — 마이너스면 차감">보내기</button></div>'
       + '</div>';
   }
   h += '</div>';
 
   /* ── 📋 오늘의 미션 ── (#160 이름 변경·최대 10개 / #159 엄마 최종 승인 — 대기 중이면 접힌 채로도 눈에 띄게) */
   var misEmpty = misTotal === 0;
-  h += '<div class="qcard qmiscard"><button class="qfold" data-qact="toggle" data-k="mis" aria-expanded="' + (QST.open.mis ? 'true' : 'false') + '"><span>📋 오늘의 미션 (' + misTotal + '/' + MIS_MAX + ')'
+  h += '<div class="qcard qmiscard"><button class="qfold" data-qact="toggle" data-k="mis" aria-expanded="' + (QST.open.mis ? 'true' : 'false') + '"><span>📋 오늘의 미션 (' + misTotal + '개)'
     + (misPend.length ? '<span class="qnew" style="margin-left:5px">' + questBadgeText(misPend.length) + '</span>' : '')
-    + '</span><span>' + (QST.open.mis ? '▴' : '▾') + '</span></button>';
+    + '</span><span>' + (QST.open.mis ? '▴' : '▾') + '</span></button>'
+    /* #175+ 오늘 날짜 — 접혀 있어도 ‘12월 11일 금요일’ 이 보이게 */
+    + '<div class="qmis-date">📅 ' + qTodayLabel() + '</div>';
   if(misPend.length && !QST.open.mis){
     /* 접혀 있어도 대기 중인 미션은 바로 보이게 — 처리는 위 💌 편지함 카드에서 */
     h += '<div class="qmis-alert">⏳ 확인 대기 ' + misPend.length + '개 — 위 <b>💌 편지함</b>에서 ✅ 확인할 수 있어요</div>';
@@ -19874,6 +19994,8 @@ function renderQuest(){
         + '<input class="qin" id="qmis-t-' + kid + '" maxlength="60" value="' + esc(m.title||'') + '" placeholder="미션 내용 입력" aria-label="미션 이름">'
         + '<input class="qin qnum" id="qmis-p-' + kid + '" type="number" min="1" max="999" step="5" value="' + (Number(m.pts)||20) + '" aria-label="미션 포인트">'
         + '<button type="button" class="qmisgrip" data-misgrip="1" aria-label="' + esc(mtitle + ' 길게 눌러 순서 바꾸기') + '" title="길게(0.35초) 누른 채 위아래로 옮기기">⠿</button>'
+        /* #171 📦 — 오늘의 미션을 미션 임시보관함으로 내린다(내일·주말로 미룰 때) */
+        + '<button type="button" class="qbtn sm qmisbin" data-qact="mis-bin" data-id="' + esc(mid0) + '" data-ord="' + sIdx + '" aria-label="' + esc(mtitle + ' 보관함으로 내리기') + '" title="📦 미션 임시보관함으로 내리기">📦</button>'
         + '<button class="qbtn sm dn qmisx" data-qact="mis-del" data-id="' + esc(mid0) + '" data-ord="' + sIdx + '" aria-label="' + esc(mtitle + ' 지우기') + '">✕</button>'
         + '</div></div>';
     }).join('')
@@ -19885,20 +20007,17 @@ function renderQuest(){
         + '<span class="qmisck dis" style="color:#c79a3d" aria-hidden="true" title="저장 전">✏️</span>'
         + '<input class="qin" id="qmis-t-' + did + '" maxlength="60" value="' + esc((QST.draftVals || {})[d.id] || '') + '" placeholder="미션 내용 입력" aria-label="새 미션 이름" data-misdraft="1">'
         + '<input class="qin qnum" id="qmis-p-' + did + '" type="number" min="1" max="999" step="5" value="' + (Number(d.pts)||MIS_PTS_DEFAULT) + '" data-misdraft="1" aria-label="새 미션 포인트">'
+        + '<button type="button" class="qbtn sm qmisbin" data-qact="mis-bin" data-draft-id="' + did + '" aria-label="새 미션 보관함으로 내리기" title="📦 미션 임시보관함으로 내리기">📦</button>'
         + '<button class="qbtn sm dn qmisx" data-qact="mis-del" data-draft-id="' + did + '" aria-label="새 미션 지우기">✕</button>'
         + '</div></div>';
     }).join('')
     + '</div>'
-    + '<div class="qrow" style="margin-top:8px"><button class="qbtn' + (misFull ? ' dis' : '') + '" data-qact="mis-add" aria-disabled="' + (misFull ? 'true' : 'false') + '" title="' + (misFull ? '오늘의 미션은 최대 ' + MIS_MAX + '개까지' : '새 미션 줄 넣기') + '">＋ 미션</button>'
+    + '<div class="qrow" style="margin-top:8px"><button class="qbtn" data-qact="mis-add" title="새 미션 줄 넣기">＋ 미션</button>'
     + '<button class="qbtn pri" data-qact="mis-save">' + (misDirty ? '저장 *' : '저장') + '</button>'
     + (missions.length ? '<button class="qbtn" data-qact="mis-reset" title="모든 미션의 완료 표시를 지워 다시 도전할 수 있게 해요(래현이 앱도 함께)">🔄 완료 리셋</button>' : '')
     + (misDone.length ? '<button class="qbtn dn" data-qact="mis-clean">🧹 완료 정리 (' + misDone.length + ')</button>' : '')
     + '</div>'
-    + '<div class="qhint" id="qMisDirtyHint"' + (misDirty ? '' : ' style="display:none"') + '>저장 버튼을 눌러야 래현이에게 보여요</div>'
-    + '<div class="qhint">‘＋ 미션’을 누르면 새 줄이 생겨요. 이름과 포인트를 고친 뒤 저장하세요.</div>'
-    + '<div class="qhint2">⠿ 를 0.35초 길게 누른 채 위아래로 옮기면 순서가 바뀌어요 · 저장을 눌러야 래현이 앱도 이 순서로 보여요</div>'
-    + '<div class="qhint2">오늘의 미션은 최대 ' + MIS_MAX + '개 · ' + (misFull ? '지금 ' + MIS_MAX + '개가 가득 찼어요' : '지금 ' + misTotal + '개') + '</div>'
-    + '<div class="qhint2">왼쪽 체크박스 = 완료(+P) · ⏳ = 아이 확인 승인 · 초록 ✓ 를 다시 누르면 확인 취소(포인트도 되돌려요)</div>';
+    + '<div class="qhint" id="qMisDirtyHint"' + (misDirty ? '' : ' style="display:none"') + '>저장 버튼을 눌러야 래현이에게 보여요</div>';
   }else if(misDone.length){
     /* 접힌 채로도 이미 클리어된 미션은 정리할 수 있게 */
     h += '<div class="qrow" style="margin-top:8px"><button class="qbtn dn" data-qact="mis-clean">🧹 완료 정리 (' + misDone.length + ')</button></div>';
@@ -19906,6 +20025,33 @@ function renderQuest(){
   h += '</div>';
   /* ── #166 📦 미션 임시보관함 — 다다음날·예약 미션을 담아 두는 곳 ── */
   h += qBinHTML();
+  /* ── #175 🌙 취침 기록 — 🌙 자러가요를 확인한 날마다 날짜별 취침 시각이 쌓인다 ── */
+  var sl = qSleepLog();
+  var sleepOpen = !!QST.open.sleep;
+  h += '<div class="qcard qsleepcard"><button class="qfold" data-qact="toggle" data-k="sleep" aria-expanded="' + (sleepOpen ? 'true' : 'false') + '">'
+    + '<span>🌙 취침 기록 (' + sl.length + ')</span><span>' + (sleepOpen ? '▴' : '▾') + '</span></button>';
+  if(!sleepOpen){
+    if(sl.length){
+      h += '<div class="qbin-prev">' + sl.slice(0, 3).map(function(x){
+        return '<span>' + qSleepDayLabel(x.date) + ' · ' + esc(x.time || '--:--') + '</span>';
+      }).join('') + (sl.length > 3 ? '<span class="more">외 ' + (sl.length - 3) + '일</span>' : '') + '</div>';
+    }else{
+      h += '<div class="qsub" style="margin-top:6px">래현이가 <b>🌙 자러가요</b> 를 누르고 엄마가 확인하면 날짜별 취침 시각이 여기에 쌓여요.</div>';
+    }
+  }else{
+    h += '<div class="qsub" style="margin-top:6px">🌙 자러가요를 확인한 날의 취침 시각 · 21:00 전 +200P / 21:30 전 +100P / 22:00 전 +50P</div>';
+    if(!sl.length){
+      h += '<div class="qsub" style="margin-top:6px">아직 기록이 없어요.</div>';
+    }else{
+      h += '<div class="qlist qsleeplist">' + sl.slice(0, 40).map(function(x){
+        return '<div class="qsleeprow"><b>' + qSleepDayLabel(x.date) + '</b>'
+          + '<span class="qsl-time">' + esc(x.time || '--:--') + '</span>'
+          + '<span class="qchip' + (x.pts > 0 ? ' ok' : '') + '">' + (x.pts > 0 ? '+' + qNum(x.pts) + 'P' : '포인트 없음') + '</span></div>';
+      }).join('') + '</div>'
+      + (sl.length > 40 ? '<div class="qhint2">최근 40일만 보여요 · 모두 ' + sl.length + '일</div>' : '');
+    }
+  }
+  h += '</div>';
   /* ── 포인트 내역 ── */
   h += '<div class="qcard qhistcard"><button class="qfold" data-qact="toggle" data-k="hist"><span>📜 포인트 내역 (' + hist.length + ')</span><span>' + (QST.open.hist ? '▴' : '▾') + '</span></button>';
   if(QST.open.hist){
@@ -20829,6 +20975,44 @@ async function qAct(act, el){
   if(act === 'req-no'){
     return qApply('request', {id:id, status:'no', award:0, say:qVal('qsay-' + id), memo:qReqMemo(id)}, '신청을 거절로 정리했어요');
   }
+  /* #175 🌿 생활 루틴 · 🌙 자러가요 확인 — 같은 타일을 여러 번 누른 것은 차례로 승인하고,
+     🌙 은 승인 뒤 goal.sleepLog 에 날짜별 취침 시각을 남긴다. */
+  if(act === 'life-ok' || act === 'life-no'){
+    var lk = String(el.dataset.life || '');
+    var lpend = ((QST.state && QST.state.pointRequests) || []).filter(function(r){
+      return r && r.status === 'pending' && qLifeKind(r) === lk;
+    });
+    if(!lpend.length){ toast('이미 처리된 요청이에요 — ↻ 로 새로 받아 볼게요'); return qLoad(true); }
+    if(QST.lifeBusy) return;
+    QST.lifeBusy = true;
+    try{
+      var totalP = 0, doneN = 0, sleepInfo = null;
+      for(var li = 0; li < lpend.length; li++){
+        var lr = lpend[li];
+        var lp = Math.max(0, Math.round(Number(lr.want) || 0));
+        var isOk = act === 'life-ok';
+        await qApply('request', {id:lr.id, status:isOk ? 'ok' : 'no', award:isOk ? lp : 0,
+                                 say:'', memo:lr.memo || qLifeLabel(lr)}, '');
+        if(QST.err) break;
+        doneN++;
+        if(isOk){
+          totalP += lp;
+          if(qLifeKind(lr) === 'sleep'){
+            sleepInfo = {date:String(lr.lifeDate || qIsoDay(lr.at) || '').slice(0, 10),
+                         time:String(lr.lifeHM || '').slice(0, 5) || qHHMM(lr.at), pts:lp};
+          }
+        }
+      }
+      if(sleepInfo && !QST.err) await qSleepAdd(sleepInfo.date, sleepInfo.time, sleepInfo.pts);
+      if(!QST.err && doneN){
+        toast(act === 'life-ok'
+          ? (totalP > 0 ? '✅ 생활 루틴 ' + doneN + '개 확인 · +' + qNum(totalP) + 'P'
+                        : '✅ 생활 루틴 ' + doneN + '개를 기록했어요')
+          : ('↩️ 생활 루틴 ' + doneN + '개를 넘겼어요 (포인트 없음)'));
+      }
+    } finally { QST.lifeBusy = false; }
+    return;
+  }
   /* ↩️ 초기화 — 칭찬·차감의 포인트 칸과 이유 칸을 함께 비웁니다 (래현이도 다이어리도 같은 버튼) */
   if(act === 'award-reset'){
     var apr = $('qawardP'); if(apr) apr.value = '';
@@ -20837,10 +21021,21 @@ async function qAct(act, el){
     toast('칭찬·차감 칸을 비웠어요');
     return;
   }
+  if(act === 'award-sign'){
+    /* #174 ± — 모바일 키패드에 마이너스가 없어도 차감을 만들 수 있게 부호를 바꿔 준다 */
+    var sp = $('qawardP');
+    if(!sp) return;
+    var sn = Math.round(Number(sp.value));
+    if(!isFinite(sn) || sn === 0){ toast('포인트를 먼저 적어 주세요'); try{ sp.focus(); }catch(e){} return; }
+    sp.value = String(-sn);
+    return;
+  }
   if(act === 'award'){
-    var sign = Number(el.dataset.sign) || 1;
-    var v = Math.abs(qNumVal('qawardP'));
-    if(!v){ toast('포인트를 적어 주세요'); return; }
+    /* #174 포인트 칸에 -300 처럼 마이너스를 적으면 차감 — ➖ 차감 버튼은 없앴다 */
+    var raw = qNumVal('qawardP');
+    if(!raw){ toast('포인트를 적어 주세요 (차감은 -300 처럼)'); return; }
+    var sign = raw < 0 ? -1 : 1;
+    var v = Math.min(9999, Math.abs(raw));
     var why = (qVal('qawardWhy')||'').trim();
     var label = (sign > 0 ? '🌟 엄마 칭찬' : '➖ 엄마 차감') + (why ? ' · ' + why : '');
     /* 폴링이 적던 값을 되살리므로, 보낸 뒤에는 칸을 직접 비운다(같은 포인트를 두 번 주는 사고 방지) */
@@ -20961,6 +21156,71 @@ async function qAct(act, el){
     }
     return qApply('missions', {missions:qMisOrdered(ms)}, '미션을 지웠어요');
   }
+  /* #171 📦 — 오늘의 미션을 📦 미션 임시보관함으로 내린다(내일·주말로 미룰 때).
+     저장된 미션은 [미션 저장] → [보관함 저장] 두 번에 나눠 보내고,
+     저장 전 초안 줄(✏️)은 이 기기에서만 보관함으로 옮긴다. */
+  if(act === 'mis-bin'){
+    var bDraftId = el.dataset.draftId || '';
+    if(QST.misBusy) return;
+    var bTitle = '', bPts = MIS_PTS_DEFAULT, bPick = null, bKid = '';
+    if(bDraftId){
+      bTitle = (qVal('qmis-t-' + bDraftId) || '').replace(/\s+/g, ' ').trim();
+      bPts = Math.max(1, Math.min(999, qNumVal('qmis-p-' + bDraftId) || MIS_PTS_DEFAULT));
+      if(!bTitle){
+        toast('미션 이름을 먼저 적어 주세요');
+        var bIn0 = $('qmis-t-' + bDraftId); if(bIn0){ try{ bIn0.focus(); }catch(e){} }
+        return;
+      }
+    }else{
+      var bArr = QST.state.missions || [];
+      var bOrd = Number(el.dataset.ord);
+      var bId = String(id || '');
+      bPick = bArr.filter(function(m, i){
+        if(bId) return String(m.id || '') === bId;
+        return String(i) === String(bOrd);
+      })[0];
+      if(!bPick){ toast('미션을 찾지 못했어요 — ↻ 로 새로 받아 볼게요'); return qLoad(true); }
+      var bsIdx = bArr.indexOf(bPick);
+      bKid = bPick.id || ('idx' + (bsIdx < 0 ? 0 : bsIdx));
+      bTitle = (qVal('qmis-t-' + bKid) || bPick.title || '').replace(/\s+/g, ' ').trim();
+      bPts = Math.max(1, Math.min(999, qNumVal('qmis-p-' + bKid) || Number(bPick.pts) || MIS_PTS_DEFAULT));
+      if(!bTitle){ toast('미션 이름을 먼저 적어 주세요'); return; }
+    }
+    var binNext = qBinCollect().concat([{
+      id:'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), title:bTitle, pts:bPts
+    }]);
+    QST.misBusy = true;
+    try{
+      if(bDraftId){
+        QST.draftMissions = (QST.draftMissions || []).filter(function(d){ return String(d.id) !== String(bDraftId); });
+        if(QST.draftVals) delete QST.draftVals[bDraftId];
+        if(!QST.draftMissions.length && !QST.misOrder) QST.misDirty = false;
+      }else{
+        var keepMs = [];
+        qMisOrdered(QST.state.missions || []).forEach(function(m){
+          if(m === bPick) return;
+          var sIdx2 = (QST.state.missions || []).indexOf(m);
+          var kid2 = m.id || ('idx' + (sIdx2 < 0 ? 0 : sIdx2));
+          var ti2 = qVal('qmis-t-' + kid2);
+          var pp2 = qNumVal('qmis-p-' + kid2);
+          var o2 = {}; for(var k2 in m) if(Object.prototype.hasOwnProperty.call(m, k2)) o2[k2] = m[k2];
+          o2.id = m.id || ('m' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4));
+          o2.title = (ti2 || m.title || '새 미션').slice(0, 60);
+          o2.pts = Math.max(1, Math.min(999, pp2 || m.pts || 20));
+          if(o2.openAt === undefined) o2.openAt = null;
+          if(o2.clearedAt === undefined) o2.clearedAt = null;
+          if(o2.pendingAt === undefined) o2.pendingAt = null;
+          keepMs.push(o2);
+        });
+        QST.misOrder = null;
+        await qApply('missions', {missions:keepMs});
+        if(QST.err) return;
+      }
+      QST.open.bin = true;   /* 내린 미션이 보관함에 보이게 */
+      await qBinSave(binNext, '📦 ‘' + bTitle + '’ — 미션 임시보관함으로 내렸어요', true);
+    } finally { QST.misBusy = false; }
+    return;
+  }
   /* ✅ 완료 — 엄마가 직접 미션을 완료 처리한다(아이 확인 대기를 기다리지 않음).
      서버 `mission_ok` + `direct:true` 가 포인트 지급 + '✉️ 비밀미션 · 제목' 내역 + clearedAt(오늘) 을 한 번에 한다.
      이미 clearedAt 이 있으면 서버가 'mission already cleared' 로 막아 포인트가 두 번 들어가지 않는다. */
@@ -21002,11 +21262,6 @@ async function qAct(act, el){
   if(act === 'bin-add'){
     QST.open.bin = true;
     var bl = qBinDrafts();
-    if(qBinItems().length + bl.length >= QBIN_MAX){
-      renderQuest();
-      toast('보관함은 최대 ' + QBIN_MAX + '개까지 담을 수 있어요');
-      return;
-    }
     var nbid = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
     bl.push({id:nbid, title:'', pts:MIS_PTS_DEFAULT});
     renderQuest();
@@ -21047,12 +21302,6 @@ async function qAct(act, el){
       return;
     }
     var draftsNow = QST.draftMissions || [];
-    if(((QST.state.missions || []).length + draftsNow.length) >= MIS_MAX){
-      QST.open.bin = true;
-      renderQuest();
-      toast('오늘의 미션은 최대 ' + MIS_MAX + '개까지 — 하나를 지우고 다시 올려 주세요', 3200);
-      return;
-    }
     if(QST.misBusy) return;
     QST.misBusy = true;
     try{
@@ -21073,7 +21322,7 @@ async function qAct(act, el){
       var restBin = allBin.filter(function(x){ return String(x.id) !== bmv; });
       QST.misOrder = null;
       QST.open.mis = true;
-      await qApply('missions', {missions:msB.slice(0, MIS_MAX)});
+      await qApply('missions', {missions:msB});
       if(QST.err) return;
       await qBinSave(restBin, '📦 → 📋 ‘' + pick.title + '’ 오늘의 미션에 올렸어요', true);
     } finally { QST.misBusy = false; }
@@ -21148,11 +21397,6 @@ async function qAct(act, el){
     /* #161 ‘＋ 미션’은 서버로 안 보낸다 — 이 기기에 빈 초안 줄만 넣고, ‘저장’을 눌렀을 때 한 번에 보낸다. */
     QST.open.mis = true;
     var draftsAdd = QST.draftMissions || (QST.draftMissions = []);
-    if(((QST.state.missions||[]).length + draftsAdd.length) >= MIS_MAX){
-      renderQuest();
-      toast('오늘의 미션은 최대 ' + MIS_MAX + '개까지 넣을 수 있어요');
-      return;
-    }
     var nid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2,4);
     draftsAdd.push({id:nid, title:'', pts:MIS_PTS_DEFAULT, _draft:true});   /* #162 기본 100P */
     if(QST.draftVals) delete QST.draftVals[nid];
@@ -21193,7 +21437,6 @@ async function qAct(act, el){
       ms3.push({id:d.id, title:dt.slice(0,60), pts:Math.max(1, Math.min(999, dp||MIS_PTS_DEFAULT)),   /* #162 포인트 칸을 비우면 기본 100P */
                 openAt:null, clearedAt:null, pendingAt:null});
     });
-    if(ms3.length > MIS_MAX) ms3 = ms3.slice(0, MIS_MAX);
     var keepDrafts = draftsSv.slice();
     var keepOrder = QST.misOrder;
     var typedVals = {};
