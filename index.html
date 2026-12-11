@@ -2496,6 +2496,15 @@ body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior
 /* ══ #175 🌿 매일 생활 루틴 확인 · 🌙 취침 기록 ══ */
 #view-quest .qitem.qlife-wait{border-left:4px solid #59b98a;background:#f7fdfa}
 #view-quest .qlife-when{font-weight:900;color:#1f6b57;letter-spacing:.1px}
+/* #176 🌿 묶인 생활 루틴 — 누른 시각을 한 줄씩, 오른쪽에 작은 ✕(그 1건만 넘기기) */
+#view-quest .qlife-times{display:flex;flex-direction:column;gap:3px;margin-top:2px}
+#view-quest .qlife-line{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:900;color:#1f6b57}
+#view-quest .qlife-line .x{margin-left:auto;flex:0 0 auto;width:22px;height:22px;border-radius:7px;
+  border:1px solid #d8e6df;background:#fff;color:#8a978f;font:inherit;font-size:11px;font-weight:900;line-height:1;cursor:pointer}
+#view-quest .qlife-line .x:active{transform:scale(.94);background:#fff3f3;color:#c2410c;border-color:#f0c7c7}
+/* #176 — 취소·거절은 글자 없이 작은 ↩ 하나로, 카드 버튼 줄 맨 오른쪽 끝 */
+#view-quest .qbtn.qskip{margin-left:auto;flex:0 0 auto;width:30px;height:30px;padding:0;border-radius:9px;
+  display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;color:#8a6a2a;border-color:#efe0c4;background:#fffdf6}
 #view-quest .qcard.qsleepcard{border-left:5px solid #5a5bb0;border-color:#dedcf2;background:#fbfaff}
 #view-quest .qsleepcard .qfold{font-size:14px;color:#403f86}
 #view-quest .qsleepcard .qsub,#view-quest .qsleepcard .qhint2{color:#5d5c92}
@@ -19600,14 +19609,7 @@ function qBinHTML(){
     + '<span>📦 미션 임시보관함 (' + n + ')' + (dirty && !open ? '<span class="qnew" style="margin-left:5px">✏️</span>' : '') + '</span>'
     + '<span>' + (open ? '▴' : '▾') + '</span></button>';
   if(!open){
-    if(n){
-      h += '<div class="qbin-prev">' + bin.concat(drafts).slice(0, 3).map(function(x){
-        return '<span>' + esc(x.title || '새 미션') + '</span>';
-      }).join('') + (n > 3 ? '<span class="more">외 ' + (n - 3) + '개</span>' : '') + '</div>'
-      + '<div class="qhint">펼쳐서 <b>⬆ 오늘로</b> 를 누르면 📋 오늘의 미션에 바로 올라가요.</div>';
-    }else{
-      h += '<div class="qsub" style="margin-top:6px">다다음날·주말에 낼 미션을 미리 담아 두고, 그날 <b>⬆ 오늘로</b> 한 번으로 올려요.</div>';
-    }
+    /* #176 — 접힘 상태에서는 미리보기 칩과 ‘펼쳐서 ⬆ 오늘로…’ 안내를 보여 주지 않는다 */
     return h + '</div>';
   }
   h += '<div class="qsub" style="margin-top:6px">다다음날·예약 미션을 미리 담아 둬요. <b>⬆ 오늘로</b> 를 누르면 📋 오늘의 미션에 들어가고 여기선 빠져요.</div>';
@@ -19644,12 +19646,13 @@ function qBinHTML(){
 }
 
 /* ══ #175 🌿 매일 생활 루틴 · 🌙 취침 기록 — 아이 앱(raehyun-quest)에서 누른 생활 타일은
-   기존 승인 대기 목록(pointRequests)에 status:'pending' · life:'brush|tidy|bag|meal|wash|sleep' 로 올라온다.
-   엄마는 💌 편지함에서 누른 날짜·시각(예: 12/11 21:04)을 보고 ✅ 확인(+P) 또는 ↩️ 넘기기를 고른다.
+   기존 승인 대기 목록(pointRequests)에 status:'pending' · life:'bag|hands|meal|tidy|praise|brush|wash|lotion|pajama|sleep' 로 올라온다.
+   엄마는 💌 편지함에서 누른 날짜·시각(예: 12/12 21:04)을 보고 ✅ 확인(+P) 또는 ↩ 넘기기를 고른다.
    🌙 자러가요를 확인하면 goal.sleepLog 에 {date,time,pts} 로 날짜별 취침 시각을 남긴다
    (quest_mom_apply('settings') 가 goal 을 통째로 받으므로 SQL 변경 없이 보존된다). */
-var Q_LIFE_NAMES = {brush:'🪥 양치', tidy:'🧸 정리', bag:'🎒 가방', meal:'🍚 밥', wash:'🚿 씻기', sleep:'🌙 자러가요'};
-var Q_LIFE_ORDER = ['brush','tidy','bag','meal','wash','sleep'];
+var Q_LIFE_NAMES = {bag:'🎒 가방', hands:'🧼 손씻기', meal:'🍚 밥', tidy:'🧸 정리', praise:'🌟 칭찬',
+                    brush:'🪥 양치', wash:'🚿 씻기', lotion:'🧴 로션', pajama:'👕 잠옷', sleep:'🌙 자러가요'};
+var Q_LIFE_ORDER = ['bag','hands','meal','tidy','praise','brush','wash','lotion','pajama','sleep'];
 function qLifeKind(r){ return String((r && r.life) || ''); }
 function qLifeLabel(r){
   var k = qLifeKind(r);
@@ -19851,44 +19854,45 @@ function renderQuest(){
       h += '<div class="qitem qmis-wait">'
         + '<div class="qrow" style="justify-content:space-between"><span class="qmeta">📋 오늘의 미션</span><span class="qchip wait">⏳ 확인 대기</span></div>'
         + '<div class="qmemo">' + esc(m.title||'미션') + '</div>'
-        + '<div class="qmeta">래현이가 완료를 눌렀어요 · 확인하면 ' + qNum(mp) + 'P를 주고 오늘 클리어(회색)로 남겨요</div>'
         + '<div class="qrow" style="margin-top:6px">'
         +   '<button class="qbtn pri" data-qact="mis-ok" data-id="' + esc(m.id||'') + '">✅ 확인 · +' + qNum(mp) + 'P 주기</button>'
-        +   '<button class="qbtn" data-qact="mis-no" data-id="' + esc(m.id||'') + '">↩️ 다시 하기</button>'
+        +   '<button class="qbtn sm qskip" data-qact="mis-no" data-id="' + esc(m.id||'') + '" aria-label="다시 하기로 보내기" title="다시 하기로 보내기">↩</button>'
         + '</div></div>';
     });
-    /* #175 🌿 매일 생활 루틴 · 🌙 자러가요 — 누른 날짜·시각을 또렷하게 보여 주고 한 번에 확인 */
+    /* #175 🌿 매일 생활 루틴 · 🌙 자러가요 — 누른 시각을 또렷하게 보여 주고 한 번에 확인
+       #176 — 설명줄은 빼고 시각만. 묶인 건은 시각 줄마다 작은 ✕ 로 그 1건만 넘길 수 있다. */
     qLifeGroups(pendLife).forEach(function(g){
       var isSleep = g.kind === 'sleep';
-      var hms = g.items.map(function(r){ return String(r.lifeHM || qHHMM(r.at) || ''); }).filter(Boolean);
-      var days = {};
-      g.items.forEach(function(r){ days[String(r.lifeDate || qIsoDay(r.at)).slice(0, 10)] = 1; });
-      var dk = Object.keys(days);
-      var whenTxt = (dk.length === 1 && dk[0])
-        ? (Number(dk[0].slice(5, 7)) + '/' + Number(dk[0].slice(8, 10)) + ' ' + hms.join(' · '))
-        : g.items.map(qLifeWhenText).join(' · ');
+      var multi = g.items.length > 1;
+      var lines = g.items.map(function(r){
+        var when = String(r.lifeAt || '').trim() || qLifeWhenText(r);
+        return '<div class="qlife-line"><span>🕒 ' + esc(when) + '</span>'
+          + (multi ? '<button type="button" class="x" data-qact="life-skip" data-id="' + esc(r.id) + '" data-life="' + esc(g.kind) + '"'
+              + ' aria-label="' + esc(when + ' ' + qLifeLabel(r) + ' 1건 넘기기') + '" title="이 1건만 넘기기">✕</button>' : '')
+          + '</div>';
+      }).join('');
       h += '<div class="qitem qlife-wait">'
         + '<div class="qrow" style="justify-content:space-between"><span class="qmeta">' + (isSleep ? '🌙 자러가요' : '🌿 매일 생활 루틴') + '</span><span class="qchip wait">⏳ 확인 대기</span></div>'
         + '<div class="qmemo">' + (isSleep
             ? (g.pts > 0 ? '+' + qNum(g.pts) + 'P' : '포인트 없음')
             : esc(qLifeLabel(g.items[0])) + (g.items.length > 1 ? ' · ' + g.items.length + '번' : '') + ' · ' + (g.pts > 0 ? '+' + qNum(g.pts) + 'P' : '포인트 없음')) + '</div>'
-        + '<div class="qmeta qlife-when">🕒 ' + esc(whenTxt) + ' 에 래현이가 눌렀어요' + (isSleep ? ' · 확인하면 🌙 취침 기록에 남겨요' : '') + '</div>'
+        + '<div class="qlife-times">' + lines + '</div>'
         + '<div class="qrow" style="margin-top:6px">'
         +   '<button class="qbtn pri" data-qact="life-ok" data-life="' + esc(g.kind) + '">✅ ' + (g.items.length > 1 ? '모두 확인' : '확인') + ' · ' + (g.pts > 0 ? '+' + qNum(g.pts) + 'P' : '기록만') + '</button>'
-        +   '<button class="qbtn sm" data-qact="life-no" data-life="' + esc(g.kind) + '">↩️ 넘기기</button>'
+        +   '<button class="qbtn sm qskip" data-qact="life-no" data-life="' + esc(g.kind) + '" aria-label="넘기기" title="넘기기">↩</button>'
         + '</div></div>';
     });
     pend.forEach(function(r){
+      var rw = Math.round(Number(r.want) || 0);
       h += '<div class="qitem">'
         + '<div class="qrow" style="justify-content:space-between"><span class="qmeta">' + qWhen(r.at) + '</span><span class="qchip wait">⏳ 대기</span></div>'
-        + '<div class="qmemo">' + esc(r.memo||'') + '</div>'
-        + (Number(r.want) ? '<div class="qmeta">래현이가 신청한 포인트 ' + qNum(r.want) + 'P</div>' : '')
+        + '<div class="qmemo">' + esc(r.memo||'') + (rw ? ' · ' + qNum(rw) + 'P' : '') + '</div>'
         + '<input class="qin" id="qsay-' + esc(r.id) + '" maxlength="40" placeholder="한마디 (선택)" style="margin-top:6px">'
         + '<div class="qrow" style="margin-top:6px">'
         +   [10,20,30].map(function(p){ return '<button class="qbtn sm pri" data-qact="req-ok" data-id="' + esc(r.id) + '" data-pts="' + p + '">+' + p + 'P</button>'; }).join('')
         +   '<input class="qin qnum" id="qreqp-' + esc(r.id) + '" type="number" min="1" max="999" step="10" value="' + (Number(r.want)||20) + '">'
         +   '<button class="qbtn sm pri" data-qact="req-custom" data-id="' + esc(r.id) + '">직접</button>'
-        +   '<button class="qbtn sm dn" data-qact="req-no" data-id="' + esc(r.id) + '">거절</button>'
+        +   '<button class="qbtn sm qskip" data-qact="req-no" data-id="' + esc(r.id) + '" aria-label="거절" title="거절">↩</button>'
         + '</div></div>';
     });
     h += '</div>';
@@ -19911,9 +19915,9 @@ function renderQuest(){
   }
   h += '</div>';
 
-  /* ── 칭찬 / 차감 ── (기본 접힘 · 안에 ⭐ 즐겨찾기) */
+  /* ── 포인트 주기 ── (기본 접힘 · 안에 ⭐ 즐겨찾기) */
   var awardOpen = !!QST.open.award;
-  h += '<div class="qcard"><button type="button" class="qfold" data-qact="toggle" data-k="award" aria-expanded="' + (awardOpen ? 'true' : 'false') + '" aria-controls="qAwardBody"><span>➕ 칭찬 · ➖ 차감</span><span>' + (awardOpen ? '▴' : '▾') + '</span></button>';
+  h += '<div class="qcard"><button type="button" class="qfold" data-qact="toggle" data-k="award" aria-expanded="' + (awardOpen ? 'true' : 'false') + '" aria-controls="qAwardBody"><span>💸 포인트 주기</span><span>' + (awardOpen ? '▴' : '▾') + '</span></button>';
   if(awardOpen){
     h += '<div id="qAwardBody">'
       + qFavHTML()
@@ -19942,12 +19946,7 @@ function renderQuest(){
     h += '<div class="qmis-alert">⏳ 확인 대기 ' + misPend.length + '개 — 위 <b>💌 편지함</b>에서 ✅ 확인할 수 있어요</div>';
   }
   if(!QST.open.mis && misTotal){
-    /* 접혀 있어도 오늘 할 일이 한눈에 — 제목 3개 + 나머지 개수 (저장 전 초안은 ‘새 미션’으로) */
-    var prevMis = qMisOrdered(missions).map(function(m){ return esc(m.title || '미션'); })
-      .concat(misDrafts.map(function(){ return '<span class="more">✏️ 새 미션</span>'; }));
-    h += '<div class="qmis-prev">' + prevMis.slice(0, 3).map(function(t){
-      return t.charAt(0) === '<' ? t : '<span>' + t + '</span>';
-    }).join('') + (prevMis.length > 3 ? '<span class="more">외 ' + (prevMis.length - 3) + '개</span>' : '') + '</div>';
+    /* #176 — 접힘 상태에서는 제목과 날짜만 (미리보기 칩 삭제) */
   }
   if(misEmpty && !QST.open.mis){
     /* 미션이 하나도 없으면 접힌 채로도 바로 넣을 수 있게 (래현이 앱도 0개로 똑같이 보여요) */
@@ -20035,9 +20034,8 @@ function renderQuest(){
       h += '<div class="qbin-prev">' + sl.slice(0, 3).map(function(x){
         return '<span>' + qSleepDayLabel(x.date) + ' · ' + esc(x.time || '--:--') + '</span>';
       }).join('') + (sl.length > 3 ? '<span class="more">외 ' + (sl.length - 3) + '일</span>' : '') + '</div>';
-    }else{
-      h += '<div class="qsub" style="margin-top:6px">래현이가 <b>🌙 자러가요</b> 를 누르고 엄마가 확인하면 날짜별 취침 시각이 여기에 쌓여요.</div>';
     }
+    /* #176 — 접혔을 때 안내 문구는 보여 주지 않는다 */
   }else{
     h += '<div class="qsub" style="margin-top:6px">🌙 자러가요를 확인한 날의 취침 시각 · 21:00 전 +200P / 21:30 전 +100P / 22:00 전 +50P</div>';
     if(!sl.length){
@@ -21012,6 +21010,16 @@ async function qAct(act, el){
       }
     } finally { QST.lifeBusy = false; }
     return;
+  }
+  /* #176 🌿 묶인 생활 루틴 — 누른 시각 1건만 넘기기(취소). 나머지 건은 그대로 남아 ✅ 모두 확인할 수 있다.
+     아이 앱과도 같은 pointRequests 라서 여기서 넘기면 래현 퀘스트의 ⏳ 배지에서도 함께 빠진다. */
+  if(act === 'life-skip'){
+    var skipId = String(el.dataset.id || '');
+    var skList = ((QST.state && QST.state.pointRequests) || []).filter(function(r){ return r && String(r.id) === skipId; });
+    if(!skipId || !skList.length){ toast('이미 처리된 요청이에요 — ↻ 로 새로 받아 볼게요'); return qLoad(true); }
+    var sk = skList[0];
+    return qApply('request', {id:skipId, status:'no', award:0, say:'', memo:sk.memo || qLifeLabel(sk)},
+                 '↩ ' + qLifeLabel(sk) + ' 1건 넘겼어요');
   }
   /* ↩️ 초기화 — 칭찬·차감의 포인트 칸과 이유 칸을 함께 비웁니다 (래현이도 다이어리도 같은 버튼) */
   if(act === 'award-reset'){
