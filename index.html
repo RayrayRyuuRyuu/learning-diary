@@ -2506,6 +2506,16 @@ body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior
 .qdet-row .mchip2{flex:0 0 auto;font-size:10.5px;font-weight:900;border-radius:99px;padding:2px 7px;background:var(--teal-soft);color:var(--teal-3);white-space:nowrap}
 .qdet-row .mchip2.rep{background:#eef1f5;color:#5b6577}
 .qdet-row .pp{flex:0 0 auto;font-size:11px;font-weight:900;color:#6d5bd0;white-space:nowrap}
+/* #168 한자 출처 배지 — 익힘(카드)과 풀기(문제)를 글자·색 둘 다로 나눔 */
+.qdet-row .hjsrc{flex:0 0 auto;font-size:10px;font-weight:900;line-height:1.25;border-radius:99px;padding:2px 6px;white-space:nowrap;letter-spacing:-.2px}
+.qdet-row .hjsrc.learn{background:#e7f2ff;color:#1f5fa8;border:1px solid #cfe4fb}
+.qdet-row .hjsrc.solve{background:#f1ecfd;color:#5b46a8;border:1px solid #ddd2f7}
+.qdet-row .hjsrc.bonus{background:#fff4dd;color:#8a6410;border:1px solid #f6e2b4}
+.qchip.hjk-learn{background:#e7f2ff;color:#1f5fa8}
+.qchip.hjk-solve{background:#f1ecfd;color:#5b46a8}
+.qchip.hjk-bonus{background:#fff4dd;color:#8a6410}
+.qdet-row.hj-hide{display:none}
+.qbtn.hjmore{width:100%;margin-top:7px;background:#f7f9fc;border-color:#dde6f2;color:#4a6070;font-weight:900}
 .qdet-row .qbtn.sm{padding:5px 8px;font-size:11px}
 .qdet-empty{font-size:12px;color:var(--muted);font-weight:700;padding:6px 1px}
 .qdet-note{font-size:11.5px;color:#8a6a35;font-weight:800;background:#fff8ec;border:1px solid #f3ddb8;
@@ -19201,21 +19211,65 @@ function qTodayWordAct(book){
   return {book:book, words:words, n:list.length, total:words.length, list:list, units:units,
           pts:pts, rows:rows, firstN:firstN, reps:reps, today:today};
 }
+/* ══ #168 오늘 한자 — 어디서 받은 포인트인지(익힘·풀기)를 배지로 나눈다 ══════════
+   류류님 요청(2026-12-11): “이거 음성 인식 했는지 문제 푼 건지 알 수가 없어서” · “한자 익힘 이랑 한자 풀기랑 구분해주라”
+   · 익힘(한자 카드로 배우기): 🌱 새 한자 읽기(🎤 3번 읽기) · 🌱 새 한자 쓰기(✍️ 글자 쓰기)
+   · 풀기(문제로 확인):      🎯 새 한자 퀴즈(20문제) · 🀄 한자 …(7급 고르기 복습) · ✍️ 한자 쓰기(훈음 쓰기) · ⚡ 한자 복습
+   · 보너스:                 🎉 한자 N세트 완료 보너스 */
+var Q_HJ_KINDS = {
+  learnRead:  {badge:'🎤 익힘(읽기)', tone:'learn', grp:'learn'},
+  learnWrite: {badge:'✍️ 익힘(쓰기)', tone:'learn', grp:'learn'},
+  quiz:       {badge:'🎯 한자 풀기',  tone:'solve', grp:'solve'},
+  pick:       {badge:'🔄 복습 풀기',  tone:'solve', grp:'solve'},
+  writeReview:{badge:'✍️ 복습 풀기',  tone:'solve', grp:'solve'},
+  quickReview:{badge:'🔄 복습 풀기',  tone:'solve', grp:'solve'},
+  bonus:      {badge:'🎉 세트 완료',  tone:'bonus', grp:'bonus'}
+};
+var Q_HJ_ORDER = ['learnRead', 'learnWrite', 'quiz', 'pick', 'writeReview', 'quickReview', 'bonus'];
+/* 래현이 앱(addPoints)이 남기는 라벨을 그대로 읽는다 — 라벨 꼴이 바뀌면 여기만 고치면 된다 */
+function qHanjaActOf(lb, delta, at){
+  var s = String(lb || '').trim(), kind = '', m, ch = '', hun = '';
+  if(s.indexOf('🌱 새 한자 읽기') === 0) kind = 'learnRead';
+  else if(s.indexOf('🌱 새 한자 쓰기') === 0) kind = 'learnWrite';
+  else if(s.indexOf('🎯 새 한자 퀴즈') === 0) kind = 'quiz';
+  else if(s.indexOf('✍️ 한자 쓰기') === 0) kind = 'writeReview';
+  else if(s.indexOf('⚡ 한자 복습') === 0) kind = 'quickReview';
+  else if(s.indexOf('🀄 한자') === 0) kind = 'pick';
+  else if(s.indexOf('🎉') === 0 && s.indexOf('한자') >= 0 && s.indexOf('보너스') >= 0) kind = 'bonus';
+  else return null;
+  if(kind === 'quickReview'){                 /* ⚡ 한자 복습 모양 — 글자 없이 훈음만 */
+    m = s.match(/^⚡ 한자 복습\s*(.+)$/);
+    hun = m ? String(m[1]).trim() : '';
+  }else if(kind === 'pick'){                  /* 🀄 한자 形 (모양) 첫 정답 · 🀄 한자 모양 (첫 정답) 두 꼴 */
+    var t = s.replace(/^🀄 한자\s*/, '')
+             .replace(/\s*\(?첫 정답\)?\s*$/, '')
+             .replace(/\s*\(?복습\)?\s*$/, '').trim();
+    m = t.match(/^(\S+)\s*\(([^()]*)\)\s*$/);
+    if(m){ ch = m[1]; hun = m[2]; } else { hun = t; }
+  }else if(kind === 'bonus'){                 /* 🎉 한자 15세트 완료 보너스 +30P · 🎉 새 한자 4세트 완성 · … */
+    hun = s.replace(/^🎉\s*/, '').replace(/\s*\+\s*\d+\s*P\s*$/, '').trim();
+  }else{                                      /* · 形 (모양) 꼴 — 읽기·쓰기·퀴즈·훈음 쓰기 */
+    m = s.match(/·\s*(\S+)\s*\(([^()]*)\)/);
+    if(m){ ch = m[1]; hun = m[2]; }
+  }
+  return {kind:kind, ch:ch, hun:hun, pts:Math.round(Number(delta) || 0), at:at};
+}
 function qTodayHanja(today){
   var st = QST.state || {};
   var same = String(st.day || '') === today;
   var hist = (Array.isArray(st.history) ? st.history : []).filter(function(h){ return h && qIsoDay(h.at) === today; });
-  var quiz = hist.filter(function(h){ return String(h.label || '').indexOf('🎯 새 한자 퀴즈') === 0; });
-  var chars = quiz.map(function(h){
-    var m = String(h.label || '').match(/·\s*(\S+)\s*\(([^()]*)\)/);
-    return {ch:m ? m[1] : '', hun:m ? m[2] : '', pts:Math.round(Number(h.delta) || 0), at:h.at};
-  }).filter(function(x){ return !!x.ch; });
+  var acts = [];
+  hist.forEach(function(h){ var a = qHanjaActOf(h.label, h.delta, h.at); if(a) acts.push(a); });
+  acts.sort(function(a, b){ return (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0); });   /* 오늘 한 순서대로 */
+  var byKind = {};
+  acts.forEach(function(a){ byKind[a.kind] = (byKind[a.kind] || 0) + 1; });
+  var chars = acts.filter(function(a){ return a.kind === 'quiz'; });
   var nh = (st.hanjaRound && st.hanjaRound.nh) ? st.hanjaRound.nh : {};
   function cnt(o){ return o ? Object.keys(o).length : 0; }
   return {same:same, day:String(st.day || ''), ok:same ? Math.round(Number(st.dayOk) || 0) : 0,
           no:same ? Math.round(Number(st.dayNo) || 0) : 0, review:same ? Math.round(Number(st.dayReview) || 0) : 0,
-          chars:chars, master:cnt(nh.master), seen:cnt(nh.seen), wrong:cnt(nh.wrong),
-          pts:quiz.reduce(function(a, h){ return a + Math.round(Number(h.delta) || 0); }, 0)};
+          acts:acts, byKind:byKind, chars:chars, master:cnt(nh.master), seen:cnt(nh.seen), wrong:cnt(nh.wrong),
+          pts:acts.reduce(function(a, x){ return a + Math.round(Number(x.pts) || 0); }, 0)};
 }
 function qTodayMisRows(today){
   var st = QST.state || {};
@@ -20077,11 +20131,25 @@ function qStatChips(arr){
     return '<span class="qchip' + (x[1] ? ' ' + x[1] : '') + '">' + x[0] + '</span>';
   }).join('') + '</div>';
 }
+/* #168 한자 한 줄 — 形 모양 [🎤 익힘(읽기)] +3P */
+function qHjActRow(a){
+  var K = Q_HJ_KINDS[a.kind] || {};
+  var head = a.ch
+    ? esc(a.ch) + (a.hun ? ' <span class="wem">' + esc(a.hun) + '</span>' : '')
+    : esc(a.hun || (K.badge || '한자'));
+  return '<div class="qdet-row"><span class="w">' + head + '</span>'
+    + '<span class="hjsrc ' + (K.tone || '') + '">' + (K.badge || '') + '</span>'
+    + '<span class="pp">' + (a.pts ? '+' + qNum(a.pts) + 'P' : '') + '</span></div>';
+}
+var Q_HJ_SHOW = 12;   /* #168 한 그룹에 처음 보여 줄 줄 수 — 나머지는 ‘더 보기’ */
+function qHjPts(arr){
+  return (arr || []).reduce(function(a, x){ return a + Math.round(Number(x.pts) || 0); }, 0);
+}
 function qStatSheet(kind){
   if(!QST.state){ toast('퀘스트를 아직 못 불러왔어요 — 잠시 뒤 다시 눌러 주세요'); try{ qLoad(); }catch(e){} return; }
   var s = qTodayStats();
-  var names = {path:'📘 Pathways', rp:'📗 Reading Planet', hanja:'🀄 한자 맞힘', mis:'📋 미션 완료'};
-  var sub = {path:'오늘 말한 단어', rp:'오늘 쓴·말한 단어', hanja:'오늘 맞힌 한자', mis:'오늘 확인한 미션'};
+  var names = {path:'📘 Pathways', rp:'📗 Reading Planet', hanja:'🀄 오늘 한자', mis:'📋 미션 완료'};
+  var sub = {path:'오늘 말한 단어', rp:'오늘 쓴·말한 단어', hanja:'오늘 익힌 한자 · 푼 한자', mis:'오늘 확인한 미션'};
   var body = '';
 
   if(kind === 'path' || kind === 'rp'){
@@ -20116,23 +20184,57 @@ function qStatSheet(kind){
     }
   }else if(kind === 'hanja'){
     var hj = s.hanja;
+    var learnActs = hj.acts.filter(function(a){ return (Q_HJ_KINDS[a.kind] || {}).grp === 'learn'; });
+    var solveActs = hj.acts.filter(function(a){ return (Q_HJ_KINDS[a.kind] || {}).grp === 'solve'; });
     body += '<div class="sheet-block">'
-      + qStatChips([['오늘 맞힘 ' + hj.ok, hj.ok ? 'ok' : ''], ['틀림 ' + hj.no, ''], ['+' + qNum(hj.pts) + 'P', '']])
-      + '<div class="qhint2" style="margin-top:6px">래현이 앱의 오늘 한자 기록(맞힘·틀림)과 오늘 퀴즈 내역을 합쳐 보여 줘요.</div></div>';
+      + qStatChips([['오늘 맞힘 ' + hj.ok, hj.ok ? 'ok' : ''], ['틀림 ' + hj.no, ''], ['한자 +' + qNum(hj.pts) + 'P', '']])
+      + '<div class="qhint2" style="margin-top:6px">한 줄마다 <b>어디서 받은 포인트</b>인지 배지로 보여 줘요 — <b>🎤·✍️ 익힘</b>은 한자 카드로 배운 것, <b>🎯·🔄 풀기</b>는 문제로 확인한 것이에요. 위의 <b>맞힘·틀림</b>은 래현이 앱이 센 오늘 정답 수예요.</div></div>';
     if(!hj.same){
       body += '<div class="qdet-note">래현이 앱을 오늘 아직 안 열어서 오늘 맞힘 수는 비어 있어요(마지막 기록 '
         + (hj.day ? esc(hj.day.slice(5)) : '없음') + '). 앱을 열면 바로 맞춰져요.</div>';
     }
-    body += '<div class="sheet-block"><h3>🎯 오늘 맞힌 한자' + (hj.chars.length ? ' (' + hj.chars.length + ')' : '') + '</h3>';
-    if(!hj.chars.length){
-      body += '<div class="qdet-empty">오늘 새 한자 퀴즈에서 맞힌 기록이 없어요.</div>';
+    body += '<div class="sheet-block"><h3>🀄 오늘 한자 — 익힘 ' + learnActs.length + ' · 풀기 ' + solveActs.length + '</h3>';
+    if(!hj.acts.length){
+      body += '<div class="qdet-empty">오늘 한자 포인트 기록이 없어요. 래현이가 한자 카드를 읽거나 퀴즈를 풀면 여기 바로 보여요.</div>';
     }else{
-      hj.chars.forEach(function(c){
-        body += '<div class="qdet-row"><span class="w">' + esc(c.ch) + ' <span class="wem">' + esc(c.hun) + '</span></span>'
-          + '<span class="pp">+' + qNum(c.pts) + 'P</span></div>';
+      /* 모드별 개수 — 한눈에 “읽기 했나 · 퀴즈 풀었나” (🔄 복습 풀기는 고르기·빠른 복습을 합쳐 하나로) */
+      var cntChips = [], agg = [];
+      Q_HJ_ORDER.forEach(function(k){
+        var n = hj.byKind[k] || 0; if(!n || k === 'bonus') return;   /* 보너스는 아래 전용 칸에 따로 */
+        var bd = Q_HJ_KINDS[k].badge, hit = null;
+        agg.forEach(function(x){ if(x.badge === bd) hit = x; });
+        if(hit) hit.n += n; else agg.push({badge:bd, n:n, tone:Q_HJ_KINDS[k].tone});
       });
+      agg.forEach(function(x){ cntChips.push([x.badge + ' ' + x.n, 'hjk-' + x.tone]); });
+      body += qStatChips(cntChips);
+      body += '<div class="qhint2" style="margin-top:6px">아래는 오늘 한 순서대로예요.</div>';
     }
     body += '</div>';
+    /* #168 오늘 90줄이 넘을 수 있으니 그룹마다 앞 12줄만 두고 ‘더 보기’로 펼친다 */
+    function hjRows(acts, grp){
+      var out = acts.map(function(a, i){
+        var row = qHjActRow(a);
+        return i >= Q_HJ_SHOW ? row.replace('class="qdet-row"', 'class="qdet-row hj-hide"') : row;
+      });
+      if(acts.length > Q_HJ_SHOW){
+        out.push('<button type="button" class="qbtn sm hjmore" data-hjmore="' + esc(grp) + '">'
+          + '＋ ' + (acts.length - Q_HJ_SHOW) + '개 더 보기</button>');
+      }
+      return out.join('');
+    }
+    if(learnActs.length){
+      body += '<div class="sheet-block" data-hjgrp="learn"><h3>🎤 익힘 — 카드로 배우기 (' + learnActs.length
+        + ' · +' + qNum(qHjPts(learnActs)) + 'P)</h3>' + hjRows(learnActs, 'learn') + '</div>';
+    }
+    if(solveActs.length){
+      body += '<div class="sheet-block" data-hjgrp="solve"><h3>🎯 풀기 — 문제로 확인 (' + solveActs.length
+        + ' · +' + qNum(qHjPts(solveActs)) + 'P)</h3>' + hjRows(solveActs, 'solve') + '</div>';
+    }
+    var bonusActs = hj.acts.filter(function(a){ return (Q_HJ_KINDS[a.kind] || {}).grp === 'bonus'; });
+    if(bonusActs.length){
+      body += '<div class="sheet-block"><h3>🎉 보너스 (' + bonusActs.length + ' · +' + qNum(qHjPts(bonusActs)) + 'P)</h3>'
+        + bonusActs.map(qHjActRow).join('') + '</div>';
+    }
     body += '<div class="sheet-block"><h3>🌱 준6급 새 한자 진도</h3>'
       + qStatChips([['외운 글자 ' + hj.master, 'ok'], ['본 글자 ' + hj.seen, ''], ['다시 볼 글자 ' + hj.wrong, '']])
       + '<div class="qhint2" style="margin-top:6px">한자 카드에서 바로 외운 글자 수예요.</div></div>';
@@ -20162,6 +20264,15 @@ function qStatSheet(kind){
     + body;
   openSheet(html, function(b){
     b.addEventListener('click', function(e){
+      /* #168 한자 시트 — ‘＋ N개 더 보기’ */
+      var more = (e.target && e.target.closest) ? e.target.closest('[data-hjmore]') : null;
+      if(more){
+        e.preventDefault();
+        var grp = more.getAttribute('data-hjmore');
+        Array.prototype.forEach.call(b.querySelectorAll('[data-hjgrp="' + grp + '"] .qdet-row.hj-hide'), function(r){ r.classList.remove('hj-hide'); });
+        more.remove();
+        return;
+      }
       var u = (e.target && e.target.closest) ? e.target.closest('[data-misundo]') : null;
       if(!u) return;
       e.preventDefault();
