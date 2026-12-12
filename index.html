@@ -19301,6 +19301,46 @@ function qTodayWordAct(book){
       if(wr === today && !e.write) e.write++;
     }
   });
+  /* 🛡️ 오늘 엄마가 '오케이'한 항의도 그 자리에서 통과로 센다 (2026-12-12 류류님
+     "영어도 그렇고~~ 모든거 항의하고 오케이나면 통과로 해줘")
+     래현이 앱이 다음에 열려 진도를 올리기 전에도 오늘 목록에 바로 보이게. */
+  function qWordKey(t){ return String(t || '').toLowerCase().trim(); }
+  function addApproved(w, mode, pts){
+    if(!w) return;
+    var key = String(w.id || w.w);
+    var e = seen[key];
+    if(e){                                   /* 이미 오늘 센 단어 — 두 번 세지 않는다 */
+      if(mode === 'say' && !e.say) e.say++;
+      else if(mode === 'write' && !e.write) e.write++;
+      e.appeal = true;
+      return;
+    }
+    var r = pick(w);
+    if(mode === 'say') r.say++; else r.write++;
+    r.reps = (r.reps || 0) + 1;              /* #177 — 승인 건도 '한 번 더'로 센다 */
+    r.appeal = true;                         /* 줄에 🛡️ 인정 표시 */
+    r.pts += Math.round(Number(pts) || 0);
+  }
+  var rePath = /^\[이의제기·Pathways\]\s*([\s\S]+?)\s*·/;
+  var reRead = /^\[이의제기·Reading\]\s*([\s\S]+?)\s*·/;
+  (Array.isArray(st.pointRequests) ? st.pointRequests : []).forEach(function(r){
+    if(!r || String(r.status) !== 'ok' || qIsoDay(r.at) !== today) return;
+    var memo = String(r.memo || '');
+    var pts = (Number(r.award) || Number(r.want) || 0);
+    if(book === 'pathways'){
+      var mp = rePath.exec(memo);
+      if(mp) addApproved(byText[qWordKey(mp[1])], 'say', pts);
+    }else if(book === 'reading_planet'){
+      var mr = reRead.exec(memo);
+      if(mr) addApproved(byText[qWordKey(mr[1])], (Number(r.want) || 0) > 5 ? 'write' : 'say', pts);
+    }
+  });
+  if(book === 'pathways'){
+    (Array.isArray(st.appeals) ? st.appeals : []).forEach(function(a){
+      if(!a || String(a.status) !== 'ok' || qIsoDay(a.at) !== today) return;
+      addApproved(byText[qWordKey(a.word)], 'say', Number(st.wordPts) || 10);
+    });
+  }
   var order = {};
   words.forEach(function(w, i){ order[String(w.id || w.w)] = i; });
   list.sort(function(a, b){ return (order[String(a.w.id || a.w.w)] || 0) - (order[String(b.w.id || b.w.w)] || 0); });
@@ -19774,8 +19814,9 @@ function renderQuest(){
      전에는 UTC 문자열을 그대로 잘라 밤 시간대가 하루 밀렸고, 이미 한 단어의 반복 연습은
      빠져 오늘 한 일이 0 으로 보였다. */
   var qStat = qTodayStats();
-  var todayPath = qStat.path.n;
-  var todayRp = qStat.rp.n;
+  /* #177 (2026-12-12 류류님) — '오늘 몇 개 했나'는 중복 포함 총 횟수로 (10단어 13회 → 13) */
+  var todayPath = Math.max(qStat.path.n, qStat.path.reps);
+  var todayRp = Math.max(qStat.rp.n, qStat.rp.reps);
   /* #159 미션은 엄마가 확인하면 오늘 클리어(회색)로 남으므로, 오늘 완료 수는 📜 내역의 미션 줄로 센다
      #160 이름을 바꾼 뒤에도 옛 '✉️ 비밀미션' 기록과 새 '📋 오늘의 미션' 기록을 함께 센다 */
   var todayMisOk = hist.filter(function(x){ return qIsoDay(x.at) === today && qIsMisLabel(x.label); }).length;
@@ -20361,7 +20402,9 @@ function qSendSummaryToday(){
   var today = qIsoDay(Date.now());
   var pa = qTodayWordAct('pathways'), ra = qTodayWordAct('reading_planet');
   var hj = qTodayHanja(today);
-  return {pathways:pa.n, pathwaysAll:pa.total, reading:ra.n, readingAll:ra.total,
+  /* #177 — 단어 수와 함께 '총 몇 회'도 (중복 연습 포함) */
+  return {pathways:pa.n, pathwaysAll:pa.total, pathwaysReps:pa.reps, pathwaysTotal:Math.max(pa.n, pa.reps),
+          reading:ra.n, readingAll:ra.total, readingReps:ra.reps, readingTotal:Math.max(ra.n, ra.reps),
           hanjaOk:hj.ok, hanjaNo:hj.no};
 }
 
@@ -20445,7 +20488,9 @@ function qStatSheet(kind){
     var pBonus = (kind === 'path') ? qPathBonusActs(s.today) : [];
     var splitUnit = false;
     if(kind === 'path'){ d.units.forEach(function(u){ if(qPathUnitStat(u).split) splitUnit = true; }); }
-    var chipsArr = [['오늘 ' + d0.n + '개', 'ok']];
+    /* #177 — 중복 포함 총 횟수를 맨 앞에 (예: 10단어를 13번 → 13회) */
+    var totalN = Math.max(d0.n, d0.reps || 0);
+    var chipsArr = [['오늘 ' + totalN + '회', 'ok'], ['오늘 ' + d0.n + '개', '']];
     if(d0.firstN) chipsArr.push(['처음 ' + d0.firstN + '개', '']);
     if(d0.reps) chipsArr.push(['반복 연습 ' + d0.reps + '회', '']);
     if(d0.pts) chipsArr.push(['+' + qNum(d0.pts) + 'P', '']);
@@ -20457,7 +20502,7 @@ function qStatSheet(kind){
             }).join('') + '</div>'
           : '')
       + '<div class="qhint2" style="margin-top:6px">' + (kind === 'path' ? '말하기 통과' : '쓰기·말하기 통과')
-      + '한 단어를 세요 — 처음 통과한 단어도, 다시 연습한 단어도 함께 들어가요.'
+      + '한 단어를 세요 — 처음 통과한 단어도, 다시 연습한 단어도, 엄마가 인정한 항의도 함께 들어가요.'
       + (splitUnit ? '<br><b>A세트</b> = 묶음 앞 10개, <b>B세트</b> = 그 뒤 · 숫자는 오늘 한 단어 수예요.' : '')
       + '</div></div>';
     if(!d.n){
@@ -20486,7 +20531,9 @@ function qStatSheet(kind){
             + '<span class="w">' + esc(e.w.w || '')
             + ((e.w.p || e.w.d) ? ' <span class="wem">' + esc([e.w.p, e.w.d].filter(function(x){ return !!x; }).join(' · ')) + '</span>' : '') + '</span>'
             + (sk ? '<span class="mchip2 pset' + (sk === 'B' ? ' pset-b' : '') + '">' + sk + '세트</span>' : '')
-            + (e.reps ? '<span class="mchip2 rep">반복 ' + e.reps + '</span>' : '<span class="mchip2">처음</span>')
+            + (e.appeal && (e.reps || 0) <= 1 ? '<span class="mchip2 rep">🛡️ 인정</span>'
+               : (e.reps ? '<span class="mchip2 rep">반복 ' + e.reps + '</span>'
+               : '<span class="mchip2">처음</span>'))
             + '<span class="mchip2 rep">' + (modes.join(' · ') || '—') + '</span>'
             + '<span class="pp">' + (e.pts ? '+' + qNum(e.pts) + 'P' : '') + '</span></div>';
         });
@@ -20616,11 +20663,15 @@ function qSendOpenSheet(){
   var sumItems = [];
   var enCat = (pick.en || pick.st), stCat = (pick.st || pick.en);
   if(sum.pathways > 0){
-    var t1 = '📘 Pathways 단어 ' + sum.pathways + '개 통과' + (sum.pathwaysAll > sum.pathways ? ' (전체 ' + sum.pathwaysAll + '개)' : '');
+    var t1 = '📘 Pathways 단어 ' + sum.pathways + '개 통과'
+           + (sum.pathwaysReps > sum.pathways ? ' · 총 ' + sum.pathwaysReps + '회' : '')
+           + (sum.pathwaysAll > sum.pathways ? ' (전체 ' + sum.pathwaysAll + '개)' : '');
     sumItems.push({t:t1, p:0, cid:enCat.id, line:t1, key:normKey('📘 Pathways 단어'), kind:'sum', wait:false, here:exist.indexOf(normKey('📘 Pathways 단어')) >= 0});
   }
   if(sum.reading > 0){
-    var t2 = '📗 Reading Planet 쓰기 ' + sum.reading + '개 통과' + (sum.readingAll > sum.reading ? ' (전체 ' + sum.readingAll + '개)' : '');
+    var t2 = '📗 Reading Planet 쓰기 ' + sum.reading + '개 통과'
+           + (sum.readingReps > sum.reading ? ' · 총 ' + sum.readingReps + '회' : '')
+           + (sum.readingAll > sum.reading ? ' (전체 ' + sum.readingAll + '개)' : '');
     sumItems.push({t:t2, p:0, cid:enCat.id, line:t2, key:normKey('📗 Reading Planet 쓰기'), kind:'sum', wait:false, here:exist.indexOf(normKey('📗 Reading Planet 쓰기')) >= 0});
   }
   if(sum.hanjaOk > 0 || sum.hanjaNo > 0){
