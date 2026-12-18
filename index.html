@@ -19078,6 +19078,7 @@ var QST = {state:null, rev:0, at:0, err:'', busy:false, misBusy:false, draftMiss
   binDrafts:[], binDirty:false,   /* #166 📦 미션 임시보관함 — 저장 전 새 줄 · 저장 안 된 변경 */
   colorOv:{}, binColOv:{},   /* #180 🎨 미션별 6색 — 아직 저장 전에 고른 색(서버 값을 다시 받아도 지킨다) */
   lifeBusy:false,   /* #175 🌿 생활 루틴 확인 처리 중 */
+  mealPick:{},      /* #188 🍚 밥 — 엄마가 칩으로 고른 점수(요청 id → P). 다시 그려도 선택이 유지된다 */
   open:{hist:false, deck:false, mis:false, bin:false, sleep:false, appeals:null, award:false, goalMore:false, reqPast:false, reqPastGive:'', units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
 /* #161 ‘＋ 미션’은 서버로 바로 보내지 않는다 — QST.draftMissions 에 빈 줄만 담아 두고
    ‘저장’을 눌렀을 때 한 번에 서버에 보낸다(그 전엔 래현이 앱에 보이지 않는다). */
@@ -20341,6 +20342,9 @@ function renderQuest(){
         var mr = g.items[0];
         var mw = Math.round(Number(mr.want) || 0);
         if(Q_MEAL_PTS.indexOf(mw) < 0) mw = 100;
+        /* #188 엄마가 고른 칩은 다시 그려도 유지(동기화 폴링이 화면을 다시 그려도 선택이 풀리지 않는다) */
+        var mPick = Math.round(Number((QST.mealPick || {})[mr.id]) || 0);
+        if(Q_MEAL_PTS.indexOf(mPick) >= 0) mw = mPick;
         var mwhen = String(mr.lifeAt || '').trim() || qLifeWhenText(mr);
         h += '<div class="qitem qlife-wait qmeal-wait" data-meal="' + esc(mr.id) + '">'
           + '<div class="qrow" style="justify-content:space-between"><span class="qmeta">🌿 매일 생활 루틴</span><span class="qchip wait">⏳ 확인 대기</span></div>'
@@ -21550,6 +21554,8 @@ async function qAct(act, el){
     });
     var mok = mcard.querySelector('[data-qact="meal-ok"]');
     if(mok){ mok.dataset.pts = String(mp); mok.textContent = '✅ 확인 · +' + qNum(mp) + 'P'; }
+    QST.mealPick = QST.mealPick || {};
+    QST.mealPick[String(el.dataset.id || '')] = mp;
     return;
   }
   if(act === 'meal-ok'){
@@ -21559,6 +21565,7 @@ async function qAct(act, el){
     var mList = ((QST.state && QST.state.pointRequests) || []).filter(function(r){ return r && String(r.id) === mId; });
     if(!mId || !mList.length){ toast('이미 처리된 요청이에요 — ↻ 로 새로 받아 볼게요'); return qLoad(true); }
     var mRow = mList[0];
+    if(QST.mealPick) delete QST.mealPick[mId];
     return qApply('request', {id:mId, status:'ok', award:mPts, say:'', memo:mRow.memo || ('🍚 밥 ' + mPts + 'P')},
                  '✅ 밥 ' + mPts + 'P 확인!');
   }
