@@ -333,17 +333,39 @@ function qIsoDay(s){
     return new Date(ms + Q_DAY_OFFSET_MS).toISOString().slice(0, 10);
   }catch(e){ return ''; }
 }
-/* ══ #194 🔄 오늘 기록 리셋 — 오늘 02:00 KST 시작과 goal.todayResetAt 중 더 늦은 시각(cutoff) 이후의 기록만 ‘오늘’로 센다 ══
-   · 지갑 총 포인트(points)·📜 포인트 내역·✅ 오늘 완료는 건드리지 않는다(화면에도 그대로 둔다).
-   · cutoff 는 📊 오늘 4개 숫자 · 상세 시트 · 오늘 +NP(qTodayEarn) · 📤 오늘 기록으로 보내기(qSendMissionsToday/qSendSummaryToday)가 함께 쓴다. */
+/* ══ #194 🔄 오늘 기록 리셋 — 오늘 02:00 KST 시작과 goal.todayResetAt · goal.manualResetAt(엄마 🔄 완료 리셋 #197) 중
+   가장 늦은 시각(cutoff) 이후의 기록만 ‘오늘’로 센다 ══
+   · 지갑 총 포인트(points)·📜 포인트 내역·✅ 오늘 완료는 todayResetAt(🔄 오늘 기록 리셋)으로는 건드리지 않는다.
+     다만 🔄 완료 리셋(manualResetAt) 때는 생활 루틴·오늘 N개·오늘 완료·오늘 기록 보내기도 그 시각 이후만 센다(#197).
+   · cutoff 는 📊 오늘 4개 숫자 · 상세 시트 · 오늘 +NP(qTodayEarn) · 📤 오늘 기록으로 보내기가 함께 쓴다. */
 function qDayStartMs(today){
   var t = today || qIsoDay(Date.now());
   var ms = Date.parse(String(t) + 'T00:00:00Z');
   return isFinite(ms) ? ms - Q_DAY_OFFSET_MS : 0;   /* 그 퀘스트 하루의 02:00 KST = 전날 17:00 UTC */
 }
+/* #197 — 엄마 🔄 완료 리셋(goal.manualResetAt · goal.manualResetSeq) — 다이어리·아이 앱 공용 기준 */
+function qManualResetMs(){
+  var g = (QST.state && QST.state.goal) || {};
+  var ms = g.manualResetAt ? Date.parse(String(g.manualResetAt)) : 0;
+  return isFinite(ms) ? ms : 0;
+}
+function qManualResetSeq(){
+  var g = (QST.state && QST.state.goal) || {};
+  var n = Number(g.manualResetSeq);
+  return (isFinite(n) && n > 0) ? Math.floor(n) : 0;
+}
+function qAfterManualReset(at){
+  var rst = qManualResetMs();
+  if(!rst) return true;
+  if(at === null || at === undefined || at === '') return false;
+  var ms = (typeof at === 'number') ? at : Date.parse(String(at));
+  return isFinite(ms) && ms >= rst;
+}
 function qTodayResetMs(){
   var g = (QST.state && QST.state.goal) || {};
-  var ms = g.todayResetAt ? Date.parse(String(g.todayResetAt)) : 0;
+  var a = g.todayResetAt ? Date.parse(String(g.todayResetAt)) : 0;
+  var b = g.manualResetAt ? Date.parse(String(g.manualResetAt)) : 0;
+  var ms = Math.max(isFinite(a) ? a : 0, isFinite(b) ? b : 0);   /* #197 — 🔄 완료 리셋도 같은 기준(더 늦은 시각) */
   return isFinite(ms) ? ms : 0;
 }
 function qTodayCutoff(today){
@@ -1479,7 +1501,8 @@ function qAffirmDayNo(day){
   return Math.floor(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])) / 86400000);
 }
 function qAffirmAuto(){
-  var d = qAffirmDayNo(qIsoDay(Date.now()));
+  /* #197 — 새벽 2시 자동 리셋 삭제: 문장은 날짜가 아니라 엄마 🔄 완료 리셋 횟수(goal.manualResetSeq)로 회전한다(아이 앱과 같은 식) */
+  var d = qAffirmDayNo('2026-12-19') + qManualResetSeq();
   return Q_AFFIRM_ORDER[((d % 50) + 50) % 50];
 }
 function qAffirmPicked(){   /* 엄마가 고른 오늘 문장(있으면) */
@@ -1578,7 +1601,8 @@ function renderQuest(){
      · 생활 루틴: 아이가 바로 완료한 것(status ok · auto)을 포함해 오늘(status ok · 취소 안 한 것)
      · 미션: clearedAt 이 오늘인 미션(아이 즉시 완료 · 엄마 확인 모두) */
   var todayLifeDone = reqs.filter(function(r){
-    return r && r.status === 'ok' && qLifeKind(r) && !qLifeHidden(r, cancelSet) && qLifeDayOf(r) === today;
+    return r && r.status === 'ok' && qLifeKind(r) && !qLifeHidden(r, cancelSet) && qLifeDayOf(r) === today
+      && qAfterManualReset(r.at || r.ts);   /* #197 — 🔄 완료 리셋 이후 완료한 생활 루틴만 */
   }).sort(function(a, b){ return String(b.at || '').localeCompare(String(a.at || '')); });
   /* #191 — ✅ 오늘 완료 카드는 생활 루틴만 보여 줍니다. 미션 완료 취소는 📋 오늘의 미션에서 초록 체크를 풀고 저장 */
   var appeals = (Array.isArray(st.appeals) ? st.appeals : []).slice().sort(function(a,b){ return (b.at||0)-(a.at||0); });
@@ -1921,7 +1945,7 @@ function renderQuest(){
     + '</div>'
     + '<div class="qrow" style="margin-top:8px"><button class="qbtn" data-qact="mis-add" title="새 미션 줄 넣기">＋ 미션</button>'
     + '<button class="qbtn pri" data-qact="mis-save">' + (misDirty ? '저장 *' : '저장') + '</button>'
-    + (missions.length ? '<button class="qbtn" data-qact="mis-reset" title="모든 미션의 완료 표시를 지워 다시 도전할 수 있게 해요(아이 앱도 함께)">🔄 완료 리셋</button>' : '')
+    + (missions.length ? '<button class="qbtn" data-qact="mis-reset" title="미션 완료 표시를 지우고 생활 루틴·오늘 N개·오늘의 한 마디도 함께 새로 시작해요(아이 앱도 함께 · 포인트는 그대로)">🔄 완료 리셋</button>' : '')
     + (misDone.length ? '<button class="qbtn dn" data-qact="mis-clean">🧹 완료 정리 (' + misDone.length + ')</button>' : '')
     + '</div>'
     + (misUnCount ? '<div class="qhint" id="qMisUnHint" style="color:#8a4d09;font-weight:800">'
@@ -1938,7 +1962,7 @@ function renderQuest(){
     h += '<div class="qrow" style="margin-top:8px">'
       + '<span class="qsub">✓ ' + misDone.length + '개 클리어 · 직접 리셋할 때까지 유지</span>'
       + '<span style="flex:1"></span>'
-      + '<button class="qbtn" data-qact="mis-reset" title="모든 미션의 완료 표시를 지워 다시 도전할 수 있게 해요(아이 앱도 함께)">🔄 완료 리셋</button>'
+      + '<button class="qbtn" data-qact="mis-reset" title="미션 완료 표시를 지우고 생활 루틴·오늘 N개·오늘의 한 마디도 함께 새로 시작해요(아이 앱도 함께 · 포인트는 그대로)">🔄 완료 리셋</button>'
       + '<button class="qbtn dn" data-qact="mis-clean">🧹 완료 정리 (' + misDone.length + ')</button></div>';
   }
   h += '</div>';
@@ -3656,11 +3680,15 @@ async function qAct(act, el){
   }
   /* 🔄 완료 리셋 — 같은 미션들을 아이와 함께 다시 도전하게. 서버·아이 앱까지 함께 풀린다.
      #186 — 아이 앱은 새벽 2시에 저절로 완료를 풀지 않으므로, 이 버튼(clearedAt:null · pendingAt:null)이
-     완료를 초기화하는 유일한 길이다. 접힌 카드에서도 누를 수 있다. */
+     완료를 초기화하는 유일한 길이다. 접힌 카드에서도 누를 수 있다.
+     #197 (#71262·#71301·#71328·#71377) — 이 버튼 하나로 아이 앱의 생활 루틴 10칸 · Pathways/Reading Planet 오늘 N개 ·
+     오늘의 한 마디(새 문구 + 확인 +10P 버튼 다시)까지 한꺼번에 새 회차로 돌린다.
+     방법: goal.manualResetAt = 지금 시각(ISO) · goal.manualResetSeq = 리셋 횟수 +1 · 오늘 엄마가 고른 문장(goal.affirm)은 비운다.
+     (아이 앱은 02:00 KST 자동 리셋을 쓰지 않고 이 manualResetAt 이후 기록만 현재 회차로 센다. 포인트·내역은 그대로) */
   if(act === 'mis-reset'){
     var msReset = (QST.state.missions||[]);
     if(!msReset.length){ toast('리셋할 미션이 없어요'); return; }
-    if(!window.confirm('모든 미션의 완료 표시를 지울까요?\n아이 앱도 함께 리셋되어 같은 미션을 다시 도전할 수 있어요. (포인트는 그대로)')) return;
+    if(!window.confirm('오늘의 완료를 모두 리셋할까요?\n\n· 📋 미션 완료 표시\n· 🌿 생활 루틴 10칸 (0/10)\n· 📘 Pathways · 📗 Reading Planet 오늘 N개\n· 💬 오늘의 한 마디 새 문구 (확인 +10P 버튼 다시)\n\n아이 앱도 함께 리셋돼요. 이미 받은 포인트·내역은 그대로 남아요.')) return;
     if(QST.misBusy) return;
     QST.misBusy = true;
     try{
@@ -3672,10 +3700,24 @@ async function qAct(act, el){
         return c;
       });
       QST.noKeep = true;
-      await qApply('missions', {missions:resetList}, '🔄 완료 리셋 — 아이와 함께 다시 도전할 수 있어요');
+      /* ① settings(goal) 먼저 — 아이 앱이 manualResetAt 을 받으면 생활 루틴·오늘 N개·한마디가 새 회차로 돈다 */
+      var rG = Object.assign({}, (QST.state && QST.state.goal) || {});
+      rG.manualResetAt = new Date().toISOString();
+      rG.manualResetSeq = qManualResetSeq() + 1;
+      delete rG.affirm;                           /* 오늘 골라 보낸 문장은 비워 자동 순환 다음 문구로 */
+      var jR1 = await qRpc('quest_mom_apply', {p_op:'settings', p_payload:{goal:rG}});
+      if(jR1 && jR1.state){ QST.state = jR1.state; QST.rev = jR1.rev || 0; QST.at = Date.now(); QST.err = ''; }
+      /* ② missions — 미션 완료 표시를 모두 비운다 */
+      var jR2 = await qRpc('quest_mom_apply', {p_op:'missions', p_payload:{missions:resetList}});
+      if(jR2 && jR2.state){ QST.state = jR2.state; QST.rev = jR2.rev || 0; QST.at = Date.now(); QST.err = ''; }
+      toast('🔄 완료 리셋 — 미션 · 생활 루틴 · 오늘 N개 · 오늘의 한 마디를 새로 시작해요');
       /* #191 🔄 완료 리셋은 포인트를 절대 건드리지 않는다 — 해제 예정 표시만 비운다 */
-      if(!QST.err && QST.misUn){ QST.misUn = {}; renderQuest(); }
+      if(!QST.err && QST.misUn) QST.misUn = {};
+    }catch(e){
+      QST.err = (e && e.message) || '저장하지 못했어요';
+      toast('저장 실패 · ' + QST.err, 3200);
     } finally { QST.misBusy = false; }
+    renderQuest();
     return;
   }
   /* 🧹 완료 정리 — 이미 클리어된(clearedAt 있는) 미션을 목록에서 지운다. 포인트 내역은 그대로 */
