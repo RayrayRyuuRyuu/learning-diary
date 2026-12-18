@@ -2490,6 +2490,11 @@ body.bx-dragging,body.bx-dragging *{user-select:none !important;-webkit-user-sel
   box-shadow:0 3px 8px rgba(5,120,80,.24)}
 #view-quest .qmisck.pend{background:#fff6e8;border-color:#e08a1e;color:#b86f0c;box-shadow:0 0 0 3px rgba(224,138,30,.13)}
 #view-quest .qmisck.dis{background:#f5f3ef;border-color:#e7e1d6;color:#cfc9be;cursor:default}
+/* #191 저장 전 ‘완료 해제 예정’ — 초록 체크를 누르면 점선 빈 칸 + ↩ 로 바뀌고, 저장을 눌러야 완료가 풀린다 */
+#view-quest .qmisck.unpend{background:#fff6e8;border:2px dashed #e08a1e;color:#b86f0c;font-size:12px;box-shadow:0 0 0 3px rgba(224,138,30,.13)}
+#view-quest .qmisrow.qmiunpend{background:#fff6e8;border-radius:10px;padding:6px 8px;margin:3px 0}
+#view-quest .qmisrow.qmiunpend + .qmisrow{border-top-color:transparent}
+#view-quest .qmisrow.qmiunpend input.qin{background:#fffdf8;border-color:#f0dcbc;color:#7a5316}
 /* 확인 대기(⏳) 줄은 회색 대신 따뜻한 주황으로 — 아직 끝난 게 아니라는 표시 */
 #view-quest .qmisrow.qmispend{background:#fff6e8}
 #view-quest .qmisrow.qmispend input.qin{background:#fffdf8;border-color:#f0dcbc;color:#7a5316}
@@ -2566,6 +2571,10 @@ body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior
 #view-quest .qdone-row .dw{font-size:11px;font-weight:800;color:#1f6b57;white-space:nowrap}
 #view-quest .qdone-row .qchip{flex:0 0 auto}
 #view-quest .qdone-row .qbtn.undo{margin-left:auto;flex:0 0 auto;white-space:nowrap}
+#view-quest .qdonecard .qfold{font-size:14.5px;color:#1f6b57}
+#view-quest .qdonecard .qdone-hd{display:inline-flex;align-items:center;gap:6px;min-width:0}
+#view-quest .qdonecard .qdone-hd .qchip{flex:0 0 auto}
+#view-quest .qdonecard .qdone-hd .qtitle{font-size:14.5px;color:#1f6b57}
 /* ══ #165 ③ 📊 오늘 래현이 — 칸을 누르면 상세(모달 시트) ══ */
 #view-quest .qstat>button.qstatbtn{background:#fff;border:1px solid #e2e8f3;border-radius:12px;padding:8px 4px;
   font:inherit;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;
@@ -19089,7 +19098,7 @@ var QST = {state:null, rev:0, at:0, err:'', busy:false, misBusy:false, draftMiss
   colorOv:{}, binColOv:{},   /* #180 🎨 미션별 6색 — 아직 저장 전에 고른 색(서버 값을 다시 받아도 지킨다) */
   lifeBusy:false,   /* #175 🌿 생활 루틴 확인 처리 중 */
   mealPick:{},      /* #188 🍚 밥 — 엄마가 칩으로 고른 점수(요청 id → P). 다시 그려도 선택이 유지된다 */
-  open:{hist:false, deck:false, mis:false, bin:false, sleep:false, appeals:null, award:false, goalMore:false, reqPast:false, reqPastGive:'', units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
+  open:{hist:false, deck:false, mis:false, bin:false, sleep:false, appeals:null, award:false, goalMore:false, reqPast:false, reqPastGive:'', done:false, units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
 /* #161 ‘＋ 미션’은 서버로 바로 보내지 않는다 — QST.draftMissions 에 빈 줄만 담아 두고
    ‘저장’을 눌렀을 때 한 번에 서버에 보낸다(그 전엔 래현이 앱에 보이지 않는다). */
 
@@ -19471,6 +19480,32 @@ function qMisPaidInfo(m){
                 : Math.round(Number(m && (m.paidPts != null ? m.paidPts : m.pts)) || 0);
   var kid = row ? String(row.id || '').charAt(3) === 'k' : String((m && m.paidFrom) || '') === 'k';
   return {row:row, pts:Math.max(0, pts), fromKid:kid};
+}
+/* ══ #191 완료 해제 예정(저장 전) 미션 — 📋 오늘의 미션에서 초록 체크를 풀어 둔 미션.
+   저장(mis-save)을 누를 때 완료 해제(clearedAt null) + 지급 포인트 회수(award -pts · undo id 중복 방지).
+   🔄 완료 리셋은 이 값을 쓰지 않고 포인트도 건드리지 않는다. ══ */
+function qMisUnArr(){
+  var un = (QST.misUn && typeof QST.misUn === 'object') ? QST.misUn : {};
+  var ms = (QST.state && Array.isArray(QST.state.missions)) ? QST.state.missions : [];
+  var out = [];
+  ms.forEach(function(m){
+    if(!m || !m.id || !m.clearedAt || qMisPend(m)) return;
+    if(un[String(m.id)]) out.push(m);
+  });
+  return out;
+}
+function qMisUnCount(){ return qMisUnArr().length; }
+function qMisUnToday(m){ return qIsoDay((m && m.clearedAt) || '') === qIsoDay(Date.now()); }
+/* 오늘 완료한 미션을 풀 때만 지급 포인트를 회수한다 — 어제 이전 완료는 완료 표시만 풀고 포인트는 그대로 */
+function qMisUnPts(){
+  var s = 0;
+  qMisUnArr().forEach(function(m){ if(qMisUnToday(m)) s += qMisPaidInfo(m).pts; });
+  return s;
+}
+function qMisUnOldCount(){
+  var n = 0;
+  qMisUnArr().forEach(function(m){ if(!qMisUnToday(m)) n++; });
+  return n;
 }
 async function qMisUndo(id){
   var st = QST.state || {};
@@ -20290,9 +20325,7 @@ function renderQuest(){
   var todayLifeDone = reqs.filter(function(r){
     return r && r.status === 'ok' && qLifeKind(r) && !qLifeHidden(r, cancelSet) && qLifeDayOf(r) === today;
   }).sort(function(a, b){ return String(b.at || '').localeCompare(String(a.at || '')); });
-  var todayMisDone = missions.filter(function(m){
-    return m && !!m.clearedAt && !qMisPend(m) && qIsoDay(m.clearedAt) === today;
-  });
+  /* #191 — ✅ 오늘 완료 카드는 생활 루틴만 보여 줍니다. 미션 완료 취소는 📋 오늘의 미션에서 초록 체크를 풀고 저장 */
   var appeals = (Array.isArray(st.appeals) ? st.appeals : []).slice().sort(function(a,b){ return (b.at||0)-(a.at||0); });
   var pendAppeals = appeals.filter(function(a){ return a.status === 'pending'; });
 
@@ -20318,7 +20351,10 @@ function renderQuest(){
   }).filter(function(m){ return !!(m && m.clearedAt); }).slice(0, 3);
   var misDrafts = Array.isArray(QST.draftMissions) ? QST.draftMissions : [];   /* #161 저장 전 초안 */
   var misTotal = missions.length + misDrafts.length;
-  var misDirty = misDrafts.length > 0 || !!QST.misDirty;   /* #161 저장 안 된 변경이 있으면 ‘저장 *’ */
+  var misUnCount = qMisUnCount();   /* #191 저장 전 완료 해제 예정 미션 수 */
+  var misUnPts = misUnCount ? qMisUnPts() : 0;   /* 오늘 완료한 미션 몫만 */
+  var misUnOld = misUnCount ? qMisUnOldCount() : 0;   /* 어제 이전 완료 — 포인트는 그대로 */
+  var misDirty = misDrafts.length > 0 || !!QST.misDirty || misUnCount > 0;   /* #161 저장 안 된 변경이 있으면 ‘저장 *’ */
   var todayEarn = qTodayEarn(today);   /* #179 — 포인트 카드도 📤 와 같은 함수를 쓴다 */
 
   var h = '';
@@ -20474,48 +20510,6 @@ function renderQuest(){
   }
   h += '</div>';
 
-  /* ── ✅ 오늘 완료 (#190) — 오늘 완료한 생활 루틴·미션을 보고 바로 ↩ 취소(완료 해제 + 포인트 회수) ── */
-  var todayDoneN = todayLifeDone.length + todayMisDone.length;
-  h += '<div class="qcard qdonecard"><div class="qtop"><div class="qtitle">✅ 오늘 완료</div>'
-    + (todayDoneN ? '<span class="qchip ok">' + todayDoneN + '개</span>' : '') + '</div>';
-  if(!todayDoneN){
-    h += '<div class="qsub" style="margin-top:6px">오늘 완료한 생활 루틴·미션이 아직 없어요.</div>';
-  }else{
-    if(todayLifeDone.length){
-      h += '<div class="qdone-sec">🌿 생활 루틴 <span class="qmeta">' + todayLifeDone.length + '개</span></div><div class="qlist">';
-      h += todayLifeDone.map(function(r){
-        var lab = qLifeLabel(r);
-        var when = String(r.lifeAt || '').trim() || qLifeWhenText(r);
-        var p = qLifeAward(r);
-        return '<div class="qdone-row" data-donelife="' + esc(r.id || '') + '">'
-          + '<span class="dn">' + esc(lab) + '</span>'
-          + '<span class="dw">🕒 ' + esc(when) + '</span>'
-          + '<span class="qchip' + (p > 0 ? ' ok' : '') + '">' + (p > 0 ? '+' + qNum(p) + 'P' : '포인트 없음') + '</span>'
-          + '<button type="button" class="qbtn sm undo" data-qact="life-undo" data-id="' + esc(r.id || '') + '"'
-          + ' aria-label="' + esc(lab + ' 완료 취소 — +' + qNum(p) + 'P 회수') + '" title="완료를 풀고 지급한 포인트를 돌려받아요">↩ 취소</button>'
-          + '</div>';
-      }).join('');
-      h += '</div>';
-    }
-    if(todayMisDone.length){
-      h += '<div class="qdone-sec">📋 미션 <span class="qmeta">' + todayMisDone.length + '개</span></div><div class="qlist">';
-      h += todayMisDone.map(function(m){
-        var info = qMisPaidInfo(m);
-        var mwhen = /T\d{2}:\d{2}/.test(String(m.clearedAt || '')) ? qWhen(m.clearedAt) : '';
-        return '<div class="qdone-row" data-donemis="' + esc(m.id || '') + '">'
-          + '<span class="dn">' + esc(m.title || '미션') + '</span>'
-          + (mwhen ? '<span class="dw">🕒 ' + esc(mwhen) + '</span>' : '')
-          + '<span class="qchip ok">+' + qNum(info.pts) + 'P</span>'
-          + '<button type="button" class="qbtn sm undo" data-qact="mis-undo" data-id="' + esc(m.id || '') + '"'
-          + ' aria-label="' + esc((m.title || '미션') + ' 완료 취소 — +' + qNum(info.pts) + 'P 회수') + '" title="완료를 풀고 지급한 포인트를 돌려받아요">↩ 취소</button>'
-          + '</div>';
-      }).join('');
-      h += '</div>';
-    }
-    h += '<div class="qhint">잘못 완료됐다 싶으면 ↩ 취소 — 완료를 풀고 지급한 포인트도 함께 돌려받아요 (래현이 앱도 함께)</div>';
-  }
-  h += '</div>';
-
   /* ── 포인트 주기 ── (기본 접힘 · 안에 ⭐ 즐겨찾기) */
   var awardOpen = !!QST.open.award;
   h += '<div class="qcard"><button type="button" class="qfold" data-qact="toggle" data-k="award" aria-expanded="' + (awardOpen ? 'true' : 'false') + '" aria-controls="qAwardBody"><span>💸 포인트 주기</span><span>' + (awardOpen ? '▴' : '▾') + '</span></button>';
@@ -20572,23 +20566,29 @@ function renderQuest(){
       var mkey = esc(String(m.id || ('#' + sIdx)));   /* #165 순서 이동용 키(qMisKey 와 같은 규칙) */
       var mp = Math.round(Number(m.pts)||0);
       var mpending = qMisPend(m);
-      var mdone = mpending || !!m.clearedAt;   /* #161 완료 표시 — 확인 대기 포함 */
       var mtitle = m.title || '미션';
       var mid0 = String(m.id || '');
+      /* #191 — 초록 체크를 누르면 바로 취소하지 않고 ‘저장 전 완료 해제 예정’(mun)으로 표시만 한다.
+         저장을 누를 때 완료 해제 + 지급 포인트 회수(award -pts)를 함께 한다(🔄 완료 리셋은 포인트 그대로). */
+      var mun = !!(mid0 && m.clearedAt && !mpending && QST.misUn && QST.misUn[mid0]);
+      var mdone = mpending || (!!m.clearedAt && !mun);   /* #161 완료 표시 — 확인 대기 포함 · 해제 예정 줄은 회색 아님 */
       var ck;
       if(mpending){
         ck = '<button type="button" class="qmisck pend" data-qact="mis-ok" data-id="' + esc(mid0) + '"'
            + ' aria-label="' + esc(mtitle + ' 확인 — +' + qNum(mp) + 'P') + '" title="확인 대기 — 누르면 확인하고 +' + qNum(mp) + 'P">⏳</button>';
+      }else if(mun){
+        ck = '<button type="button" class="qmisck unpend" data-qact="mis-uncheck" data-id="' + esc(mid0) + '"'
+           + ' aria-label="' + esc(mtitle + ' 완료 해제 예정 — 누르면 완료로 되돌리기') + '" title="저장하면 완료가 풀리고 +' + qNum(mp) + 'P도 돌려받아요 — 누르면 되돌리기">↩</button>';
       }else if(m.clearedAt && mid0){
-        ck = '<button type="button" class="qmisck on" data-qact="mis-undo" data-id="' + esc(mid0) + '"'
-           + ' aria-label="' + esc(mtitle + ' 확인 취소') + '" title="누르면 확인 취소 — 지급한 +' + qNum(mp) + 'P 도 되돌려요">✓</button>';
+        ck = '<button type="button" class="qmisck on" data-qact="mis-uncheck" data-id="' + esc(mid0) + '"'
+           + ' aria-label="' + esc(mtitle + ' 완료 해제 — 저장하면 완료가 풀려요') + '" title="누르면 완료 해제 예정 — 저장을 누르면 완료가 풀리고 +' + qNum(mp) + 'P도 돌려받아요">✓</button>';
       }else if(mid0){
         ck = '<button type="button" class="qmisck" data-qact="mis-done" data-id="' + esc(mid0) + '"'
            + ' aria-label="' + esc(mtitle + ' 완료 — +' + qNum(mp) + 'P') + '" title="누르면 완료 · +' + qNum(mp) + 'P">✓</button>';
       }else{
         ck = '<span class="qmisck dis" aria-hidden="true" title="저장하면 체크할 수 있어요"></span>';
       }
-      return '<div class="qmisrow' + (mdone ? ' qmidone' : '') + (mpending ? ' qmispend' : '') + '" data-misrow="1" data-key="' + mkey + '">'
+      return '<div class="qmisrow' + (mdone ? ' qmidone' : '') + (mpending ? ' qmispend' : '') + (mun ? ' qmiunpend' : '') + '" data-misrow="1" data-key="' + mkey + '">'
         + '<div class="qmisline">'
         + qMisColDotHTML(qMisColorKey(m, sIdx), qMisColor(m, sIdx), 'mis-color')
         + ck
@@ -20619,6 +20619,11 @@ function renderQuest(){
     + (missions.length ? '<button class="qbtn" data-qact="mis-reset" title="모든 미션의 완료 표시를 지워 다시 도전할 수 있게 해요(래현이 앱도 함께)">🔄 완료 리셋</button>' : '')
     + (misDone.length ? '<button class="qbtn dn" data-qact="mis-clean">🧹 완료 정리 (' + misDone.length + ')</button>' : '')
     + '</div>'
+    + (misUnCount ? '<div class="qhint" id="qMisUnHint" style="color:#8a4d09;font-weight:800">'
+        + (misUnCount - misUnOld > 0 ? '↩ 완료 해제 예정 ' + (misUnCount - misUnOld) + '개 — <b>저장</b>을 누르면 완료가 풀리고 +' + qNum(misUnPts) + 'P도 함께 회수돼요 (래현이 앱도 함께)' : '')
+        + (misUnCount - misUnOld > 0 && misUnOld > 0 ? '<br>' : '')
+        + (misUnOld > 0 ? '↩ 예전 완료 ' + misUnOld + '개 — <b>저장</b>을 누르면 완료만 풀려요 (포인트는 그대로)' : '')
+        + '</div>' : '')
     + '<div class="qhint" id="qMisDirtyHint"' + (misDirty ? '' : ' style="display:none"') + '>저장 버튼을 눌러야 래현이에게 보여요</div>'
     /* #186 — 완료는 하루가 지나도 그대로. 초기화는 엄마의 🔄 완료 리셋 하나뿐 */
     + '<div class="qhint">✓ 완료는 새벽 2시에 저절로 풀리지 않아요 · 🔄 완료 리셋을 누를 때만 다시 도전해요</div>';
@@ -20632,6 +20637,43 @@ function renderQuest(){
       + '<button class="qbtn dn" data-qact="mis-clean">🧹 완료 정리 (' + misDone.length + ')</button></div>';
   }
   h += '</div>';
+  /* ── ✅ 오늘 완료 (#190 · #191) — 오늘 완료한 생활 루틴을 보고 바로 ↩ 취소(완료 해제 + 포인트 회수)
+     #191 — 다른 카드와 같은 qfold 로 접기/펼치기(기본 접힘) · 헤더에 개수 배지 유지 · 📋 오늘의 미션 아래에 둔다
+     #191 — 미션 목록은 뺐다(미션 완료 취소는 📋 오늘의 미션에서 초록 체크를 풀고 저장으로 일원화) ── */
+  var doneOpen = !!QST.open.done;
+  var todayDoneN = todayLifeDone.length;
+  h += '<div class="qcard qdonecard"><button type="button" class="qfold" data-qact="toggle" data-k="done" aria-expanded="' + (doneOpen ? 'true' : 'false') + '" aria-controls="qDoneBody">'
+    + '<span class="qdone-hd"><span class="qtitle">✅ 오늘 완료</span>'
+    + (todayDoneN ? '<span class="qchip ok">' + todayDoneN + '개</span>' : '') + '</span>'
+    + '<span>' + (doneOpen ? '▴' : '▾') + '</span></button>';
+  if(doneOpen){
+    h += '<div id="qDoneBody">';
+  if(!todayDoneN){
+    h += '<div class="qsub" style="margin-top:6px">오늘 완료한 생활 루틴이 아직 없어요.</div>';
+  }else{
+    if(todayLifeDone.length){
+      h += '<div class="qdone-sec">🌿 생활 루틴 <span class="qmeta">' + todayLifeDone.length + '개</span></div><div class="qlist">';
+      h += todayLifeDone.map(function(r){
+        var lab = qLifeLabel(r);
+        var when = String(r.lifeAt || '').trim() || qLifeWhenText(r);
+        var p = qLifeAward(r);
+        return '<div class="qdone-row" data-donelife="' + esc(r.id || '') + '">'
+          + '<span class="dn">' + esc(lab) + '</span>'
+          + '<span class="dw">🕒 ' + esc(when) + '</span>'
+          + '<span class="qchip' + (p > 0 ? ' ok' : '') + '">' + (p > 0 ? '+' + qNum(p) + 'P' : '포인트 없음') + '</span>'
+          + '<button type="button" class="qbtn sm undo" data-qact="life-undo" data-id="' + esc(r.id || '') + '"'
+          + ' aria-label="' + esc(lab + ' 완료 취소 — +' + qNum(p) + 'P 회수') + '" title="완료를 풀고 지급한 포인트를 돌려받아요">↩ 취소</button>'
+          + '</div>';
+      }).join('');
+      h += '</div>';
+    }
+    h += '<div class="qhint">잘못 완료됐다 싶으면 ↩ 취소 — 완료를 풀고 지급한 포인트도 함께 돌려받아요 (래현이 앱도 함께)</div>';
+  }
+    h += '</div>';
+  }
+  h += '</div>';
+
+
   /* ── #166 📦 미션 임시보관함 — 다다음날·예약 미션을 담아 두는 곳 ── */
   h += qBinHTML();
   /* ── #175 🌙 취침 기록 — 🌙 자러가요를 확인한 날마다 날짜별 취침 시각이 쌓인다 ── */
@@ -21942,6 +21984,7 @@ async function qAct(act, el){
       toast('이 미션을 찾지 못했어요 — ↻ 새로고침 뒤 다시 지워 주세요');
       return qLoad(true);
     }
+    if(id && QST.misUn && QST.misUn[String(id)]) delete QST.misUn[String(id)];
     return qApply('missions', {missions:qMisOrdered(ms)}, '미션을 지웠어요');
   }
   /* #171 📦 — 오늘의 미션을 📦 미션 임시보관함으로 내린다(내일·주말로 미룰 때).
@@ -21969,6 +22012,7 @@ async function qAct(act, el){
         return String(i) === String(bOrd);
       })[0];
       if(!bPick){ toast('미션을 찾지 못했어요 — ↻ 로 새로 받아 볼게요'); return qLoad(true); }
+      if(bId && QST.misUn && QST.misUn[bId]) delete QST.misUn[bId];
       var bsIdx = bArr.indexOf(bPick);
       bKid = bPick.id || ('idx' + (bsIdx < 0 ? 0 : bsIdx));
       bTitle = (qVal('qmis-t-' + bKid) || bPick.title || '').replace(/\s+/g, ' ').trim();
@@ -22143,6 +22187,28 @@ async function qAct(act, el){
   }
   /* #165 ↩️ 확인 취소 — 잘못 누른 확인을 되돌리고 지급했던 포인트도 뺀다 */
   if(act === 'mis-undo'){ return qMisUndo(id); }
+  /* #191 ↩ 초록 체크 = ‘완료 해제 예정’(저장 전) — 누르는 즉시 서버로 보내지 않고,
+     저장(mis-save)을 누를 때 완료 해제 + 지급 포인트 회수(award -pts · undo id 중복 방지)를 함께 한다.
+     이미 해제 예정인 줄을 다시 누르면 완료로 되돌린다. */
+  if(act === 'mis-uncheck'){
+    var muId = String(id || '');
+    var muM = (QST.state.missions || []).filter(function(m){ return String((m && m.id) || '') === muId; })[0];
+    if(!muM || !muM.clearedAt || qMisPend(muM)){ toast('완료된 미션이 아니에요 — ↻ 로 새로 받아 볼게요'); return qLoad(true); }
+    if(QST.misBusy) return;
+    if(!QST.misUn || typeof QST.misUn !== 'object') QST.misUn = {};
+    if(QST.misUn[muId]){
+      delete QST.misUn[muId];
+      toast('완료 해제를 되돌렸어요 — 그대로 완료예요');
+    }else{
+      QST.misUn[muId] = true;
+      var muPts = qMisPaidInfo(muM).pts;
+      if(qMisUnToday(muM)) toast('↩ ‘' + (muM.title || '미션') + '’ 완료를 풀 예정 — 저장을 누르면 완료가 풀리고 +' + qNum(muPts) + 'P도 돌려받아요', 3600);
+      else toast('↩ ‘' + (muM.title || '미션') + '’ 예전 완료를 풀 예정 — 저장해도 포인트는 그대로예요', 3200);
+    }
+    QST.open.mis = true;
+    renderQuest();
+    return;
+  }
   /* #165 📊 오늘 래현이 칸 → 상세 시트 */
   if(act === 'stat'){ return qStatSheet(el.dataset.k || ''); }
   /* ↩️ 다시 하기 — 포인트 없이 pendingAt 만 지워 아이가 다시 도전하게 한다 */
@@ -22188,6 +22254,8 @@ async function qAct(act, el){
       });
       QST.noKeep = true;
       await qApply('missions', {missions:resetList}, '🔄 완료 리셋 — 래현이와 함께 다시 도전할 수 있어요');
+      /* #191 🔄 완료 리셋은 포인트를 절대 건드리지 않는다 — 해제 예정 표시만 비운다 */
+      if(!QST.err && QST.misUn){ QST.misUn = {}; renderQuest(); }
     } finally { QST.misBusy = false; }
     return;
   }
@@ -22197,7 +22265,10 @@ async function qAct(act, el){
     if(!doneMis.length){ toast('정리할 완료 미션이 없어요'); return; }
     if(!window.confirm('완료된 미션 ' + doneMis.length + '개를 목록에서 지울까요?\n포인트 내역(📜)은 그대로 남아요.')) return;
     var keepMis = (QST.state.missions||[]).filter(function(m){ return !(!!m.clearedAt && !qMisPend(m)); });
-    return qApply('missions', {missions:qMisOrdered(keepMis)}, doneMis.length + '개 완료된 미션을 지웠어요');
+    var cleanP = qApply('missions', {missions:qMisOrdered(keepMis)}, doneMis.length + '개 완료된 미션을 지웠어요');
+    await cleanP;
+    if(!QST.err && QST.misUn){ QST.misUn = {}; renderQuest(); }   /* #191 완료 정리는 포인트를 건드리지 않는다 */
+    return;
   }
   if(act === 'mis-add'){
     /* #161 ‘＋ 미션’은 서버로 안 보낸다 — 이 기기에 빈 초안 줄만 넣고, ‘저장’을 눌렀을 때 한 번에 보낸다. */
@@ -22216,9 +22287,16 @@ async function qAct(act, el){
     return;
   }
   if(act === 'mis-save'){
+    if(QST.misBusy) return;
     /* #161 저장 버튼을 눌러야 서버로 간다 — 기존 미션 + 저장 전 초안을 합쳐 한 번에.
        이름이 빈 초안 줄은 넣지 않고 알려 준다. */
     var draftsSv = QST.draftMissions || [];
+    /* #191 — 저장 전에 초록 체크를 풀어 둔 ‘완료 해제 예정’ 미션. 저장할 때 완료 해제 + 지급 포인트 회수. */
+    var unMapSv = (QST.misUn && typeof QST.misUn === 'object') ? QST.misUn : {};
+    var unListSv = qMisUnArr();
+    var keepUnSv = QST.misUn;
+    QST.misBusy = true;
+    try{
     /* #165 ↑↓ 로 바꾼 순서를 그대로 서버에 보낸다(그 순서가 아이 앱까지 간다).
        미션 객체는 통째로 복사해 clearedAt·pendingAt·pendingTs·rejectedAt·cancelTs 와
        #165 확인 표시(paidPts 등)를 저장해도 잃지 않는다. */
@@ -22236,6 +22314,13 @@ async function qAct(act, el){
       if(o.openAt === undefined) o.openAt = null;
       if(o.clearedAt === undefined) o.clearedAt = null;
       if(o.pendingAt === undefined) o.pendingAt = null;
+      /* #191 완료 해제 예정 — 이번 저장에서 완료를 풀고(clearedAt null) 지급 표시도 지운다 */
+      if(m.id && m.clearedAt && !qMisPend(m) && unMapSv[String(m.id)]){
+        o.clearedAt = null;
+        o.pendingAt = null;
+        o.pendingTs = null;
+        delete o.paidPts; delete o.paidFrom; delete o.paidPend;
+      }
       return o;
     });
     var skippedDrafts = 0;
@@ -22266,8 +22351,39 @@ async function qAct(act, el){
     QST.misOrder = null;   /* 순서도 서버에 들어갔으니 이제 서버 순서를 따른다 */
     QST.noKeep = true;   /* #158 저장한 미션 이름·포인트는 서버 값으로 보여 준다 */
     QST.err = '';
-    await qApply('missions', {missions:ms3},
-      skippedDrafts ? ('미션을 저장했어요 · 빈 칸 ' + skippedDrafts + '개는 넣지 않았어요') : '미션을 저장했어요');
+    /* #191 완료 해제 예정 미션 — 지급 포인트부터 회수(award -pts · undo id 가 이미 있으면 건너뜀) → 그다음 missions 저장 */
+    var unUndo = [];
+    for(var ui = 0; ui < unListSv.length; ui++){
+      var um = unListSv[ui];
+      var uinfo = qMisPaidInfo(um);
+      var upts = uinfo.pts;
+      var uUndoId = 'undo' + (uinfo.row && uinfo.row.id ? String(uinfo.row.id)
+                    : (String(um.id || '') + String(um.clearedAt || '')));
+      var uAlready = false;
+      (Array.isArray(QST.state.history) ? QST.state.history : []).forEach(function(h){ if(h && String(h.id || '') === uUndoId) uAlready = true; });
+      /* 오늘 완료한 미션만 포인트를 회수한다 — 어제 이전 완료는 완료 표시만 풀고 포인트는 그대로 */
+      var uToday = qMisUnToday(um);
+      if(uToday && upts > 0 && !uAlready){
+        QST.noKeep = true;
+        await qApply('award', {delta:-upts, label:'↩️ 미션 완료 취소 · ' + (um.title || '미션'), id:uUndoId});
+        if(QST.err) break;
+      }
+      unUndo.push({id:um.id, title:um.title || '미션', pts:(uToday && !uAlready) ? upts : 0, old:!uToday});
+    }
+    if(!QST.err){
+      var unPtsSv = 0;
+      unUndo.forEach(function(x){ unPtsSv += x.pts; });
+      var saveMsg = skippedDrafts ? ('미션을 저장했어요 · 빈 칸 ' + skippedDrafts + '개는 넣지 않았어요') : '미션을 저장했어요';
+      if(unUndo.length){
+        var unOldSv = 0; unUndo.forEach(function(x){ if(x.old) unOldSv++; });
+        saveMsg = '미션을 저장했어요 · 완료 ' + unUndo.length + '개 해제'
+                + (unPtsSv > 0 ? ' · 포인트 −' + qNum(unPtsSv) + 'P' : '')
+                + (unOldSv > 0 ? ' · 예전 완료 ' + unOldSv + '개는 포인트 그대로' : '');
+      }
+      QST.misUn = {};
+      QST.noKeep = true;
+      await qApply('missions', {missions:ms3}, saveMsg);
+    }
     if(!QST.err && colChanged){   /* #180 색이 바뀐 것이 있을 때만 설정도 한 번 더 저장 */
       QST.noKeep = true;
       var gCol = Object.assign({}, (QST.state && QST.state.goal) || {});
@@ -22278,16 +22394,17 @@ async function qAct(act, el){
       QST.colorOv = {};   /* 저장한 색은 이제 서버 값(goal.misColors)으로 보여 준다 */
     }else{
       QST.misDirty = true;
-      renderQuest();
     }
-    if(QST.err){   /* 저장 실패 — 적던 초안·순서를 잃지 않게 되돌린다 */
+    if(QST.err){   /* 저장 실패 — 적던 초안·순서·해제 예정을 잃지 않게 되돌린다 */
       QST.draftMissions = keepDrafts;
       QST.draftVals = typedVals;
       QST.misOrder = keepOrder;
+      QST.misUn = keepUnSv || {};
       QST.misDirty = true;
       renderQuest();
     }
     return;
+    } finally { QST.misBusy = false; }
   }
 }
 
