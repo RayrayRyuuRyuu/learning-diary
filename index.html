@@ -19129,7 +19129,7 @@ var QST = {state:null, rev:0, at:0, err:'', busy:false, misBusy:false, draftMiss
   lifeBusy:false,   /* #175 🌿 생활 루틴 확인 처리 중 */
   rpHintBusy:false, /* #192 💡 Reading Planet 한글 힌트 스위치 저장 중 */
   mealPick:{},      /* #188 🍚 밥 — 엄마가 칩으로 고른 점수(요청 id → P). 다시 그려도 선택이 유지된다 */
-  open:{hist:false, deck:false, mis:false, bin:false, sleep:false, appeals:null, award:false, goalMore:false, reqPast:false, reqPastGive:'', done:false, units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
+  open:{hist:false, deck:false, mis:true, bin:false, sleep:false, appeals:null, award:false, goalMore:false, reqPast:false, reqPastGive:'', done:false, units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};   /* #195 📋 오늘의 미션은 기본 펼침 */
 /* #161 ‘＋ 미션’은 서버로 바로 보내지 않는다 — QST.draftMissions 에 빈 줄만 담아 두고
    ‘저장’을 눌렀을 때 한 번에 서버에 보낸다(그 전엔 아이 앱에 보이지 않는다). */
 
@@ -19146,7 +19146,7 @@ function qResetMem(){
     QST.misOrder = null; QST.justPaid = []; QST.binDrafts = []; QST.binDirty = false;
     QST.colorOv = {}; QST.binColOv = {}; QST.lifeBusy = false; QST.rpHintBusy = false;
     QST.mealPick = {}; QST.misUn = {}; QST.noKeep = false; QST.affTheme = 0; QST.affPick = '';
-    QST.open.mis = false; QST.open.hist = false; QST.open.deck = false; QST.open.bin = false;
+    QST.open.mis = true; QST.open.hist = false; QST.open.deck = false; QST.open.bin = false;   /* #195 기본 펼침 */
     QST.open.sleep = false; QST.open.award = false; QST.open.goalMore = false; QST.open.reqPast = false;
     QST.open.done = false; QST.open.hj = false; QST.open.hjEdit = ''; QST.open.hjAdd = false; QST.open.hjDel = false;
     QST.open.appeals = null; QST.open.reqPastGive = '';
