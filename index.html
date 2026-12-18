@@ -20786,8 +20786,35 @@ function qPastFormHTML(r){
 /* ── #162 📤 오늘 기록으로 보내기 ──────────────────────────────────────
    오늘(KST) 끝낸 📋 오늘의 미션과 Pathways·Reading Planet·한자 요약을 모아
    확인·수정 시트로 보여 주고, 엄마가 고른 영역에만 📝 기록(오늘 날짜)으로 옮긴다.
-   기본값은 자동 분류 — 영어 관련은 영어 영역, 그 밖은 학습 영역. */
+   기본값은 자동 분류 — 영어 관련은 영어 영역, 그 밖은 학습 영역.
+   #187 (2026-12-18) — 미션 색으로 우선 분류: 청록(⚔️ 영어 퀘스트) → 영어학습,
+   파랑(🛡️ 학교 퀘스트) → 학습. 색이 정해 주지 않는 미션(분홍 · 보라 · 주황 · 노랑 · 색 없음)은
+   기존 키워드(Q_SEND_EN_RE) 그대로. */
 var Q_SEND_EN_RE = /pathway|reading|english|영어|보아즈림|리드인|단어|voca|vaca|rewrite|word|리딩|파닉스|unit/i;
+
+/* #187 미션 색 찾기 — 아이 앱(raehyun-quest)의 missionColor 와 같은 순서(미션 color → goal.misColors[id] → 보라).
+   현재 오늘의 미션(st.missions)에 없으면 📦 임시보관함(goal.misBin)에서 제목으로 찾는다. */
+function qSendMisColorOfTitle(title){
+  var k = normKey(String(title || '').replace(/\s+/g, ' ').trim());
+  if(!k) return '';
+  var st = QST.state || {};
+  var mis = Array.isArray(st.missions) ? st.missions : [];
+  for(var i = 0; i < mis.length; i++){
+    if(mis[i] && normKey(String(mis[i].title || '').replace(/\s+/g, ' ').trim()) === k) return qMisColor(mis[i], i);
+  }
+  var bin = (st.goal && Array.isArray(st.goal.misBin)) ? st.goal.misBin : [];
+  for(var j = 0; j < bin.length; j++){
+    if(bin[j] && normKey(String(bin[j].title || '').replace(/\s+/g, ' ').trim()) === k) return qBinColor(bin[j]);
+  }
+  return '';
+}
+/* #187 미션 자동 분류 — 색이 우선, 색이 정해 주지 않으면 기존 키워드 규칙 */
+function qSendMisIsEn(color, title){
+  var c = qMisColNorm(color);
+  if(c === 'teal') return true;     /* ⚔️ 영어 퀘스트 → 영어학습 */
+  if(c === 'blue') return false;    /* 🛡️ 학교 퀘스트 → 학습 */
+  return Q_SEND_EN_RE.test(String(title || ''));
+}
 
 /* 오늘 완료한 미션 — 목록에 남은 미션(클리어·확인 대기) + 📜 내역(이미 지운 미션까지) */
 function qSendMissionsToday(){
@@ -20796,18 +20823,18 @@ function qSendMissionsToday(){
   var mis = Array.isArray(st.missions) ? st.missions : [];
   var hist = Array.isArray(st.history) ? st.history : [];
   var out = [], seen = {};
-  function add(title, pts, wait){
+  function add(title, pts, wait, color){
     title = String(title || '').replace(/\s+/g, ' ').trim();
     if(!title) return;
     var k = normKey(title);
     if(!k || seen[k]) return;
     seen[k] = 1;
-    out.push({t:title, p:Math.round(Number(pts)||0), wait:!!wait});
+    out.push({t:title, p:Math.round(Number(pts)||0), wait:!!wait, color:qMisColNorm(color) || ''});
   }
-  mis.forEach(function(m){
+  mis.forEach(function(m, i){
     if(!m) return;
     var pend = qMisPend(m) && qIsoDay(m.pendingAt) === today;
-    if(qIsoDay(m.clearedAt) === today || pend) add(m.title, m.pts, pend);
+    if(qIsoDay(m.clearedAt) === today || pend) add(m.title, m.pts, pend, qMisColor(m, i));
   });
   hist.forEach(function(x){
     if(!x || qIsoDay(x.at) !== today) return;
@@ -20817,7 +20844,8 @@ function qSendMissionsToday(){
     for(var i=0;i<Q_MIS_PREFIXES.length;i++){
       if(t.indexOf(Q_MIS_PREFIXES[i]) === 0){ t = t.slice(Q_MIS_PREFIXES[i].length); break; }
     }
-    add(String(t).replace(/^\s*·\s*/, ''), x.delta, false);
+    var tt = String(t).replace(/^\s*·\s*/, '');
+    add(tt, x.delta, false, qSendMisColorOfTitle(tt));
   });
   return out;
 }
@@ -21097,7 +21125,7 @@ function qSendOpenSheet(){
                 here: !!(key || normKey(t)) && exist.indexOf(key || normKey(t)) >= 0});
   }
   mis.forEach(function(m){
-    var en = Q_SEND_EN_RE.test(m.t);
+    var en = qSendMisIsEn(m.color, m.t);
     var c = en ? (pick.en || pick.st) : (pick.st || pick.en);
     mk(m.t, m.p, c ? c.id : '', '☑ ' + m.t + (m.p ? ' · ' + qNum(m.p) + 'P' : ''), normKey(m.t), 'mis', m.wait);
   });
@@ -21171,7 +21199,7 @@ function qSendOpenSheet(){
       + '</div>'
       + '<div class="qhint2" style="margin-top:6px">영어 → ' + esc(catBase(pick.en || pick.st)) + ' · 학습 → ' + esc(catBase(pick.st || pick.en))
         + (pick.mm ? (' · 메모 → ' + esc(catBase(pick.mm))) : '')
-        + ' · 기본은 자동 분류예요. 틀린 것만 톡 바꾸거나 ‘제외’를 고르세요.</div>'
+        + ' · 기본은 자동 분류예요(청록 미션 → 영어, 파랑 미션 → 학습). 틀린 것만 톡 바꾸거나 ‘제외’를 고르세요.</div>'
     + '</div>'
     + '<div class="sheet-block"><h3>✅ 오늘 완료한 미션 (' + items.length + ')</h3>' + missHTML + '</div>'
     + '<div class="sheet-block"><h3>🧾 오늘 학습 요약 (' + sumItems.length + ')</h3>' + sumHTML + '</div>'
