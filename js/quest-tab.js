@@ -379,6 +379,145 @@ function qNumVal(id){ var el = $(id); var n = Number(el ? el.value : 0); return 
 function qNewId(){ return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 function qNorm(w){ return String(w||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
 
+/* ══ #196 🔧 단어장 동기화 & 삭제된 유닛 부활 방지 ════════════════════════════════
+   2026-12-19 류류님 (#70614 · #70663 · #70716 · #70742)
+   ① 엄마가 묶음/단어를 지우면 goal.delUnits("책|묶음") · goal.delWords("책|단어")에 톰스톤을 남겨
+      아이 앱(raehyun-quest v3.6.48+)이 내장 기본 단어를 되살리지 않게 합니다.
+   ② "그냥 그 자료는 삭제해줭"(#70742) — Unit 03-1 · Unit 03-2 · Unit 04-2는 기본 목록에서 삭제한 자료.
+      다이어리 단어장(서버 words)에 남아 있으면 한 번 깔끔히 정리하고 goal.delUnits 에 기록합니다.
+   ③ v3.6.44 새 유닛 Alaska · Race 24단어만, 아직 시드하지 않았고(!goal.deckSync196) 지운 적(delUnits)이
+      없으면 quest_mom_get 로드 때 한 번 자동으로 시드합니다(Race 는 hidden:true로 시작 · goal.deckSync196=true).
+   SQL 변경 0 — 모두 quest_mom_apply('settings' {goal}) · quest_mom_apply('words' {words}) 로 저장합니다. */
+var Q_DECK_RETIRED_RP = ['Unit 03-1', 'Unit 03-2', 'Unit 04-2'];
+var Q_DECK_RP_ALASKA = [
+  {w:'significantly', d:'in a way that is important enough to have an effect on something or to be noticed', hint:'상당히, 크게 · 눈에 띄게 차이가 날 만큼 아주 많이'},
+  {w:'slightly',      d:'a little', hint:'약간, 조금 · 큰 차이는 아니고 아주 살짝, 조금만'},
+  {w:'outrageous',    d:'very surprising and shocking', hint:'터무니없는 · 상식에 어긋나고 너무 지나쳐서 어이가 없는'},
+  {w:'exploit',       d:'to make use of something, sometimes without care or attention', hint:'개발하다, 활용하다 · 땅속이나 자연에 있는 자원을 캐내어 쓸모 있게 쓰다'},
+  {w:'aside',         d:'apart from or not included', hint:'~을 제쳐두고 · 어떤 문제나 생각을 잠깐 옆으로 치워 두고'},
+  {w:'wage',          d:'the money you get for working', hint:'임금, 급여 · 일을 한 대가로 받는 돈 (월급)'},
+  {w:'astounded',     d:'amazed or surprised', hint:'몹시 놀란 · 믿기지 않을 만큼 대단한 것을 보고 깜짝 놀란'},
+  {w:'compensate',    d:'to do something, that makes up for a loss or a wrong; to pay for something', hint:'보상하다, 보충하다 · 물가가 비싸서 힘든 만큼 월급을 더 주어 부족함을 채워 주다'},
+  {w:'frontier',      d:'the boundary between two places; the edge of land where people live, beyond that is wild and unknown land', hint:'개척지, 경계 · 사람들이 아직 많이 가 보지 않은 새로운 땅의 끝자락'},
+  {w:'territory',     d:'land', hint:'영토, 지역 · 한 나라가 주인으로 다스리는 땅이나 넓은 구역'},
+  {w:'obvious',       d:'very easy to see, notice, or understand', hint:'명백한, 분명한 · 누가 봐도 금방 알 수 있을 만큼 뚜렷한'},
+  {w:'weakness',      d:'a weak point; a disadvantage', hint:'약점, 단점 · 부족하거나 불편해서 아쉬운 점'}
+];
+var Q_DECK_RP_RACE = [
+  {w:'settlement',   d:'a town or village', hint:'정착지, 마을 · 사람들이 새로 모여 살면서 이룬 작은 마을'},
+  {w:'frigid',       d:'extremely cold', hint:'몹시 추운, 얼어붙은 · 살을 에는 듯이 뼈가 시릴 정도로 아주 추운'},
+  {w:'guard',        d:'to protect and defend', hint:'지키다, 보호하다 · 위험이나 해로운 것으로부터 안전하게 막아 주다'},
+  {w:'protective',   d:'able to protect', hint:'보호하는 · 다치거나 위험하지 않게 안전하게 감싸 지켜 주는'},
+  {w:'awareness',    d:'the state of knowing or realizing that something is present or happening', hint:'인식, 관심 · 어떤 일이나 가치를 제대로 알고 신경 쓰는 마음'},
+  {w:'absolute',     d:'total and complete', hint:'절대적인, 완전한 · 조금의 예외도 없이 가장 끝까지 줄이거나 채운'},
+  {w:'trail',        d:'a path or track through a wild area', hint:'길, 오솔길, 코스 · 산이나 눈밭을 따라 이어진 길이나 경주 코스'},
+  {w:'howling',      d:'describing a loud high sound that is similar to the sound made by the wind or a wolf', hint:'울부짖는, 거센 · 바람이나 눈보라가 늑대 울음소리처럼 세차게 몰아치는'},
+  {w:'resource',     d:'something that can be used to help achieve something', hint:'자원, 자산 · 생활이나 일에 꼭 필요하고 도움이 되는 소중한 것'},
+  {w:'obstacle',     d:'an event or situation that makes it difficult to achieve something', hint:'장애물 · 앞으로 나아가는 길을 막아 방해하는 물건이나 어려움'},
+  {w:'hardship',     d:'difficulties', hint:'고난, 어려움 · 견디기 힘들 만큼 몹시 괴롭고 고생스러운 일'},
+  {w:'blizzard',     d:'a very strong winter storm', hint:'눈보라 · 강한 바람과 함께 눈이 앞을 가릴 정도로 쏟아지는 현상'}
+];
+function qDeckUnitKey(book, unit){ return String(book || 'pathways') + '|' + String(unit == null ? '' : unit).trim(); }
+function qDeckWordKey(book, word){ return String(book || 'pathways') + '|' + qNorm(word); }
+function qDeckUnitRetired(w){
+  if(!w || (w.book || 'pathways') !== 'reading_planet') return false;
+  var u = String(w.unit || '').trim();
+  for(var i = 0; i < Q_DECK_RETIRED_RP.length; i++){
+    if(u.indexOf(Q_DECK_RETIRED_RP[i]) === 0) return true;
+  }
+  return false;
+}
+function qGoalDelUnits(g){
+  g = g || (QST.state && QST.state.goal) || {};
+  return Array.isArray(g.delUnits) ? g.delUnits.map(function(x){ return String(x == null ? '' : x).trim(); }).filter(function(x){ return !!x; }) : [];
+}
+function qGoalDelWords(g){
+  g = g || (QST.state && QST.state.goal) || {};
+  return Array.isArray(g.delWords) ? g.delWords.map(function(x){ return String(x == null ? '' : x).trim(); }).filter(function(x){ return !!x; }) : [];
+}
+function qDeckUnitPresent(list, book, unit){
+  return (list || []).some(function(w){
+    return w && (w.book || 'pathways') === book && String(w.unit || '').trim() === String(unit || '').trim();
+  });
+}
+/* #196 — 서버 words 와 goal 을 함께 저장할 때: settings(goal) 먼저 → words 순서.
+   톰스톤을 먼저 남겨 두어야 중간에 끊겨도 아이 앱이 삭제된 단어를 되살리지 않습니다. */
+async function qDeckSave196(goal, words, okMsg, wordsChanged){
+  try{
+    var j = null;
+    if(goal){
+      j = await qRpc('quest_mom_apply', {p_op:'settings', p_payload:{goal:goal}});
+      if(j && j.state){ QST.state = j.state; QST.rev = j.rev || 0; QST.at = Date.now(); QST.err = ''; }
+    }
+    if(wordsChanged){
+      j = await qRpc('quest_mom_apply', {p_op:'words', p_payload:{words:words}});
+      if(j && j.state){ QST.state = j.state; QST.rev = j.rev || 0; QST.at = Date.now(); QST.err = ''; }
+    }
+    if(okMsg) toast(okMsg);
+  }catch(e){ QST.err = (e && e.message) || '저장하지 못했어요'; toast('저장 실패 · ' + QST.err, 3200); }
+  renderQuest();
+}
+/* #196 — quest_mom_get 로 받아 온 뒤 한 번만(#196 시드) 단어장을 정리·동기화:
+   ① Unit 03-1 · 03-2 · 04-2 가 서버 words 에 남아 있으면 지우고 delUnits 에 기록
+   ② Alaska · Race 가 없고(톰스톤 아닌 유닛) 아직 deckSync196 전이면 24단어 시드 → goal.deckSync196=true */
+async function qDeckSeed196(){
+  var st = QST.state;
+  if(!st || !CLOUD.session) return false;
+  var g0 = (st.goal && typeof st.goal === 'object') ? st.goal : {};
+  if(g0.deckSync196) return false;
+  var words = Array.isArray(st.words) ? st.words : [];
+  if(!words.length) return false;          /* 서버 단어장이 아직 비어 있으면 손대지 않는다 */
+  if(QST.deckSyncBusy) return false;
+  QST.deckSyncBusy = true;
+  try{
+    var delU = qGoalDelUnits(g0).slice();
+    var delW = qGoalDelWords(g0).slice();
+    var out = [], changedWords = false;
+    words.forEach(function(w){
+      if(qDeckUnitRetired(w)){
+        changedWords = true;
+        var uk = qDeckUnitKey(w.book, w.unit);
+        if(delU.indexOf(uk) < 0) delU.push(uk);
+        return;
+      }
+      out.push(w);
+    });
+    var have = {};
+    out.forEach(function(w){ have[qDeckWordKey(w.book, w.w)] = 1; });
+    function seedUnit(list, unit, src, hidden){
+      if(delU.indexOf(qDeckUnitKey('reading_planet', unit)) >= 0) return;
+      list.forEach(function(u){
+        var wk = qDeckWordKey('reading_planet', u.w);
+        if(have[wk]) return;
+        if(delW.indexOf(wk) >= 0) return;
+        have[wk] = 1;
+        var nw = {id:qNewId(), w:u.w, p:'', d:u.d || '', e:'', book:'reading_planet', unit:unit, src:src,
+                  doneAt:null, spokeAt:null, wroteAt:null};
+        if(u.hint) nw.hint = u.hint;
+        if(hidden) nw.hidden = true;
+        out.push(nw);
+        changedWords = true;
+      });
+    }
+    seedUnit(Q_DECK_RP_ALASKA, 'Alaska', 'Reading Planet · Alaska', false);
+    seedUnit(Q_DECK_RP_RACE, 'Race', 'Reading Planet · Race', true);
+    if(changedWords){
+      var j1 = await qRpc('quest_mom_apply', {p_op:'words', p_payload:{words: out}});
+      if(j1 && j1.state){ QST.state = j1.state; QST.rev = j1.rev || 0; QST.at = Date.now(); QST.err = ''; }
+    }
+    var gBase = (QST.state && QST.state.goal && typeof QST.state.goal === 'object') ? QST.state.goal : g0;
+    var g1 = Object.assign({}, gBase);
+    g1.delUnits = delU; g1.delWords = delW; g1.deckSync196 = true;
+    var j2 = await qRpc('quest_mom_apply', {p_op:'settings', p_payload:{goal: g1}});
+    if(j2 && j2.state){ QST.state = j2.state; QST.rev = j2.rev || 0; QST.at = Date.now(); QST.err = ''; }
+    return true;
+  }catch(e){
+    return false;                          /* 실패하면 deckSync196 이 아직 안 찍혀 다음 불러오기 때 다시 */
+  }finally{
+    QST.deckSyncBusy = false;
+  }
+}
+
 async function qRpc(fn, body){
   var r = await sbApi('/rest/v1/rpc/'+fn, {method:'POST', body:body||{}});
   if(!r.ok) throw new Error((r.data && (r.data.message||r.data.msg||r.data.hint)) || ('HTTP '+r.status));
@@ -422,6 +561,7 @@ async function qLoad(force){
     var j = await qRpc('quest_mom_get');
     if(j && j.state && Object.keys(j.state).length){
       QST.state = j.state; QST.rev = j.rev||0; QST.at = Date.now();
+      try{ await qDeckSeed196(); }catch(e){}   /* #196 — 처음 한 번만 단어장 정리·Alaska/Race 시드 */
     }else if(!QST.state){
       QST.err = '아이 폰에서 한 번 열면 기록이 올라와요';
     }
@@ -3175,11 +3315,26 @@ async function qAct(act, el){
       var b = w.book || 'pathways';
       return !(b === book && (w.unit||'') === unit);
     });
-    return qApply('words', {words:keep}, '묶음을 지웠어요');
+    /* #196 — 삭제한 묶음을 goal.delUnits("책|묶음")에 남긴다 — 아이 앱(v3.6.48+)이 내장 단위를 되살리지 않게 */
+    var gU = Object.assign({}, (QST.state && QST.state.goal) || {});
+    var duU = qGoalDelUnits(gU).slice();
+    var ukU = qDeckUnitKey(book, unit);
+    if(duU.indexOf(ukU) < 0) duU.push(ukU);
+    gU.delUnits = duU;
+    return qDeckSave196(gU, keep, '묶음을 지웠어요', true);
   }
   if(act === 'word-del'){
     var keep2 = (QST.state.words||[]).filter(function(w){ return w.id !== id; });
-    return qApply('words', {words:keep2}, '단어를 지웠어요');
+    var wdel = null;
+    (QST.state.words||[]).forEach(function(w){ if(!wdel && w.id === id) wdel = w; });
+    if(!wdel) return qApply('words', {words:keep2}, '단어를 지웠어요');
+    /* #196 — 지운 단어를 goal.delWords("책|단어")에 남긴다 */
+    var gW = Object.assign({}, (QST.state && QST.state.goal) || {});
+    var dwW = qGoalDelWords(gW).slice();
+    var wk = qDeckWordKey(wdel.book, wdel.w);
+    if(dwW.indexOf(wk) < 0) dwW.push(wk);
+    gW.delWords = dwW;
+    return qDeckSave196(gW, keep2, '단어를 지웠어요', true);
   }
   if(act === 'word-add'){
     var book2 = el.dataset.book;
@@ -3189,7 +3344,7 @@ async function qAct(act, el){
     var cur = (QST.state.words||[]).slice();
     var have = {};
     cur.forEach(function(w){ if((w.book||'pathways') === book2) have[qNorm(w.w)] = 1; });
-    var added = 0;
+    var added = 0, addedKeys = [];
     raw.split(/\r?\n/).forEach(function(line){
       if(!line.trim()) return;
       var parts = line.split('|').map(function(x){ return x.trim(); });
@@ -3201,10 +3356,21 @@ async function qAct(act, el){
       if(parts.length >= 3){ p = parts[1]||''; d = parts[2]||''; e = parts[3]||''; }
       else { d = parts[1]||''; }
       cur.push({id:qNewId(), w:w, p:p, d:d, e:e, book:book2, unit:unit});
+      addedKeys.push(qDeckWordKey(book2, w));
       added++;
     });
     if(!added){ toast('새 단어가 없어요 (이미 있는 단어)'); return; }
     QST.noKeep = true;   /* #158 넣은 단어 칸은 비운다 */
+    /* #196 — 다시 넣는 묶음·단어는 톰스톤(delUnits · delWords)에서 뺀다 */
+    var gA = Object.assign({}, (QST.state && QST.state.goal) || {});
+    var duA0 = qGoalDelUnits(gA), dwA0 = qGoalDelWords(gA);
+    var ukA = qDeckUnitKey(book2, unit);
+    var duA = duA0.filter(function(k){ return k !== ukA; });
+    var dwA = dwA0.filter(function(k){ return addedKeys.indexOf(k) < 0; });
+    if(duA.length !== duA0.length || dwA.length !== dwA0.length){
+      gA.delUnits = duA; gA.delWords = dwA;
+      return qDeckSave196(gA, cur, added + '개 단어를 넣었어요', true);
+    }
     return qApply('words', {words:cur}, added + '개 단어를 넣었어요');
   }
   /* #181 🎨 미션별 6색 — 줄 왼쪽의 작은 동그라미를 누르면 그 옆에 6색 팔레트 팝오버가 뜨고,
