@@ -2582,6 +2582,7 @@ body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior
 #view-quest .qstat>button.qstatbtn:active{transform:scale(.97)}
 #view-quest .qstat>button.qstatbtn::after{content:'›';position:absolute;top:3px;right:6px;font-size:12px;font-weight:900;color:#a9b6cd}
 #view-quest .qstat>button.qstatbtn.is-zero b{color:#7b8794}
+#view-quest .qstat>button.qstatbtn .qstat-brk{display:block;font-style:normal;font-size:9px;font-weight:800;color:#64748b;line-height:1.1;margin-top:1px;white-space:nowrap}
 /* 상세 시트(오늘) */
 .qdet-meta{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}
 .qdet-sec{margin-top:12px}
@@ -2669,6 +2670,10 @@ body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior
 #view-quest .qsub{font-size:12px;font-weight:700;color:#475569;line-height:1.45}
 #view-quest .qhint{font-size:11.5px;font-weight:700;color:#475569}
 #view-quest .qhint2{font-size:11.5px;font-weight:700;color:#5b6b7b}
+/* #194 🔄 오늘 기록 리셋 — 안내 배지·버튼 */
+#view-quest .qresetnote{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:999px;background:#fff1c9;color:#8a5200;font-size:11px;font-weight:900}
+#view-quest .qbtn.qresetbtn{border-color:#f0b429;color:#8a5200;background:#fffaf0}
+#view-quest .qbtn.qresetbtn:active{transform:scale(.98)}
 #view-quest .qmeta{font-size:11.5px;font-weight:700;color:#475569}
 #view-quest .qprog{font-size:11px;font-weight:800;color:#64748b}
 #view-quest .qfold{font-size:13.5px}
@@ -19338,6 +19343,40 @@ function qIsoDay(s){
     return new Date(ms + Q_DAY_OFFSET_MS).toISOString().slice(0, 10);
   }catch(e){ return ''; }
 }
+/* ══ #194 🔄 오늘 기록 리셋 — 오늘 02:00 KST 시작과 goal.todayResetAt 중 더 늦은 시각(cutoff) 이후의 기록만 ‘오늘’로 센다 ══
+   · 지갑 총 포인트(points)·📜 포인트 내역·✅ 오늘 완료는 건드리지 않는다(화면에도 그대로 둔다).
+   · cutoff 는 📊 오늘 4개 숫자 · 상세 시트 · 오늘 +NP(qTodayEarn) · 📤 오늘 기록으로 보내기(qSendMissionsToday/qSendSummaryToday)가 함께 쓴다. */
+function qDayStartMs(today){
+  var t = today || qIsoDay(Date.now());
+  var ms = Date.parse(String(t) + 'T00:00:00Z');
+  return isFinite(ms) ? ms - Q_DAY_OFFSET_MS : 0;   /* 그 퀘스트 하루의 02:00 KST = 전날 17:00 UTC */
+}
+function qTodayResetMs(){
+  var g = (QST.state && QST.state.goal) || {};
+  var ms = g.todayResetAt ? Date.parse(String(g.todayResetAt)) : 0;
+  return isFinite(ms) ? ms : 0;
+}
+function qTodayCutoff(today){
+  var t = today || qIsoDay(Date.now());
+  return Math.max(qDayStartMs(t), qTodayResetMs());
+}
+function qTodayResetActive(today){
+  var t = today || qIsoDay(Date.now());
+  var rst = qTodayResetMs();
+  return rst > qDayStartMs(t) && qIsoDay(rst) === t;
+}
+function qTodayResetHM(today){
+  var rst = qTodayResetMs();
+  if(!rst || !qTodayResetActive(today)) return '';
+  var d = new Date(rst + 9 * 3600 * 1000);   /* KST */
+  return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+}
+function qAfterCutoff(at, today){
+  if(at === null || at === undefined || at === '') return false;
+  var ms = (typeof at === 'number') ? at : Date.parse(String(at));
+  if(!isFinite(ms)) return false;
+  return ms >= qTodayCutoff(today);
+}
 function qNum(v){ return Math.round(Number(v)||0).toLocaleString('ko-KR'); }
 function qWhen(s){
   try{
@@ -19661,7 +19700,7 @@ function qTodayWordAct(book){
     return seen[k];
   }
   (Array.isArray(st.history) ? st.history : []).forEach(function(h){
-    if(!h || qIsoDay(h.at) !== today) return;
+    if(!h || qIsoDay(h.at) !== today || !qAfterCutoff(h.at, today)) return;   /* #194 리셋 이후 기록만 */
     var lb = String(h.label || '');
     if(lb.indexOf('🎤') !== 0 && lb.indexOf('✍️') !== 0) return;
     var w = qWordOfLabel(lb, byText);
@@ -19675,12 +19714,14 @@ function qTodayWordAct(book){
     e.pts += Math.round(Number(h.delta) || 0);
   });
   words.forEach(function(w){
-    var sp = qIsoDay(w.spokeAt), wr = qIsoDay(w.wroteAt);
-    if(sp === today || wr === today){
+    /* #194 spokeAt·wroteAt 도 리셋 이후(cutoff 이후)만 오늘로 센다 */
+    var spOn = !!w.spokeAt && qAfterCutoff(w.spokeAt, today);
+    var wrOn = !!w.wroteAt && qAfterCutoff(w.wroteAt, today);
+    if(spOn || wrOn){
       var e = pick(w);
       e.first = true;
-      if(sp === today && !e.say) e.say++;
-      if(wr === today && !e.write) e.write++;
+      if(spOn && !e.say) e.say++;
+      if(wrOn && !e.write) e.write++;
     }
   });
   /* 🛡️ 오늘 엄마가 '오케이'한 항의도 그 자리에서 통과로 센다 (2026-12-12 류류님
@@ -19706,7 +19747,7 @@ function qTodayWordAct(book){
   var rePath = /^\[이의제기·Pathways\]\s*([\s\S]+?)\s*·/;
   var reRead = /^\[이의제기·Reading\]\s*([\s\S]+?)\s*·/;
   (Array.isArray(st.pointRequests) ? st.pointRequests : []).forEach(function(r){
-    if(!r || String(r.status) !== 'ok' || qIsoDay(r.at) !== today) return;
+    if(!r || String(r.status) !== 'ok' || qIsoDay(r.at) !== today || !qAfterCutoff(r.at, today)) return;   /* #194 */
     var memo = String(r.memo || '');
     var pts = (Number(r.award) || Number(r.want) || 0);
     if(book === 'pathways'){
@@ -19719,7 +19760,7 @@ function qTodayWordAct(book){
   });
   if(book === 'pathways'){
     (Array.isArray(st.appeals) ? st.appeals : []).forEach(function(a){
-      if(!a || String(a.status) !== 'ok' || qIsoDay(a.at) !== today) return;
+      if(!a || String(a.status) !== 'ok' || qIsoDay(a.at) !== today || !qAfterCutoff(a.at, today)) return;   /* #194 */
       addApproved(byText[qWordKey(a.word)], 'say', Number(st.wordPts) || 10);
     });
   }
@@ -19735,7 +19776,8 @@ function qTodayWordAct(book){
   var pts = 0, rows = 0, firstN = 0, reps = 0;
   list.forEach(function(e){ pts += e.pts; rows += e.rows; reps += e.reps; if(e.first) firstN++; });
   return {book:book, words:words, n:list.length, total:words.length, list:list, units:units,
-          pts:pts, rows:rows, firstN:firstN, reps:reps, today:today};
+          pts:pts, rows:rows, firstN:firstN, reps:reps, today:today,
+          cutoff:qTodayCutoff(today), resetActive:qTodayResetActive(today)};   /* #194 */
 }
 /* ══ #168 오늘 한자 — 어디서 받은 포인트인지(익힘·풀기)를 배지로 나눈다 ══════════
    류류님 요청(2026-12-11): “이거 음성 인식 했는지 문제 푼 건지 알 수가 없어서” · “한자 익힘 이랑 한자 풀기랑 구분해주라”
@@ -19782,8 +19824,10 @@ function qHanjaActOf(lb, delta, at){
 }
 function qTodayHanja(today){
   var st = QST.state || {};
-  var same = String(st.day || '') === today;
-  var hist = (Array.isArray(st.history) ? st.history : []).filter(function(h){ return h && qIsoDay(h.at) === today; });
+  /* #194 오늘 기록 리셋 뒤에는 앱의 하루 집계(day·dayOk)를 쓰지 않고 리셋 이후 포인트 내역만 센다 */
+  var resetOn = qTodayResetActive(today);
+  var same = String(st.day || '') === today && !resetOn;
+  var hist = (Array.isArray(st.history) ? st.history : []).filter(function(h){ return h && qIsoDay(h.at) === today && qAfterCutoff(h.at, today); });
   var acts = [];
   hist.forEach(function(h){ var a = qHanjaActOf(h.label, h.delta, h.at); if(a) acts.push(a); });
   acts.sort(function(a, b){ return (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0); });   /* 오늘 한 순서대로 */
@@ -19797,6 +19841,7 @@ function qTodayHanja(today){
   var okApp = same ? Math.round(Number(st.dayOk) || 0) : 0;
   var okHist = acts.filter(function(a){ return a.kind === 'quiz' || a.kind === 'pick' || a.kind === 'writeReview' || a.kind === 'quickReview'; }).length;
   return {same:same, day:String(st.day || ''), ok:Math.max(okApp, okHist), okApp:okApp, okHist:okHist,
+          reset:resetOn, resetHM:resetOn ? qTodayResetHM(today) : '',   /* #194 */
           no:same ? Math.round(Number(st.dayNo) || 0) : 0, review:same ? Math.round(Number(st.dayReview) || 0) : 0,
           acts:acts, byKind:byKind, chars:chars, master:cnt(nh.master), seen:cnt(nh.seen), wrong:cnt(nh.wrong),
           pts:acts.reduce(function(a, x){ return a + Math.round(Number(x.pts) || 0); }, 0)};
@@ -19806,13 +19851,13 @@ function qTodayMisRows(today){
   var mis = Array.isArray(st.missions) ? st.missions : [];
   var out = [];
   mis.forEach(function(m){
-    if(m && m.clearedAt && qIsoDay(m.clearedAt) === today){
+    if(m && m.clearedAt && qIsoDay(m.clearedAt) === today && qAfterCutoff(m.clearedAt, today)){   /* #194 */
       var info = qMisPaidInfo(m);
       out.push({title:String(m.title || '미션'), pts:info.pts, id:String(m.id || ''), at:m.clearedAt, live:true});
     }
   });
   (Array.isArray(st.history) ? st.history : []).forEach(function(h){
-    if(!h || qIsoDay(h.at) !== today) return;
+    if(!h || qIsoDay(h.at) !== today || !qAfterCutoff(h.at, today)) return;   /* #194 */
     var lb = String(h.label || '');
     if(!qIsMisLabel(lb)) return;
     var t = lb;
@@ -19876,7 +19921,7 @@ function qPathBonusActs(today){
   var st = QST.state || {};
   var out = [];
   (Array.isArray(st.history) ? st.history : []).forEach(function(h){
-    if(!h || qIsoDay(h.at) !== today) return;
+    if(!h || qIsoDay(h.at) !== today || !qAfterCutoff(h.at, today)) return;   /* #194 */
     var s = String(h.label || '');
     if(s.indexOf('🎉') !== 0 || s.indexOf('Pathways') < 0 || s.indexOf('보너스') < 0) return;
     var name = s.replace(/^🎉\s*/, '').replace(/\s*완료\s*보너스.*$/, '').trim();   /* ‘Pathways A세트’ */
@@ -20418,9 +20463,12 @@ function renderQuest(){
   /* #177 (2026-12-12 류류님) — '오늘 몇 개 했나'는 중복 포함 총 횟수로 (10단어 13회 → 13) */
   var todayPath = Math.max(qStat.path.n, qStat.path.reps);
   var todayRp = Math.max(qStat.rp.n, qStat.rp.reps);
+  /* #194 (#69531·#69542·#69562) 📊 오늘 4칸 — 영어(Pathways + Reading 합산) · 한자 맞힘 · 타자 · 미션 완료 */
+  var todayEng = todayPath + todayRp;
+  var todayTyping = qTodayTyping(today);
   /* #159 미션은 엄마가 확인하면 오늘 클리어(회색)로 남으므로, 오늘 완료 수는 📜 내역의 미션 줄로 센다
      #160 이름을 바꾼 뒤에도 옛 '✉️ 비밀미션' 기록과 새 '📋 오늘의 미션' 기록을 함께 센다 */
-  var todayMisOk = hist.filter(function(x){ return qIsoDay(x.at) === today && qIsMisLabel(x.label); }).length;
+  var todayMisOk = hist.filter(function(x){ return qIsoDay(x.at) === today && qAfterCutoff(x.at, today) && qIsMisLabel(x.label); }).length;   /* #194 */
   var misPend = missions.filter(qMisPend);
   var misDone = missions.filter(function(m){ return !!m.clearedAt && !qMisPend(m); });
   /* #165 방금(이번에) 확인한 미션 — 잘못 눌렀을 때 미션을 펼치지 않아도 💌 편지함에서 바로 ↩️ */
@@ -20436,6 +20484,9 @@ function renderQuest(){
   var misUnOld = misUnCount ? qMisUnOldCount() : 0;   /* 어제 이전 완료 — 포인트는 그대로 */
   var misDirty = misDrafts.length > 0 || !!QST.misDirty || misUnCount > 0;   /* #161 저장 안 된 변경이 있으면 ‘저장 *’ */
   var todayEarn = qTodayEarn(today);   /* #179 — 포인트 카드도 📤 와 같은 함수를 쓴다 */
+  /* #194 🔄 오늘 기록 리셋이 오늘(02:00 KST 이후)에 눌린 상태면 안내를 띄운다 */
+  var rstActive = qTodayResetActive(today);
+  var rstHM = rstActive ? qTodayResetHM(today) : '';
 
   var h = '';
 
@@ -20477,14 +20528,19 @@ function renderQuest(){
   /* ── 오늘 ── (#165 칸을 누르면 그 영역의 오늘 활동을 상세 시트로 펼친다) */
   h += '<div class="qcard qstatcard"><div class="qtitle">📊 오늘</div>'
     + '<div class="qstat">'
-    + '<button type="button" class="qstatbtn' + (todayPath ? '' : ' is-zero') + '" data-qact="stat" data-k="path" aria-label="Pathways 오늘 활동 자세히"><b>' + todayPath + '</b><span>Pathways</span></button>'
-    + '<button type="button" class="qstatbtn' + (todayRp ? '' : ' is-zero') + '" data-qact="stat" data-k="rp" aria-label="Reading 오늘 활동 자세히"><b>' + todayRp + '</b><span>Reading</span></button>'
+    + '<button type="button" class="qstatbtn' + (todayEng ? '' : ' is-zero') + '" data-qact="stat" data-k="eng" title="Pathways ' + todayPath + '개 · Reading ' + todayRp + '개" aria-label="영어 오늘 활동 자세히 — Pathways ' + todayPath + ' · Reading ' + todayRp + '"><b>' + qNum(todayEng) + '</b><span>영어</span>'
+    + (todayEng ? '<em class="qstat-brk">P ' + qNum(todayPath) + ' · R ' + qNum(todayRp) + '</em>' : '') + '</button>'
     + '<button type="button" class="qstatbtn' + (qStat.hanja.ok ? '' : ' is-zero') + '" data-qact="stat" data-k="hanja" aria-label="한자 맞힘 자세히"><b>' + qNum(qStat.hanja.ok) + '</b><span>한자 맞힘</span></button>'
+    + '<button type="button" class="qstatbtn' + (todayTyping.n ? '' : ' is-zero') + '" data-qact="stat" data-k="typing" title="한국어 ' + todayTyping.ko + '단어 · 영어 ' + todayTyping.en + '단어" aria-label="타자 연습 오늘 활동 자세히 — 한국어 ' + todayTyping.ko + ' · 영어 ' + todayTyping.en + '"><b>' + qNum(todayTyping.n) + '</b><span>타자</span>'
+    + (todayTyping.n ? '<em class="qstat-brk">🇰🇷 ' + todayTyping.ko + ' · 🇺🇸 ' + todayTyping.en + '</em>' : '') + '</button>'
     + '<button type="button" class="qstatbtn' + (todayMisOk ? '' : ' is-zero') + '" data-qact="stat" data-k="mis" aria-label="미션 완료 자세히"><b>' + todayMisOk + '</b><span>미션 완료</span></button>'
     + '</div>'
-    + '<div class="qhint2">칸을 누르면 오늘 어떤 단어·한자·미션을 했는지 자세히 보여 줘요</div>'
+    + (rstActive ? '<div class="qresetnote" id="qResetNote">🕒 ' + esc(rstHM) + ' 이후 기록만 집계 중</div>' : '')
+    + '<div class="qhint2">칸을 누르면 오늘 어떤 단어·한자·타자 연습·미션을 했는지 자세히 보여 줘요</div>'
     /* #162 오늘 완료한 미션·학습 요약을 📝 기록(오늘)로 옮기는 버튼 — 누르면 확인·수정 시트가 먼저 뜨다 */
-    + '<div class="qrow" style="margin-top:9px"><button class="qbtn pri" data-qact="mis-to-diary" title="오늘 완료한 미션과 Pathways·Reading·한자 요약을 📝 기록 오늘 날짜에 넣어요">📤 오늘 기록으로 보내기</button></div>'
+    /* #194 🔄 오늘 기록 리셋 — 지갑·포인트 내역·오늘 완료는 그대로 두고 지금 시각 이후 기록만 ‘오늘’로 센다 */
+    + '<div class="qrow" style="margin-top:9px"><button class="qbtn pri" data-qact="mis-to-diary" title="오늘 완료한 미션과 Pathways·Reading·한자 요약을 📝 기록 오늘 날짜에 넣어요">📤 오늘 기록으로 보내기</button>'
+    + '<button type="button" class="qbtn qresetbtn" data-qact="today-reset" title="지금 시각 이후에 새로 쌓이는 기록만 오늘로 세요 — 지갑 포인트·포인트 내역·오늘 완료는 그대로">🔄 오늘 기록 리셋</button></div>'
     + '<div class="qhint2">누르면 넣을 항목과 영역을 먼저 보여 줘요 · 두 번 보내도 겹치지 않아요</div>'
     + '</div>';
 
@@ -21115,11 +21171,12 @@ function qSendMissionsToday(){
   }
   mis.forEach(function(m, i){
     if(!m) return;
-    var pend = qMisPend(m) && qIsoDay(m.pendingAt) === today;
-    if(qIsoDay(m.clearedAt) === today || pend) add(m.title, m.pts, pend, qMisColor(m, i));
+    /* #194 리셋 이후(cutoff 이후)에 클리어·대기한 미션만 오늘로 센다 */
+    var pend = qMisPend(m) && qIsoDay(m.pendingAt) === today && qAfterCutoff(m.pendingAt, today);
+    if((qIsoDay(m.clearedAt) === today && qAfterCutoff(m.clearedAt, today)) || pend) add(m.title, m.pts, pend, qMisColor(m, i));
   });
   hist.forEach(function(x){
-    if(!x || qIsoDay(x.at) !== today) return;
+    if(!x || qIsoDay(x.at) !== today || !qAfterCutoff(x.at, today)) return;
     var lb = String(x.label || '');
     if(!qIsMisLabel(lb)) return;
     var t = lb;
@@ -21138,11 +21195,37 @@ function qTodayEarn(today){
   var st = QST.state || {};
   var t = today || qIsoDay(Date.now());
   return (Array.isArray(st.history) ? st.history : []).reduce(function(a, h){
-    return (h && qIsoDay(h.at) === t && Number(h.delta) > 0) ? a + Number(h.delta || 0) : a;
+    /* #194 오늘 기록 리셋 이후(cutoff 이후) 적립만 센다 */
+    return (h && qIsoDay(h.at) === t && qAfterCutoff(h.at, t) && Number(h.delta) > 0) ? a + Number(h.delta || 0) : a;
   }, 0);
 }
 /* 오늘 학습 수치 — Pathways 말하기 통과 · Reading Planet 쓰기 · 한자 맞힘/틀림 (📊 오늘과 같은 기준)
    #165 — 단어의 spokeAt·wroteAt 만 보면 반복 연습이 빠져 0 으로 보이므로 📊 오늘과 같은 집계를 쓴다. */
+/* ══ #194 (#69519) ⌨️ 타자 연습 — 아이 앱(raehyun-quest v3.6.38~)은 맞힌 단어마다
+   `⌨️ 타자 연습 · 한글 도서 +4P` / `⌨️ 타자 연습 · 영단어 apple +5P` 라벨과 delta 로 history에 남긴다.
+   오늘 기록 리셋(cutoff) 이후의 기록만 센다. ══ */
+var Q_TYPE_PREFIX = '⌨️ 타자 연습 · ';
+function qTodayTyping(today){
+  var st = QST.state || {};
+  var t = today || qIsoDay(Date.now());
+  var ko = 0, en = 0, pts = 0, items = [];
+  (Array.isArray(st.history) ? st.history : []).forEach(function(h){
+    if(!h) return;
+    var lb = String(h.label || '');
+    if(lb.indexOf(Q_TYPE_PREFIX) !== 0) return;
+    /* #194 오늘 기록 리셋(cutoff) 이후 기록만 */
+    if(qIsoDay(h.at) !== t || !qAfterCutoff(h.at, t)) return;
+    var rest = lb.slice(Q_TYPE_PREFIX.length), mode = '';
+    if(rest.indexOf('한글 ') === 0){ mode = 'ko'; ko++; }            /* ⌨️ 타자 연습 · 한글 도서 +4P */
+    else if(rest.indexOf('영단어 ') === 0){ mode = 'en'; en++; }     /* ⌨️ 타자 연습 · 영단어 apple +5P */
+    else return;
+    var w = rest.replace(/^한글\s*|^영단어\s*/, '').replace(/\s*\+\s*\d+\s*P\s*$/, '').trim();
+    var p = Math.max(0, Math.round(Number(h.delta) || 0));
+    pts += p;
+    items.push({mode:mode, w:w, pts:p, at:h.at});
+  });
+  return {ko:ko, en:en, n:ko + en, pts:pts, items:items};
+}
 function qSendSummaryToday(){
   var st = QST.state || {};
   var today = qIsoDay(Date.now());
@@ -21151,7 +21234,8 @@ function qSendSummaryToday(){
   /* #177 — 단어 수와 함께 '총 몇 회'도 (중복 연습 포함) */
   return {pathways:pa.n, pathwaysAll:pa.total, pathwaysReps:pa.reps, pathwaysTotal:Math.max(pa.n, pa.reps),
           reading:ra.n, readingAll:ra.total, readingReps:ra.reps, readingTotal:Math.max(ra.n, ra.reps),
-          hanjaOk:hj.ok, hanjaNo:hj.no, earn:qTodayEarn(today)};
+          hanjaOk:hj.ok, hanjaNo:hj.no, earn:qTodayEarn(today),
+          typing:qTodayTyping(today)};   /* #194 (#69531 기본 영역은 학습) */
 }
 
 /* 기록 탭의 실제 영역에서 ‘영어’·‘학습’·‘메모’에 해당하는 곳을 찾는다.
@@ -21228,16 +21312,18 @@ function qHjPts(arr){
 function qStatSheet(kind){
   if(!QST.state){ toast('퀘스트를 아직 못 불러왔어요 — 잠시 뒤 다시 눌러 주세요'); try{ qLoad(); }catch(e){} return; }
   var s = qTodayStats();
-  var names = {path:'📘 Pathways', rp:'📗 Reading Planet', hanja:'🀄 오늘 한자', mis:'📋 미션 완료'};
-  var sub = {path:'오늘 말한 단어', rp:'오늘 쓴·말한 단어', hanja:'오늘 익힌 한자 · 푼 한자', mis:'오늘 확인한 미션'};
+  var names = {eng:'📘📗 영어', path:'📘 Pathways', rp:'📗 Reading Planet', typing:'⌨️ 타자 연습', hanja:'🀄 오늘 한자', mis:'📋 미션 완료'};
+  var sub = {eng:'오늘 한 Pathways · Reading Planet 단어', path:'오늘 말한 단어', rp:'오늘 쓴·말한 단어', typing:'오늘 맞힌 타자 연습 단어', hanja:'오늘 익힌 한자 · 푼 한자', mis:'오늘 확인한 미션'};
   var body = '';
 
-  if(kind === 'path' || kind === 'rp'){
-    var d = (kind === 'path') ? s.path : s.rp;
-    var d0 = (kind === 'path') ? s.path : s.rp;
-    var pBonus = (kind === 'path') ? qPathBonusActs(s.today) : [];
+  /* #194 (#69542) 영어 칸은 Pathways(wk='path')와 Reading Planet(wk='rp') 상세를 함께 보여 준다 */
+  var wordKinds = (kind === 'eng') ? ['path', 'rp'] : ((kind === 'path' || kind === 'rp') ? [kind] : []);
+  wordKinds.forEach(function(wk){
+    var d = (wk === 'path') ? s.path : s.rp;
+    var d0 = (wk === 'path') ? s.path : s.rp;
+    var pBonus = (wk === 'path') ? qPathBonusActs(s.today) : [];
     var splitUnit = false;
-    if(kind === 'path'){ d.units.forEach(function(u){ if(qPathUnitStat(u).split) splitUnit = true; }); }
+    if(wk === 'path'){ d.units.forEach(function(u){ if(qPathUnitStat(u).split) splitUnit = true; }); }
     /* #177 — 중복 포함 총 횟수를 맨 앞에 (예: 10단어를 13번 → 13회) */
     var totalN = Math.max(d0.n, d0.reps || 0);
     var chipsArr = [['오늘 ' + totalN + '회', 'ok'], ['오늘 ' + d0.n + '개', '']];
@@ -21245,24 +21331,25 @@ function qStatSheet(kind){
     if(d0.reps) chipsArr.push(['반복 연습 ' + d0.reps + '회', '']);
     if(d0.pts) chipsArr.push(['+' + qNum(d0.pts) + 'P', '']);
     body += '<div class="sheet-block">'
+      + (kind === 'eng' ? '<h3>' + (wk === 'path' ? '📘 Pathways — 오늘 말한 단어' : '📗 Reading Planet — 오늘 쓴·말한 단어') + '</h3>' : '')
       + qStatChips(chipsArr)
       + ((pBonus.length)
           ? '<div class="qdet-meta" style="margin-top:6px">' + pBonus.map(function(b){
               return '<span class="qchip pbonus">' + esc(qPathBonusText(b)) + '</span>';
             }).join('') + '</div>'
           : '')
-      + '<div class="qhint2" style="margin-top:6px">' + (kind === 'path' ? '말하기 통과' : '쓰기·말하기 통과')
+      + '<div class="qhint2" style="margin-top:6px">' + (wk === 'path' ? '말하기 통과' : '쓰기·말하기 통과')
       + '한 단어를 세요 — 처음 통과한 단어도, 다시 연습한 단어도, 엄마가 인정한 항의도 함께 들어가요.'
       + (splitUnit ? '<br><b>A세트</b> = 묶음 앞 10개, <b>B세트</b> = 그 뒤 · 숫자는 오늘 한 단어 수예요.' : '')
       + '</div></div>';
     if(!d.n){
-      body += '<div class="sheet-block"><div class="qdet-empty">오늘 ' + names[kind] + ' 기록이 아직 없어요.<br>아이가 앱에서 하면 바로 여기 보여요.</div></div>';
+      body += '<div class="sheet-block"><div class="qdet-empty">오늘 ' + names[wk] + ' 기록이 아직 없어요.<br>아이가 앱에서 하면 바로 여기 보여요.</div></div>';
     }else{
       d.units.forEach(function(u){
         var ustat = qPathUnitStat(u);
         body += '<div class="sheet-block"><h3>' + esc(u.unit) + ' · ' + u.n + '개</h3>';
         /* #169 이 묶음에서 오늘 A세트·B세트·전체를 몇 개 했는지 한 줄로 */
-        if(kind === 'path' && ustat.total){
+        if(wk === 'path' && ustat.total){
           var ucs = [];
           if(ustat.split){
             var bsz = ustat.total - Q_PATH_SET_N;
@@ -21276,7 +21363,7 @@ function qStatSheet(kind){
           var modes = [];
           if(e.say) modes.push('🎤 ' + e.say);
           if(e.write) modes.push('✍️ ' + e.write);
-          var sk = (kind === 'path') ? (e.lset || qPathSetOf(e.w).set || '') : '';
+          var sk = (wk === 'path') ? (e.lset || qPathSetOf(e.w).set || '') : '';
           body += '<div class="qdet-row">'
             + '<span class="w">' + esc(e.w.w || '')
             + ((e.w.p || e.w.d) ? ' <span class="wem">' + esc([e.w.p, e.w.d].filter(function(x){ return !!x; }).join(' · ')) + '</span>' : '') + '</span>'
@@ -21290,6 +21377,28 @@ function qStatSheet(kind){
         body += '</div>';
       });
     }
+  });
+  if(kind === 'typing'){
+    /* #194 (#69542·#69519) ⌨️ 타자 연습 상세 — cutoff 이후 맞힌 단어 내역(한국어·영어) */
+    var tyS = qTodayTyping(s.today);
+    body += '<div class="sheet-block">'
+      + qStatChips([['오늘 ' + tyS.n + '단어', tyS.n ? 'ok' : ''], ['🇰🇷 한국어 ' + tyS.ko + '단어', ''], ['🇺🇸 영어 ' + tyS.en + '단어', ''], ['+' + qNum(tyS.pts) + 'P', '']])
+      + '<div class="qhint2" style="margin-top:6px">⌨️ 타자 연습에서 맞힌 단어를 한 번에 +1P씩 받아요(한글은 자모·타수 수, 영단어는 글자 수). 아래는 오늘 친 순서대로예요.</div></div>';
+    if(!tyS.n){
+      body += '<div class="sheet-block"><div class="qdet-empty">오늘 타자 연습 기록이 아직 없어요.<br>아이가 ⌨️ 타자 연습을 하면 바로 여기 보여요.</div></div>';
+    }else{
+      [['ko', '🇰🇷 한국어'], ['en', '🇺🇸 영어']].forEach(function(g){
+        var arr = tyS.items.filter(function(it){ return it.mode === g[0]; });
+        if(!arr.length) return;
+        var gp = arr.reduce(function(a, it){ return a + it.pts; }, 0);
+        body += '<div class="sheet-block"><h3>' + g[1] + ' (' + arr.length + '단어 · +' + qNum(gp) + 'P)</h3>'
+          + arr.map(function(it){
+              return '<div class="qdet-row"><span class="w">' + esc(it.w) + '</span>'
+                + '<span class="mchip2">' + g[1] + '</span>'
+                + '<span class="pp">' + (it.pts ? '+' + qNum(it.pts) + 'P' : '') + '</span></div>';
+            }).join('') + '</div>';
+      });
+    }
   }else if(kind === 'hanja'){
     var hj = s.hanja;
     var learnActs = hj.acts.filter(function(a){ return (Q_HJ_KINDS[a.kind] || {}).grp === 'learn'; });
@@ -21297,7 +21406,10 @@ function qStatSheet(kind){
     body += '<div class="sheet-block">'
       + qStatChips([['오늘 맞힘 ' + hj.ok, hj.ok ? 'ok' : ''], ['틀림 ' + hj.no, ''], ['한자 +' + qNum(hj.pts) + 'P', '']])
       + '<div class="qhint2" style="margin-top:6px">한 줄마다 <b>어디서 받은 포인트</b>인지 배지로 보여 줘요 — <b>🎤·✍️ 익힘</b>은 한자 카드로 배운 것, <b>🎯·🔄 풀기</b>는 문제로 확인한 것이에요. 위의 <b>맞힘·틀림</b>은 아이 앱이 센 오늘 정답 수(앱 집계가 비면 오늘 포인트 내역에서 센 수)예요.</div></div>';
-    if(!hj.same){
+    if(hj.reset){
+      body += '<div class="qdet-note">🕒 ' + esc(hj.resetHM || qTodayResetHM(s.today))
+        + ' 이후 기록만 집계하고 있어요 — 리셋 전에 맞힌 한자는 뺐어요. 리셋 뒤에는 앱의 오늘 정답 집계 대신 리셋 이후 포인트 내역에서 센 수로 보여 줘요.</div>';
+    }else if(!hj.same){
       body += (hj.okHist > 0)
         ? '<div class="qdet-note">아이 앱의 오늘 정답 집계가 비어 있어(마지막 앱 기록 '
           + (hj.day ? esc(hj.day.slice(5)) : '없음') + ') 오늘 포인트 내역에서 센 <b>' + hj.okHist + '개</b>로 맞힘 수를 채웠어요.</div>'
@@ -21373,7 +21485,8 @@ function qStatSheet(kind){
 
   var html = '<div class="grab"></div>'
     + '<div class="sheet-head"><h2>' + (names[kind] || '📊 오늘') + '</h2><button class="x" data-close aria-label="닫기">✕</button></div>'
-    + '<div class="sheet-block" style="padding-top:0"><div class="qhint2">' + (sub[kind] || '') + ' · 오늘(' + esc(fmtMD(s.today)) + ') 기준</div></div>'
+    + '<div class="sheet-block" style="padding-top:0"><div class="qhint2">' + (sub[kind] || '') + ' · 오늘(' + esc(fmtMD(s.today)) + ') 기준'
+    + (qTodayResetActive(s.today) ? ' · 🕒 ' + esc(qTodayResetHM(s.today)) + ' 이후' : '') + '</div></div>'
     + body;
   openSheet(html, function(b){
     b.addEventListener('click', function(e){
@@ -21435,11 +21548,21 @@ function qSendOpenSheet(){
     var t3 = '🀄 한자 맞힘 ' + sum.hanjaOk + (sum.hanjaNo ? ' · 틀림 ' + sum.hanjaNo : '');
     sumItems.push({t:t3, p:0, cid:stCat.id, line:t3, key:normKey('🀄 한자 맞힘'), kind:'sum', wait:false, here:exist.indexOf(normKey('🀄 한자 맞힘')) >= 0});
   }
-  /* #179 오늘 쌓인 포인트도 기록으로 — 기본 영역은 학습(없으면 영어), 시트에서 바꿀 수 있다 */
+  /* #194 (#69519) ⌨️ 타자 연습 요약 — cutoff 이후 기록만 · 기본 영역은 학습(stCat), 시트에서 바꿀 수 있다 */
+  var ty = sum.typing || qTodayTyping(ds);
+  if(ty && ty.n > 0){
+    var tyParts = [];
+    if(ty.ko > 0) tyParts.push('한국어 ' + ty.ko + '단어');
+    if(ty.en > 0) tyParts.push('영어 ' + ty.en + '단어');
+    var t5 = '⌨️ 타자 연습 · ' + tyParts.join(' · ') + (ty.pts > 0 ? ' (+' + qNum(ty.pts) + 'P)' : '');
+    sumItems.push({t:t5, p:0, cid:stCat ? stCat.id : '', line:t5, key:normKey('⌨️ 타자 연습'), kind:'sum', wait:false, here:exist.indexOf(normKey('⌨️ 타자 연습')) >= 0});
+  }
+  /* #179 오늘 쌓인 포인트도 기록으로 — #194(#69469·#69486) 기본 영역은 메모:
+     메모 영역이 있으면 무조건 메모, 없을 때만 학습 → 영어로 대신한다. 시트에서 바꿀 수 있다. */
   if(sum.earn > 0){
     var t4 = '🪙 오늘 획득 포인트 +' + qNum(sum.earn) + 'P';
-    var coinCat = stCat || enCat;
-    sumItems.push({t:t4, p:0, cid:coinCat ? coinCat.id : '', line:t4, key:normKey('🪙 오늘 획득 포인트'), kind:'sum', wait:false, here:exist.indexOf(normKey('🪙 오늘 획득 포인트')) >= 0});
+    var coinCat = pick.mm || stCat || enCat;
+    sumItems.push({t:t4, p:0, cid:coinCat ? coinCat.id : '', line:t4, key:normKey('🪙 오늘 획득 포인트'), kind:'sum', wait:false, coin:true, here:exist.indexOf(normKey('🪙 오늘 획득 포인트')) >= 0});
   }
   if(!items.length && !sumItems.length){ toast('오늘 완료한 퀘스트가 아직 없어요'); return; }
   var all = items.concat(sumItems);
@@ -21447,6 +21570,8 @@ function qSendOpenSheet(){
   /* 기본값 — 자동 분류된 영역이 미리 눌려 있고, 이미 기록에 있는 줄은 ‘제외’로 둔다 */
   all.forEach(function(it){
     if(it.here){ it.pick = 'off'; return; }
+    /* #194 🪙 오늘 획득 포인트는 메모 영역이 있으면 무조건 메모 */
+    if(it.coin && pick.mm){ it.pick = 'mm'; return; }
     it.pick = (pick.rd && it.cid === pick.rd.id) ? 'rd'
             : (pick.en && it.cid === pick.en.id) ? 'en'
             : ((pick.st && it.cid === pick.st.id) ? 'st'
@@ -21475,7 +21600,7 @@ function qSendOpenSheet(){
     : '<div class="qsub">오늘 클리어한 미션이 없어요</div>';
   var sumHTML = sumItems.length
     ? sumItems.map(function(it){ return rowHTML(it, all.indexOf(it)); }).join('')
-    : '<div class="qsub">오늘 Pathways·Reading Planet·한자 기록이 없어요</div>';
+    : '<div class="qsub">오늘 Pathways·Reading Planet·한자·타자 연습 기록이 없어요</div>';
 
   var html = '<div class="grab"></div>'
     + '<div class="sheet-head"><h2>📤 오늘 기록으로 보내기</h2><button class="x" data-close aria-label="닫기">✕</button></div>'
@@ -21486,11 +21611,15 @@ function qSendOpenSheet(){
         + '<span class="qchip">한자 맞힘 ' + sum.hanjaOk + '</span>'
         + (sum.earn > 0 ? '<span class="qchip ok">오늘 +' + qNum(sum.earn) + 'P</span>' : '')
         + '<span class="qchip ok">미션 ' + mis.length + '개 완료</span>'
+        + (qTodayResetActive(ds) ? '<span class="qchip qresetnote" style="margin:0">🕒 ' + esc(qTodayResetHM(ds)) + ' 이후</span>' : '')
       + '</div>'
       + '<div class="qhint2" style="margin-top:6px">영어 → ' + esc(catBase(pick.en || pick.st)) + ' · 학습 → ' + esc(catBase(pick.st || pick.en))
         + (pick.rd ? (' · 책읽기 → ' + esc(catBase(pick.rd))) : '')
         + (pick.mm ? (' · 메모 → ' + esc(catBase(pick.mm))) : '')
-        + ' · 기본은 자동 분류예요(' + (pick.rd ? '리드인 미션 → 책읽기 · ' : '') + '청록 미션 → 영어, 파랑 미션 → 학습). 틀린 것만 톡 바꾸거나 ‘제외’를 고르세요.</div>'
+        + ' · 기본은 자동 분류예요(' + (pick.rd ? '리드인 미션 → 책읽기 · ' : '') + '청록 미션 → 영어, 파랑 미션 → 학습' + (pick.mm ? ', 🪙 오늘 획득 포인트 → 메모' : '') + '). 틀린 것만 톡 바꾸거나 ‘제외’를 고르세요.</div>'
+      /* #194 🔄 오늘 기록 리셋 — 시트 안에서도 누를 수 있다 */
+      + '<div class="qrow" style="margin-top:8px"><button type="button" class="qbtn sm qresetbtn" data-qsendreset title="지금 시각 이후 기록만 모아요 — 지갑 포인트·포인트 내역·오늘 완료는 그대로">🔄 오늘 기록 리셋</button>'
+        + '<span class="qhint2">' + (qTodayResetActive(ds) ? ('🕒 ' + esc(qTodayResetHM(ds)) + ' 이후 기록만 모아요') : '누르면 지금 시각 이후 기록만 모아요') + ' · 리셋 전 기록은 지갑·포인트 내역에 그대로 남아요</span></div>'
     + '</div>'
     + '<div class="sheet-block"><h3>✅ 오늘 완료한 미션 (' + items.length + ')</h3>' + missHTML + '</div>'
     + '<div class="sheet-block"><h3>🧾 오늘 학습 요약 (' + sumItems.length + ')</h3>' + sumHTML + '</div>'
@@ -21521,6 +21650,13 @@ function qSendOpenSheet(){
       if(go) go.disabled = !n;
     }
     b.addEventListener('click', function(e){
+      /* #194 시트 안 🔄 오늘 기록 리셋 — 확인 후 저장되면 시트를 닫는다 */
+      var rstb = e.target && e.target.closest ? e.target.closest('[data-qsendreset]') : null;
+      if(rstb){
+        e.preventDefault();
+        if(!QST.resetBusy) qTodayReset().then(function(ok){ if(ok){ try{ closeSheet(true); }catch(x){} } });
+        return;
+      }
       var btn = e.target && e.target.closest ? e.target.closest('[data-qsend-set]') : null;
       if(!btn) return;
       e.preventDefault();
@@ -21609,6 +21745,25 @@ function qSendShowDiary(ds){
   }catch(e){}
 }
 
+/* ══ #194 🔄 오늘 기록 리셋 — goal.todayResetAt = 지금 시각(ISO)만 바꿔 저장한다.
+   · 지갑 총 포인트(points) · 📜 포인트 내역 · ✅ 오늘 완료 · 미션 완료 표시는 건드리지 않는다.
+   · goal 을 통째로 복사해 보내므로 한자 목록·misBin·misColors·rpHintOff 등 다른 설정은 그대로 남는다. */
+async function qTodayReset(){
+  if(!QST.state){ toast('퀘스트를 아직 못 불러왔어요 — 잠시 뒤 다시 눌러 주세요'); return false; }
+  if(QST.resetBusy) return false;
+  var tot = qNum(Number(QST.state.points) || 0);
+  if(!window.confirm('오늘 기록을 리셋할까요?\n\n지금 시각 이후에 새로 쌓이는 기록만 📊 오늘과 📤 오늘 기록으로 보내기에 모여요.\n지갑 포인트(' + tot + 'P) · 포인트 내역 · ✅ 오늘 완료는 그대로 남아요.')) return false;
+  var now = new Date();
+  var kd = new Date(now.getTime() + 9 * 3600 * 1000);
+  var hm = String(kd.getUTCHours()).padStart(2, '0') + ':' + String(kd.getUTCMinutes()).padStart(2, '0');
+  var g = Object.assign({}, (QST.state && QST.state.goal) || {});
+  g.todayResetAt = now.toISOString();
+  QST.resetBusy = true;
+  try{
+    await qApply('settings', {goal:g}, '🔄 오늘 기록 리셋 — ' + hm + ' 이후 기록만 집계해요');
+    return !QST.err;
+  } finally { QST.resetBusy = false; }
+}
 /* ── 동작 ── */
 async function qAct(act, el){
   var id = el.dataset.id || '';
@@ -21616,6 +21771,8 @@ async function qAct(act, el){
   if(act === 'refresh'){ return qLoad(true); }   /* #158 직접 누른 ↻ 는 입력 중이어도 새로 받아 온다 */
   /* #162 📤 오늘 기록으로 보내기 — 확인·수정 시트를 먼저 연다 */
   if(act === 'mis-to-diary'){ return qSendOpenSheet(); }
+  /* #194 🔄 오늘 기록 리셋 — 지갑·포인트 내역·오늘 완료는 그대로, 지금 시각 이후 기록만 ‘오늘’로 */
+  if(act === 'today-reset'){ return qTodayReset(); }
   if(act === 'toggle'){
     var k = el.dataset.k;
     if(k === 'appeals') QST.open.appeals = !qAppealsOpen();
