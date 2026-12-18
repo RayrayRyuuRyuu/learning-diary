@@ -2556,6 +2556,16 @@ body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior
 /* ══ #165 ② 잘못 누른 확인 취소 — 지급했던 포인트까지 되돌린다 ══ */
 #view-quest .qbtn.undo{background:#fff;border-color:#f0d9b3;color:#8a4d09}
 #view-quest .qitem.qmis-recent{border:1px solid #cfe0ff;background:#f5f9ff}
+/* ══ #190 ✅ 오늘 완료 — 오늘 끝낸 생활 루틴·미션을 모아 보여 주고 바로 ↩ 취소 ══ */
+#view-quest .qcard.qdonecard{border-left:5px solid #4caf82;border-color:#d5ecdf;background:#f9fefb}
+#view-quest .qcard.qdonecard .qsub,#view-quest .qcard.qdonecard .qhint{color:#3f7460}
+#view-quest .qdone-sec{font-size:11.5px;font-weight:900;color:#1f6b57;margin:8px 2px 0}
+#view-quest .qdone-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;
+  border:1px solid #d5ecdf;border-radius:11px;background:#fff;font-size:12.5px}
+#view-quest .qdone-row .dn{font-weight:900;color:var(--ink);min-width:0;word-break:break-word}
+#view-quest .qdone-row .dw{font-size:11px;font-weight:800;color:#1f6b57;white-space:nowrap}
+#view-quest .qdone-row .qchip{flex:0 0 auto}
+#view-quest .qdone-row .qbtn.undo{margin-left:auto;flex:0 0 auto;white-space:nowrap}
 /* ══ #165 ③ 📊 오늘 래현이 — 칸을 누르면 상세(모달 시트) ══ */
 #view-quest .qstat>button.qstatbtn{background:#fff;border:1px solid #e2e8f3;border-radius:12px;padding:8px 4px;
   font:inherit;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;
@@ -19430,7 +19440,8 @@ function qMisPaidRow(m){
     hist.forEach(function(h){
       if(!h) return;
       var hid = String(h.id || '');
-      if(hid.indexOf('mok') !== 0 || hid.indexOf(id) < 0) return;
+      /* #190 — 'mok?' 다음에 바로 미션 id 가 오는 것만 (m1 이 m10 의 지급 줄을 잘못 찾지 않게) */
+      if(hid.indexOf('mok') !== 0 || hid.slice(4).indexOf(id) !== 0) return;
       if(!best || String(h.at || '') > String(best.at || '')) best = h;
     });
     if(best) return best;
@@ -19473,7 +19484,11 @@ async function qMisUndo(id){
   var pts = info.pts;
   var cur = Math.round(Number(st.points) || 0);
   var after = Math.max(0, cur - pts);
-  var backPend = info.fromKid ? (qIsoDay(m.paidPend) || qIsoDay(info.row && info.row.at) || qIsoDay(Date.now())) : '';
+  /* #190 — 아이 앱에서 '완료!'를 누르면 clearedAt 이 **시각(ISO)** 으로 들어옵니다(즉시 완료).
+     이 경우 취소하면 '확인 대기(⏳)'로 돌리지 않고 아직 안 한 상태로 돌아가요.
+     날짜만 있는 옛 clearedAt(엄마 확인·엄마 직접 완료)은 예전 규칙 그대로입니다. */
+  var kidNow = /T\d{2}:\d{2}/.test(String(m.clearedAt || ''));
+  var backPend = (info.fromKid && !kidNow) ? (qIsoDay(m.paidPend) || qIsoDay(info.row && info.row.at) || qIsoDay(Date.now())) : '';
   var title = m.title || '미션';
   var msg = '‘' + title + '’ 확인을 취소할까요?\n\n'
     + '· 포인트 −' + qNum(pts) + 'P  (' + qNum(cur) + 'P → ' + qNum(after) + 'P)'
@@ -19795,7 +19810,7 @@ function qPathUnitStat(u){
    화면 제목도 ‘(6/10)’ 대신 ‘(6개)’ 로 보여 준다.  아이 앱(raehyun-quest)의 MISSION_MAX 도 함께 풀었다. */
 /* #162 새 미션 기본 포인트 — ‘＋ 미션’으로 새 줄을 넣으면 포인트 칸이 100 으로 채워진다(2026-12-09 사용자 요청) */
 var MIS_PTS_DEFAULT = 100;
-var Q_MIS_PREFIXES = ['✉️ 비밀미션', '✉️ 오늘의 미션', '📋 오늘의 미션'];
+var Q_MIS_PREFIXES = ['✉️ 비밀미션', '✉️ 오늘의 미션', '📋 오늘의 미션', '✅ 미션 완료'];   /* #190 — 아이가 '완료!'로 바로 끝낸 미션의 내역 라벨 */
 function qIsMisLabel(lb){
   lb = String(lb || '');
   for(var i = 0; i < Q_MIS_PREFIXES.length; i++){ if(lb.indexOf(Q_MIS_PREFIXES[i]) === 0) return true; }
@@ -19805,7 +19820,11 @@ function qIsMisLabel(lb){
 function qMisLabel(lb){
   lb = String(lb || '');
   for(var i = 0; i < Q_MIS_PREFIXES.length; i++){
-    if(lb.indexOf(Q_MIS_PREFIXES[i]) === 0) return '📋 오늘의 미션' + lb.slice(Q_MIS_PREFIXES[i].length);
+    if(lb.indexOf(Q_MIS_PREFIXES[i]) === 0){
+      var rest = lb.slice(Q_MIS_PREFIXES[i].length);
+      if(rest.indexOf(' · ') !== 0) rest = ' · ' + String(rest).replace(/^\s*·?\s*/, '');
+      return '📋 오늘의 미션' + rest;
+    }
   }
   return lb;
 }
@@ -20002,6 +20021,24 @@ function qReqWait(list, set){
   set = set || qCancelSet();
   return (list || []).filter(function(r){ return !(r && r.status !== 'ok' && qReqCanceled(r, set)); });
 }
+/* ══ #190 — 생활 루틴 즉시 완료(아이 앱 v3.6.42) ═══════════════════════════
+   아이가 타일을 누르면 pointRequests 에 status:'ok' · auto:true · award:pts 로 바로 들어오고
+   포인트는 아이 앱 addPoints(+pts) 로 이미 들어가 있습니다(엄마 승인 대기 없음).
+   · 취소한 auto 완료 → qReqCanceled 로 숨김(포인트도 아이가 회수함)
+   · 옛 pending 취소 뒤 엄마가 승인한 ok 는 그대로 보임(포인트가 들어왔으니) */
+function qLifeHidden(r, set){
+  if(!r) return true;
+  if(!qReqCanceled(r, set)) return false;
+  return !(r.status === 'ok' && !r.auto);
+}
+function qLifeDayOf(r){
+  var d = String((r && r.lifeDate) || '').slice(0, 10);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  return qIsoDay(r && r.at);
+}
+function qLifeAward(r){
+  return Math.max(0, Math.round(Number(r && (r.award != null ? r.award : r.want)) || 0));
+}
 function qLifeLabel(r){
   var k = qLifeKind(r);
   return Q_LIFE_NAMES[k] || String((r && r.memo) || '생활 루틴');
@@ -20036,10 +20073,24 @@ function qSleepLog(){
   var g = (QST.state && QST.state.goal) || {};
   var a = Array.isArray(g.sleepLog) ? g.sleepLog : [];
   var out = [];
+  var have = {};
   a.forEach(function(x){
     if(!x || !x.date) return;
-    out.push({date:String(x.date).slice(0, 10), time:String(x.time || '').slice(0, 5),
+    var d0 = String(x.date).slice(0, 10);
+    have[d0] = 1;
+    out.push({date:d0, time:String(x.time || '').slice(0, 5),
               pts:Math.max(0, Math.round(Number(x.pts) || 0))});
+  });
+  /* #190 — 아이 앱에서 바로 완료한 🌙 자러가요(status ok · life sleep)도 날짜별로 합칩니다.
+     (sleepLog 에 같은 날짜가 없을 때만 · 취소한 완료는 뺌) */
+  var set = qCancelSet();
+  var reqs = Array.isArray(QST.state && QST.state.pointRequests) ? QST.state.pointRequests : [];
+  reqs.forEach(function(r){
+    if(!r || qLifeKind(r) !== 'sleep' || r.status !== 'ok' || qLifeHidden(r, set)) return;
+    var d0 = qLifeDayOf(r);
+    if(!d0 || have[d0]) return;
+    have[d0] = 1;
+    out.push({date:d0, time:String(r.lifeHM || qHHMM(r.at) || '').slice(0, 5), pts:qLifeAward(r)});
   });
   out.sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); });
   return out;
@@ -20233,6 +20284,15 @@ function renderQuest(){
   var decided = reqs.filter(function(r){ return r.status !== 'pending'; });
   var words = Array.isArray(st.words) ? st.words : [];
   var missions = Array.isArray(st.missions) ? st.missions : [];
+  /* #190 — 오늘 완료한 것(생활 루틴 + 미션) — 엄마가 보고 바로 ↩ 취소할 수 있게 ✅ 카드에 보여 줍니다.
+     · 생활 루틴: 아이가 바로 완료한 것(status ok · auto)을 포함해 오늘(status ok · 취소 안 한 것)
+     · 미션: clearedAt 이 오늘인 미션(아이 즉시 완료 · 엄마 확인 모두) */
+  var todayLifeDone = reqs.filter(function(r){
+    return r && r.status === 'ok' && qLifeKind(r) && !qLifeHidden(r, cancelSet) && qLifeDayOf(r) === today;
+  }).sort(function(a, b){ return String(b.at || '').localeCompare(String(a.at || '')); });
+  var todayMisDone = missions.filter(function(m){
+    return m && !!m.clearedAt && !qMisPend(m) && qIsoDay(m.clearedAt) === today;
+  });
   var appeals = (Array.isArray(st.appeals) ? st.appeals : []).slice().sort(function(a,b){ return (b.at||0)-(a.at||0); });
   var pendAppeals = appeals.filter(function(a){ return a.status === 'pending'; });
 
@@ -20411,6 +20471,48 @@ function renderQuest(){
         + '<div class="qrow" style="margin-top:6px"><button class="qbtn sm undo" data-qact="mis-undo" data-id="' + esc(m.id||'') + '">↩️ 확인 취소</button></div>'
         + '</div>';
     }).join('') + '</div>';
+  }
+  h += '</div>';
+
+  /* ── ✅ 오늘 완료 (#190) — 오늘 완료한 생활 루틴·미션을 보고 바로 ↩ 취소(완료 해제 + 포인트 회수) ── */
+  var todayDoneN = todayLifeDone.length + todayMisDone.length;
+  h += '<div class="qcard qdonecard"><div class="qtop"><div class="qtitle">✅ 오늘 완료</div>'
+    + (todayDoneN ? '<span class="qchip ok">' + todayDoneN + '개</span>' : '') + '</div>';
+  if(!todayDoneN){
+    h += '<div class="qsub" style="margin-top:6px">오늘 완료한 생활 루틴·미션이 아직 없어요.</div>';
+  }else{
+    if(todayLifeDone.length){
+      h += '<div class="qdone-sec">🌿 생활 루틴 <span class="qmeta">' + todayLifeDone.length + '개</span></div><div class="qlist">';
+      h += todayLifeDone.map(function(r){
+        var lab = qLifeLabel(r);
+        var when = String(r.lifeAt || '').trim() || qLifeWhenText(r);
+        var p = qLifeAward(r);
+        return '<div class="qdone-row" data-donelife="' + esc(r.id || '') + '">'
+          + '<span class="dn">' + esc(lab) + '</span>'
+          + '<span class="dw">🕒 ' + esc(when) + '</span>'
+          + '<span class="qchip' + (p > 0 ? ' ok' : '') + '">' + (p > 0 ? '+' + qNum(p) + 'P' : '포인트 없음') + '</span>'
+          + '<button type="button" class="qbtn sm undo" data-qact="life-undo" data-id="' + esc(r.id || '') + '"'
+          + ' aria-label="' + esc(lab + ' 완료 취소 — +' + qNum(p) + 'P 회수') + '" title="완료를 풀고 지급한 포인트를 돌려받아요">↩ 취소</button>'
+          + '</div>';
+      }).join('');
+      h += '</div>';
+    }
+    if(todayMisDone.length){
+      h += '<div class="qdone-sec">📋 미션 <span class="qmeta">' + todayMisDone.length + '개</span></div><div class="qlist">';
+      h += todayMisDone.map(function(m){
+        var info = qMisPaidInfo(m);
+        var mwhen = /T\d{2}:\d{2}/.test(String(m.clearedAt || '')) ? qWhen(m.clearedAt) : '';
+        return '<div class="qdone-row" data-donemis="' + esc(m.id || '') + '">'
+          + '<span class="dn">' + esc(m.title || '미션') + '</span>'
+          + (mwhen ? '<span class="dw">🕒 ' + esc(mwhen) + '</span>' : '')
+          + '<span class="qchip ok">+' + qNum(info.pts) + 'P</span>'
+          + '<button type="button" class="qbtn sm undo" data-qact="mis-undo" data-id="' + esc(m.id || '') + '"'
+          + ' aria-label="' + esc((m.title || '미션') + ' 완료 취소 — +' + qNum(info.pts) + 'P 회수') + '" title="완료를 풀고 지급한 포인트를 돌려받아요">↩ 취소</button>'
+          + '</div>';
+      }).join('');
+      h += '</div>';
+    }
+    h += '<div class="qhint">잘못 완료됐다 싶으면 ↩ 취소 — 완료를 풀고 지급한 포인트도 함께 돌려받아요 (래현이 앱도 함께)</div>';
   }
   h += '</div>';
 
@@ -21632,6 +21734,40 @@ async function qAct(act, el){
     var sk = skList[0];
     return qApply('request', {id:skipId, status:'no', award:0, say:'', memo:sk.memo || qLifeLabel(sk)},
                  '↩ ' + qLifeLabel(sk) + ' 1건 넘겼어요');
+  }
+  /* ══ #190 ↩ 취소 — 오늘 완료한 생활 루틴(칭찬포인트 포함)을 바로 되돌리고 포인트도 회수 ══
+     아이 앱(v3.6.42)에서 생활 루틴을 누르면 바로 완료(status:'ok' · auto)되고 포인트가 들어가므로,
+     엄마가 '아니다' 싶을 때: ① 지급한 만큼 포인트 차감(quest_mom_apply 'award' 음수)
+       ② 그 기록을 status:'no' 로 되돌리기(quest_mom_apply 'request' — 래현이 타일도 다시 안 한 상태로) */
+  if(act === 'life-undo'){
+    var urid = String(id || '');
+    var ulist = ((QST.state && QST.state.pointRequests) || []).filter(function(r){ return r && String(r.id) === urid; });
+    if(!urid || !ulist.length || ulist[0].status !== 'ok'){ toast('이미 취소됐어요 — ↻ 로 새로 받아 볼게요'); return qLoad(true); }
+    var ur = ulist[0];
+    if(QST.lifeBusy) return;
+    var ulab = qLifeLabel(ur);
+    var uwhen = String(ur.lifeAt || '').trim() || qLifeWhenText(ur);
+    var upts = qLifeAward(ur);
+    var ucur = Math.round(Number((QST.state && QST.state.points) || 0));
+    var uafter = Math.max(0, ucur - upts);
+    var umsg = '‘' + ulab + (uwhen ? ' (' + uwhen + ')' : '') + '’ 완료를 취소할까요?\n\n'
+      + '· 포인트 −' + qNum(upts) + 'P  (' + qNum(ucur) + 'P → ' + qNum(uafter) + 'P)'
+      + (ucur < upts ? '\n  (잔액이 모자라 0P에서 멈춰요)' : '') + '\n'
+      + '· 래현이 앱 생활 루틴 타일도 다시 안 한 상태로 돌아가요.';
+    if(!window.confirm(umsg)) return;
+    QST.lifeBusy = true;
+    try{
+      var undoId = 'undolife' + urid;
+      var alreadyU = false;
+      (Array.isArray(QST.state.history) ? QST.state.history : []).forEach(function(h){ if(h && String(h.id || '') === undoId) alreadyU = true; });
+      if(upts > 0 && !alreadyU){
+        await qApply('award', {delta:-upts, label:'↩️ 생활 루틴 취소 · ' + ulab, id:undoId}, '');
+        if(QST.err){ toast('포인트를 되돌리지 못했어요 — 잠시 뒤 다시 눌러 주세요', 3200); return; }
+      }
+      await qApply('request', {id:urid, status:'no', award:0, say:'', memo:ur.memo || ulab},
+                   '↩️ ' + ulab + ' 완료 취소' + (upts > 0 ? ' · 포인트 −' + qNum(upts) + 'P' : ''));
+    } finally { QST.lifeBusy = false; }
+    return;
   }
   /* ↩️ 초기화 — 칭찬·차감의 포인트 칸과 이유 칸을 함께 비웁니다 (래현이도 다이어리도 같은 버튼) */
   if(act === 'award-reset'){
