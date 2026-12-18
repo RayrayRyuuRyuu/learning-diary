@@ -2532,6 +2532,15 @@ body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior
 #view-quest .qlife-line .x{margin-left:auto;flex:0 0 auto;width:22px;height:22px;border-radius:7px;
   border:1px solid #d8e6df;background:#fff;color:#8a978f;font:inherit;font-size:11px;font-weight:900;line-height:1;cursor:pointer}
 #view-quest .qlife-line .x:active{transform:scale(.94);background:#fff3f3;color:#c2410c;border-color:#f0c7c7}
+/* #188 🍚 밥 — 50 / 100 / 150P 칩(고른 칩만 진하게) · 카드 배경은 살짝 따뜻하게 */
+#view-quest .qitem.qmeal-wait{background:#fffdf7;border-left-color:#e0a63a}
+#view-quest .qmeal-chips{gap:5px;margin-top:6px}
+#view-quest .qbtn.qmeal-chip{flex:1 1 0;min-width:0;padding:8px 4px;font-size:12.5px;border-radius:10px;
+  background:#fff;border:1.5px solid #efe2c6;color:#8a6a2a;letter-spacing:-.2px}
+#view-quest .qbtn.qmeal-chip.on{background:linear-gradient(180deg,#fff3c9 0%,#ffd968 100%);
+  border-color:#e0a63a;color:#6b4400;box-shadow:0 2px 0 #d59a2c,inset 0 1px 0 rgba(255,255,255,.9)}
+#view-quest .qbtn.qmeal-chip:active{transform:scale(.97)}
+#view-quest .qmeal-ok{flex:1 1 auto}
 /* #176 — 취소·거절은 글자 없이 작은 ↩ 하나로, 카드 버튼 줄 맨 오른쪽 끝 */
 #view-quest .qbtn.qskip{margin-left:auto;flex:0 0 auto;width:30px;height:30px;padding:0;border-radius:9px;
   display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;color:#8a6a2a;border-color:#efe0c4;background:#fffdf6}
@@ -19961,6 +19970,8 @@ function qBinHTML(){
 var Q_LIFE_NAMES = {bag:'🎒 가방', hands:'🧼 손씻기', meal:'🍚 밥', tidy:'🧸 정리', praise:'🌟 칭찬',
                     brush:'🪥 양치', wash:'🚿 씻기', lotion:'🧴 로션', pajama:'👕 잠옷', sleep:'🌙 자러가요'};
 var Q_LIFE_ORDER = ['bag','hands','meal','tidy','praise','brush','wash','lotion','pajama','sleep'];
+/* #188 — 🍚 밥은 아이가 고른 점수(50·100·150)로 오고, 엄마가 확인 단계에서 다시 골라 바꿀 수 있다 */
+var Q_MEAL_PTS = [50, 100, 150];
 function qLifeKind(r){ return String((r && r.life) || ''); }
 /* ══ #182 (2026-12-14) — 아이가 생활 타일을 **길게 눌러 취소한** 신청은 확인 대기에서 빼기
    아이 앱(raehyun-quest)은 취소할 때 기록을 지우지 않고 id 를 `S.reqCancel` 에 남깁니다
@@ -20004,12 +20015,13 @@ function qHHMM(s){
   var a = qWhen(s).split(' ');
   return a.length > 1 ? a[1] : '';
 }
-/* 같은 생활 타일을 여러 번 누른 것은 한 묶음으로 보여 준다(✅ 모두 확인 한 번) */
+/* 같은 생활 타일을 여러 번 누른 것은 한 묶음으로 보여 준다(✅ 모두 확인 한 번)
+   #188 — 🍚 밥은 누를 때마다 고른 포인트가 달라(50·100·150) 1건씩 따로 보여 준다 */
 function qLifeGroups(list){
   var map = {}, out = [];
   (list || []).forEach(function(r){
     var k = qLifeKind(r); if(!k) return;
-    if(!map[k]){ map[k] = {kind:k, items:[], pts:0}; out.push(map[k]); }
+    if(!map[k] || k === 'meal'){ map[k] = {kind:k, items:[], pts:0}; out.push(map[k]); }
     map[k].items.push(r);
     map[k].pts += Math.max(0, Math.round(Number(r.want) || 0));
   });
@@ -20323,6 +20335,30 @@ function renderQuest(){
     qLifeGroups(pendLife).forEach(function(g){
       var isSleep = g.kind === 'sleep';
       var multi = g.items.length > 1;
+      /* #188 🍚 밥 — 래현이가 고른 점수가 기본 선택된 50 / 100 / 150P 칩. 탭해 바꾸고 ✅ 누르면 그 점수로 지급.
+         (다른 생활 루틴은 50P 고정 그대로 — 이 가지는 밥 한 건일 때만) */
+      if(g.kind === 'meal' && g.items.length === 1){
+        var mr = g.items[0];
+        var mw = Math.round(Number(mr.want) || 0);
+        if(Q_MEAL_PTS.indexOf(mw) < 0) mw = 100;
+        var mwhen = String(mr.lifeAt || '').trim() || qLifeWhenText(mr);
+        h += '<div class="qitem qlife-wait qmeal-wait" data-meal="' + esc(mr.id) + '">'
+          + '<div class="qrow" style="justify-content:space-between"><span class="qmeta">🌿 매일 생활 루틴</span><span class="qchip wait">⏳ 확인 대기</span></div>'
+          + '<div class="qmemo">🍚 밥 · 래현이가 고른 ' + qNum(mw) + 'P</div>'
+          + '<div class="qlife-times"><div class="qlife-line"><span>🕒 ' + esc(mwhen) + '</span></div></div>'
+          + '<div class="qrow qmeal-chips" role="group" aria-label="밥 포인트 고르기">'
+          + Q_MEAL_PTS.map(function(p){
+              return '<button type="button" class="qbtn sm qmeal-chip' + (p === mw ? ' on' : '') + '"'
+                + ' data-qact="meal-pick" data-id="' + esc(mr.id) + '" data-pts="' + p + '"'
+                + ' aria-pressed="' + (p === mw ? 'true' : 'false') + '">' + p + 'P</button>';
+            }).join('')
+          + '</div>'
+          + '<div class="qrow" style="margin-top:6px">'
+          +   '<button class="qbtn pri qmeal-ok" data-qact="meal-ok" data-id="' + esc(mr.id) + '" data-pts="' + mw + '">✅ 확인 · +' + qNum(mw) + 'P</button>'
+          +   '<button class="qbtn sm qskip" data-qact="life-skip" data-id="' + esc(mr.id) + '" aria-label="이 밥 1건 넘기기" title="이 1건만 넘기기">↩</button>'
+          + '</div></div>';
+        return;
+      }
       var lines = g.items.map(function(r){
         var when = String(r.lifeAt || '').trim() || qLifeWhenText(r);
         return '<div class="qlife-line"><span>🕒 ' + esc(when) + '</span>'
@@ -21499,6 +21535,32 @@ async function qAct(act, el){
   }
   if(act === 'req-no'){
     return qApply('request', {id:id, status:'no', award:0, say:qVal('qsay-' + id), memo:qReqMemo(id)}, '신청을 거절로 정리했어요');
+  }
+  /* #188 🍚 밥 — 50 / 100 / 150P 칩을 탭해 점수를 바꾸고 ✅ 로 그 점수만큼 지급한다.
+     칩을 누를 때는 서버로 아무것도 보내지 않고(버튼 상태만), ✅ 를 누를 때 한 번만 승인한다. */
+  if(act === 'meal-pick'){
+    var mp = Math.round(Number(el.dataset.pts) || 0);
+    if(Q_MEAL_PTS.indexOf(mp) < 0) return;
+    var mcard = el.closest('[data-meal]');
+    if(!mcard) return;
+    [].forEach.call(mcard.querySelectorAll('.qmeal-chip'), function(b){
+      var on = b === el;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var mok = mcard.querySelector('[data-qact="meal-ok"]');
+    if(mok){ mok.dataset.pts = String(mp); mok.textContent = '✅ 확인 · +' + qNum(mp) + 'P'; }
+    return;
+  }
+  if(act === 'meal-ok'){
+    var mId = String(el.dataset.id || '');
+    var mPts = Math.round(Number(el.dataset.pts) || 0);
+    if(Q_MEAL_PTS.indexOf(mPts) < 0) mPts = 100;
+    var mList = ((QST.state && QST.state.pointRequests) || []).filter(function(r){ return r && String(r.id) === mId; });
+    if(!mId || !mList.length){ toast('이미 처리된 요청이에요 — ↻ 로 새로 받아 볼게요'); return qLoad(true); }
+    var mRow = mList[0];
+    return qApply('request', {id:mId, status:'ok', award:mPts, say:'', memo:mRow.memo || ('🍚 밥 ' + mPts + 'P')},
+                 '✅ 밥 ' + mPts + 'P 확인!');
   }
   /* #175 🌿 생활 루틴 · 🌙 자러가요 확인 — 같은 타일을 여러 번 누른 것은 차례로 승인하고,
      🌙 은 승인 뒤 goal.sleepLog 에 날짜별 취침 시각을 남긴다. */
