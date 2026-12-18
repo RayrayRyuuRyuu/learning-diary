@@ -2752,6 +2752,22 @@ body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior
 .qur-cnt{font-size:10.5px;color:var(--muted);font-weight:800;white-space:nowrap;flex:0 0 auto}
 .qur-hb{font-size:10px;font-weight:900;color:#8a6d3b;background:#fdf3d8;border-radius:99px;padding:2px 6px;white-space:nowrap;flex:0 0 auto}
 .qur-body{padding:2px 9px 7px;border-top:1px dashed var(--line-2)}
+/* ══ #192 💡 Reading Planet 한글 힌트 ON/OFF 스위치 (단어장 카드 맨 위) ══ */
+#view-quest .qrphint{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;
+  border:1px solid #f3ddb8;border-radius:12px;background:#fff9ec;padding:8px 10px}
+#view-quest .qrphint.off{border-color:#dbe3ea;background:#f4f6f8}
+#view-quest .qrphint-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+#view-quest .qrphint-txt b{font-size:12.5px;font-weight:900;color:#8a4d09;letter-spacing:-.2px}
+#view-quest .qrphint.off .qrphint-txt b{color:#475569}
+#view-quest .qrphint-sub{font-size:11px;font-weight:700;color:#7a5a24;line-height:1.35;word-break:keep-all}
+#view-quest .qrphint.off .qrphint-sub{color:#64748b}
+#view-quest .qsw{position:relative;flex:0 0 auto;width:50px;height:30px;border-radius:99px;border:1.5px solid #94a3b8;
+  background:#94a3b8;padding:0;cursor:pointer;transition:background .15s,border-color .15s;-webkit-tap-highlight-color:transparent}
+#view-quest .qsw.on{background:#16a34a;border-color:#15803d}
+#view-quest .qsw-knob{position:absolute;top:2px;left:2px;width:23px;height:23px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.28);transition:left .15s}
+#view-quest .qsw.on .qsw-knob{left:22px}
+#view-quest .qsw:active{transform:scale(.96)}
 /* ── #154 🀄 한자 목록 ─────────────────── */
 .qhj-row{gap:5px}
 .qhj-c{font-size:14px;font-weight:900;color:var(--ink);flex:0 0 auto;min-width:20px;font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Serif KR",serif}
@@ -19097,6 +19113,7 @@ var QST = {state:null, rev:0, at:0, err:'', busy:false, misBusy:false, draftMiss
   binDrafts:[], binDirty:false,   /* #166 📦 미션 임시보관함 — 저장 전 새 줄 · 저장 안 된 변경 */
   colorOv:{}, binColOv:{},   /* #180 🎨 미션별 6색 — 아직 저장 전에 고른 색(서버 값을 다시 받아도 지킨다) */
   lifeBusy:false,   /* #175 🌿 생활 루틴 확인 처리 중 */
+  rpHintBusy:false, /* #192 💡 Reading Planet 한글 힌트 스위치 저장 중 */
   mealPick:{},      /* #188 🍚 밥 — 엄마가 칩으로 고른 점수(요청 id → P). 다시 그려도 선택이 유지된다 */
   open:{hist:false, deck:false, mis:false, bin:false, sleep:false, appeals:null, award:false, goalMore:false, reqPast:false, reqPastGive:'', done:false, units:{}, hj:false, hjGroups:{}, hjEdit:'', hjAdd:false, hjDel:false}};
 /* #161 ‘＋ 미션’은 서버로 바로 보내지 않는다 — QST.draftMissions 에 빈 줄만 담아 두고
@@ -20529,6 +20546,45 @@ function renderQuest(){
   }
   h += '</div>';
 
+  /* ── ✅ 오늘 완료 (#190 · #191 · #192) — 오늘 완료한 생활 루틴을 보고 바로 ↩ 취소(완료 해제 + 포인트 회수)
+     #191 — 다른 카드와 같은 qfold 로 접기/펼치기(기본 접힘) · 헤더에 개수 배지 유지
+     #191 — 미션 목록은 뺐다(미션 완료 취소는 📋 오늘의 미션에서 초록 체크를 풀고 저장으로 일원화)
+     #192 (#68906) — 카드 순서: ✅ 오늘 완료 → 📋 오늘의 미션 → 📦 미션 임시보관함 ── */
+  var doneOpen = !!QST.open.done;
+  var todayDoneN = todayLifeDone.length;
+  h += '<div class="qcard qdonecard"><button type="button" class="qfold" data-qact="toggle" data-k="done" aria-expanded="' + (doneOpen ? 'true' : 'false') + '" aria-controls="qDoneBody">'
+    + '<span class="qdone-hd"><span class="qtitle">✅ 오늘 완료</span>'
+    + (todayDoneN ? '<span class="qchip ok">' + todayDoneN + '개</span>' : '') + '</span>'
+    + '<span>' + (doneOpen ? '▴' : '▾') + '</span></button>';
+  if(doneOpen){
+    h += '<div id="qDoneBody">';
+  if(!todayDoneN){
+    h += '<div class="qsub" style="margin-top:6px">오늘 완료한 생활 루틴이 아직 없어요.</div>';
+  }else{
+    if(todayLifeDone.length){
+      h += '<div class="qdone-sec">🌿 생활 루틴 <span class="qmeta">' + todayLifeDone.length + '개</span></div><div class="qlist">';
+      h += todayLifeDone.map(function(r){
+        var lab = qLifeLabel(r);
+        var when = String(r.lifeAt || '').trim() || qLifeWhenText(r);
+        var p = qLifeAward(r);
+        return '<div class="qdone-row" data-donelife="' + esc(r.id || '') + '">'
+          + '<span class="dn">' + esc(lab) + '</span>'
+          + '<span class="dw">🕒 ' + esc(when) + '</span>'
+          + '<span class="qchip' + (p > 0 ? ' ok' : '') + '">' + (p > 0 ? '+' + qNum(p) + 'P' : '포인트 없음') + '</span>'
+          + '<button type="button" class="qbtn sm undo" data-qact="life-undo" data-id="' + esc(r.id || '') + '"'
+          + ' aria-label="' + esc(lab + ' 완료 취소 — +' + qNum(p) + 'P 회수') + '" title="완료를 풀고 지급한 포인트를 돌려받아요">↩ 취소</button>'
+          + '</div>';
+      }).join('');
+      h += '</div>';
+    }
+    h += '<div class="qhint">잘못 완료됐다 싶으면 ↩ 취소 — 완료를 풀고 지급한 포인트도 함께 돌려받아요 (래현이 앱도 함께)</div>';
+  }
+    h += '</div>';
+  }
+  h += '</div>';
+
+
+
   /* ── 📋 오늘의 미션 ── (#160 이름 변경·최대 10개 / #159 엄마 최종 승인 — 대기 중이면 접힌 채로도 눈에 띄게) */
   var misEmpty = misTotal === 0;
   h += '<div class="qcard qmiscard"><button class="qfold" data-qact="toggle" data-k="mis" aria-expanded="' + (QST.open.mis ? 'true' : 'false') + '"><span>📋 오늘의 미션 (' + misTotal + '개)'
@@ -20637,43 +20693,6 @@ function renderQuest(){
       + '<button class="qbtn dn" data-qact="mis-clean">🧹 완료 정리 (' + misDone.length + ')</button></div>';
   }
   h += '</div>';
-  /* ── ✅ 오늘 완료 (#190 · #191) — 오늘 완료한 생활 루틴을 보고 바로 ↩ 취소(완료 해제 + 포인트 회수)
-     #191 — 다른 카드와 같은 qfold 로 접기/펼치기(기본 접힘) · 헤더에 개수 배지 유지 · 📋 오늘의 미션 아래에 둔다
-     #191 — 미션 목록은 뺐다(미션 완료 취소는 📋 오늘의 미션에서 초록 체크를 풀고 저장으로 일원화) ── */
-  var doneOpen = !!QST.open.done;
-  var todayDoneN = todayLifeDone.length;
-  h += '<div class="qcard qdonecard"><button type="button" class="qfold" data-qact="toggle" data-k="done" aria-expanded="' + (doneOpen ? 'true' : 'false') + '" aria-controls="qDoneBody">'
-    + '<span class="qdone-hd"><span class="qtitle">✅ 오늘 완료</span>'
-    + (todayDoneN ? '<span class="qchip ok">' + todayDoneN + '개</span>' : '') + '</span>'
-    + '<span>' + (doneOpen ? '▴' : '▾') + '</span></button>';
-  if(doneOpen){
-    h += '<div id="qDoneBody">';
-  if(!todayDoneN){
-    h += '<div class="qsub" style="margin-top:6px">오늘 완료한 생활 루틴이 아직 없어요.</div>';
-  }else{
-    if(todayLifeDone.length){
-      h += '<div class="qdone-sec">🌿 생활 루틴 <span class="qmeta">' + todayLifeDone.length + '개</span></div><div class="qlist">';
-      h += todayLifeDone.map(function(r){
-        var lab = qLifeLabel(r);
-        var when = String(r.lifeAt || '').trim() || qLifeWhenText(r);
-        var p = qLifeAward(r);
-        return '<div class="qdone-row" data-donelife="' + esc(r.id || '') + '">'
-          + '<span class="dn">' + esc(lab) + '</span>'
-          + '<span class="dw">🕒 ' + esc(when) + '</span>'
-          + '<span class="qchip' + (p > 0 ? ' ok' : '') + '">' + (p > 0 ? '+' + qNum(p) + 'P' : '포인트 없음') + '</span>'
-          + '<button type="button" class="qbtn sm undo" data-qact="life-undo" data-id="' + esc(r.id || '') + '"'
-          + ' aria-label="' + esc(lab + ' 완료 취소 — +' + qNum(p) + 'P 회수') + '" title="완료를 풀고 지급한 포인트를 돌려받아요">↩ 취소</button>'
-          + '</div>';
-      }).join('');
-      h += '</div>';
-    }
-    h += '<div class="qhint">잘못 완료됐다 싶으면 ↩ 취소 — 완료를 풀고 지급한 포인트도 함께 돌려받아요 (래현이 앱도 함께)</div>';
-  }
-    h += '</div>';
-  }
-  h += '</div>';
-
-
   /* ── #166 📦 미션 임시보관함 — 다다음날·예약 미션을 담아 두는 곳 ── */
   h += qBinHTML();
   /* ── #175 🌙 취침 기록 — 🌙 자러가요를 확인한 날마다 날짜별 취침 시각이 쌓인다 ── */
@@ -20740,8 +20759,19 @@ function renderQuest(){
   h += '</div>';
 
   /* ── 단어장 ── */
-  h += '<div class="qcard"><button class="qfold" data-qact="toggle" data-k="deck"><span>👾 단어장 (Pathways ' + wp.length + ' · Reading ' + rpw.length + ')</span><span>' + (QST.open.deck ? '▴' : '▾') + '</span></button>';
+  /* #192 💡 Reading Planet 한글 힌트 ON/OFF — goal.rpHintOff (없음/false = 켜짐 · true = 꺼짐).
+     엄마가 끄고 켜면 quest_mom_apply('settings', {goal}) 로 저장되고(SQL 변경 0),
+     래현이 앱(raehyun-quest) 쓰기 화면의 💡 한글 힌트 버튼이 함께 사라지거나 나타난다. */
+  var rpOff = !!(goal.rpHintOff);
+  h += '<div class="qcard qdeckcard"><button class="qfold" data-qact="toggle" data-k="deck"><span>👾 단어장 (Pathways ' + wp.length + ' · Reading ' + rpw.length + ')'
+    + (rpOff ? '<span class="qchip no" style="margin-left:5px">💡 힌트 꺼짐</span>' : '') + '</span><span>' + (QST.open.deck ? '▴' : '▾') + '</span></button>';
   if(QST.open.deck){
+    h += '<div class="qrphint' + (rpOff ? ' off' : '') + '">'
+      + '<div class="qrphint-txt"><b>💡 Reading Planet 한글 힌트</b>'
+      + '<span class="qrphint-sub">' + (rpOff ? '꺼짐 — 래현이 쓰기 화면에 힌트 버튼이 안 보여요' : '켜짐 — 래현이 쓰기 화면에 힌트 버튼이 보여요 · 몇 번을 봐도 점수는 그대로') + '</span></div>'
+      + '<button type="button" class="qsw' + (rpOff ? '' : ' on') + '" role="switch" aria-checked="' + (rpOff ? 'false' : 'true') + '"'
+      + ' data-qact="rp-hint" aria-label="Reading Planet 한글 힌트 ' + (rpOff ? '켜기' : '끄기') + '" title="' + (rpOff ? '누르면 한글 힌트를 다시 켜요' : '누르면 한글 힌트를 꺼요') + '">'
+      + '<span class="qsw-knob" aria-hidden="true"></span></button></div>';
     [['pathways','📘 Pathways'],['reading_planet','📗 Reading Planet']].forEach(function(pair){
       var book = pair[0], label = pair[1];
       var list = words.filter(function(w){ return (w.book||'pathways') === (book === 'pathways' ? 'pathways' : w.book) && (book === 'pathways' ? (w.book||'pathways') === 'pathways' : w.book === 'reading_planet'); });
@@ -21527,6 +21557,18 @@ async function qAct(act, el){
     if(k === 'appeals') QST.open.appeals = !qAppealsOpen();
     else QST.open[k] = !QST.open[k];
     return renderQuest();
+  }
+  /* #192 💡 Reading Planet 한글 힌트 스위치 — goal.rpHintOff 를 뒤집어 저장한다(없음/false = 켜짐).
+     goal 을 통째로 복사해 보내므로 한자 목록·misBin·misColors 등 다른 설정은 그대로 남는다. */
+  if(act === 'rp-hint'){
+    if(QST.rpHintBusy) return;
+    var rpWasOff = !!(QST.state && QST.state.goal && QST.state.goal.rpHintOff);
+    var rpGoal = Object.assign({}, (QST.state && QST.state.goal) || {});
+    rpGoal.rpHintOff = !rpWasOff;   /* true = 끔 · false = 켬 */
+    QST.rpHintBusy = true;
+    try{ await qApply('settings', {goal:rpGoal}, rpWasOff ? '힌트 켜짐' : '힌트 꺼짐'); }
+    finally{ QST.rpHintBusy = false; }
+    return;
   }
   /* 💌 지난 내역 접기/펼치기 — 화면만 바꾼다(다시 그리면 대기 중인 신청의 한마디 입력·스크롤이 날아간다) */
   if(act === 'req-past'){
