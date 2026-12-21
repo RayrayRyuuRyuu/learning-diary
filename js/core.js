@@ -1527,6 +1527,7 @@ var Cloud={
 };
 
 var QST = {state:null, rev:0, at:0, err:'', busy:false, misBusy:false, draftMissions:[], draftVals:{}, misDirty:false,
+  mutSeq:0,   /* #198 낙관적 반영이 일어날 때마다 +1 — 뒤늦은 서버 응답이 최신 화면을 덮지 않게 */
   misOrder:null, justPaid:[],   /* #165 ↑↓ 로 바꾼 순서(저장 전) · 이번에 확인한 미션(편지함에 ↩️ 바로 보이게) */
   binDrafts:[], binDirty:false,   /* #166 📦 미션 임시보관함 — 저장 전 새 줄 · 저장 안 된 변경 */
   colorOv:{}, binColOv:{},   /* #180 🎨 미션별 6색 — 아직 저장 전에 고른 색(서버 값을 다시 받아도 지킨다) */
@@ -1546,6 +1547,7 @@ var Q_CACHE_KEYS = ['ld_quest_favs'];
 function qResetMem(){
   try{
     QST.state = null; QST.rev = 0; QST.at = 0; QST.err = ''; QST.busy = false;
+    QST.mutSeq = 0;   /* #198 뒤늦은 서버 응답 채택 방지 */
     QST.misBusy = false; QST.draftMissions = []; QST.draftVals = {}; QST.misDirty = false;
     QST.misOrder = null; QST.justPaid = []; QST.binDrafts = []; QST.binDirty = false;
     QST.colorOv = {}; QST.binColOv = {}; QST.lifeBusy = false; QST.rpHintBusy = false;

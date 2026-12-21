@@ -463,21 +463,31 @@ function qDeckUnitPresent(list, book, unit){
   });
 }
 /* #196 — 서버 words 와 goal 을 함께 저장할 때: settings(goal) 먼저 → words 순서.
-   톰스톤을 먼저 남겨 두어야 중간에 끊겨도 아이 앱이 삭제된 단어를 되살리지 않습니다. */
-async function qDeckSave196(goal, words, okMsg, wordsChanged){
-  try{
-    var j = null;
-    if(goal){
-      j = await qRpc('quest_mom_apply', {p_op:'settings', p_payload:{goal:goal}});
-      if(j && j.state){ QST.state = j.state; QST.rev = j.rev || 0; QST.at = Date.now(); QST.err = ''; }
-    }
-    if(wordsChanged){
-      j = await qRpc('quest_mom_apply', {p_op:'words', p_payload:{words:words}});
-      if(j && j.state){ QST.state = j.state; QST.rev = j.rev || 0; QST.at = Date.now(); QST.err = ''; }
-    }
-    if(okMsg) toast(okMsg);
-  }catch(e){ QST.err = (e && e.message) || '저장하지 못했어요'; toast('저장 실패 · ' + QST.err, 3200); }
-  renderQuest();
+   톰스톤을 먼저 남겨 두어야 중간에 끊겨도 아이 앱이 삭제된 단어를 되살리지 않습니다.
+   #198 — 화면에 먼저 낙관적으로 반영하고, 서버 저장은 직렬 큐로 뒤에서 합니다. */
+function qDeckSave196(goal, words, okMsg, wordsChanged){
+  var stRef = QST.state;
+  var seq = 0;
+  if(stRef){
+    if(goal) stRef.goal = qCloneJSON(goal);
+    if(wordsChanged) qOptWords(stRef, {words: words});
+    seq = qNextMutSeq();
+    renderQuest();
+  }
+  if(okMsg) toast(okMsg);
+  return qQueueTask(function(){
+    if(!CLOUD.session) return null;
+    var chain = Promise.resolve();
+    if(goal) chain = chain.then(function(){ return qRpc('quest_mom_apply', {p_op:'settings', p_payload:{goal:goal}}); });
+    if(wordsChanged) chain = chain.then(function(){ return qRpc('quest_mom_apply', {p_op:'words', p_payload:{words:words}}); });
+    return chain.then(function(j){
+      if(j && j.state && seq && seq === (QST.mutSeq || 0) && QST.state === stRef){
+        QST.state = j.state; QST.rev = j.rev || 0; QST.at = Date.now(); QST.err = '';
+        qRenderAdopt();
+      }
+      return j;
+    }, function(e){ qErrToast(e); });
+  });
 }
 /* #196 — quest_mom_get 로 받아 온 뒤 한 번만(#196 시드) 단어장을 정리·동기화:
    ① Unit 03-1 · 03-2 · 04-2 가 서버 words 에 남아 있으면 지우고 delUnits 에 기록
@@ -485,6 +495,7 @@ async function qDeckSave196(goal, words, okMsg, wordsChanged){
 async function qDeckSeed196(){
   var st = QST.state;
   if(!st || !CLOUD.session) return false;
+  if(qSaving()) return false;                /* #198 저장 중이면 이번 로드는 건너뛴다 */
   var g0 = (st.goal && typeof st.goal === 'object') ? st.goal : {};
   if(g0.deckSync196) return false;
   var words = Array.isArray(st.words) ? st.words : [];
@@ -565,12 +576,210 @@ function qSig(st, err){
 var qDrawnSig = null;   /* 마지막으로 그린 화면의 상태 서명 */
 function qSyncAtLabel(){
   var n = $('qSyncAt');
-  if(n && QST.at) n.textContent = '☁️ ' + qWhen(QST.at);
+  if(!n) return;
+  n.textContent = qSaving() ? '⏳ 저장 중…' : (QST.at ? '☁️ ' + qWhen(QST.at) : '');
+}
+
+/* ══ #198 ⚡ 낙관적 화면 반영 + 백그라운드 직렬 저장 큐 ═══════════════════════════
+   2026-12-21 류류님 — 👾 퀘스트 탭에서 ✕(mis-del)·📦(mis-bin) 등 버튼을 누를 때 “지금 왜이렇게 버벅거리지?”
+   · qApply 는 이제 서버 응답을 기다리지 않고 QST.state 를 먼저 바꿔 renderQuest() 로 바로 반영한다(낙관적).
+   · 서버 저장(quest_mom_apply)은 Q_SAVE.chain 직렬 큐로 하나씩 보낸다 — 연타해도 요청이 겹치지 않고,
+     앞선 응답이 최신 화면을 덮지 않는다(seq === QST.mutSeq 이고 같은 state 일 때만 서버 상태를 채택).
+   · 저장 중/완료는 우상단 ☁️ 알약(⏳ 저장 중 → ✓ 저장됨)과 카드의 #qSyncAt 에 자연스럽게 보인다(조작은 막지 않음).
+   · 백그라운드 저장이 실패하면 토스트로 알리고, 큐가 빈 뒤 quest_mom_get 으로 서버 상태를 다시 불러 복구한다.
+   SQL 변경 0 — 기존 quest_mom_apply 그대로. */
+var Q_SAVE = {chain: Promise.resolve(), pending: 0, needRefresh: false};
+var qPillTimer = null;
+function qSaving(){ return Q_SAVE.pending > 0; }
+function qCloneJSON(v){ try{ return JSON.parse(JSON.stringify(v)); }catch(e){ return v; } }
+function qKstDateStr(){ try{ return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }catch(e){ return ''; } }
+function qNextMutSeq(){ QST.mutSeq = (QST.mutSeq || 0) + 1; return QST.mutSeq; }
+/* 우상단 동기화 알약 + 카드의 ☁️ 시각 — 저장 중/완료만 자연스럽게 보여 주고 화면 조작은 막지 않는다 */
+function qSavePill(kind){
+  var el = $('cloudPill');
+  if(el && CLOUD.session){
+    if(kind === 'saving'){
+      el.textContent = '⏳ 저장 중'; el.className = 'cloud-pill syncing'; el.title = '퀘스트를 클라우드에 저장하는 중';
+      if(qPillTimer){ clearTimeout(qPillTimer); qPillTimer = null; }
+    }else if(kind === 'saved'){
+      el.textContent = '✓ 저장됨'; el.className = 'cloud-pill saved'; el.title = '퀘스트를 클라우드에 저장했어요';
+      if(qPillTimer) clearTimeout(qPillTimer);
+      qPillTimer = setTimeout(function(){
+        qPillTimer = null;
+        if(qSaving()) return;
+        try{ if(typeof restoreSavePill === 'function') restoreSavePill(); else if(typeof setPill === 'function') setPill('synced'); }catch(e){}
+      }, 1700);
+    }else{
+      if(qPillTimer){ clearTimeout(qPillTimer); qPillTimer = null; }
+      try{ if(typeof restoreSavePill === 'function') restoreSavePill(); else if(typeof setPill === 'function') setPill('synced'); }catch(e){}
+    }
+  }
+  qSyncAtLabel();
+}
+/* 직렬 저장 큐 — job 은 Promise 를 돌려주는 함수. 하나가 끝나야 다음이 시작된다. */
+function qQueueTask(job){
+  Q_SAVE.pending++;
+  if(Q_SAVE.pending === 1) qSavePill('saving');
+  else qSyncAtLabel();
+  var run = Q_SAVE.chain.then(function(){ return job(); });
+  Q_SAVE.chain = run.then(function(){}, function(){});
+  run.then(qQueueSettle, qQueueSettle);
+  return run;
+}
+function qQueueSettle(){
+  Q_SAVE.pending = Math.max(0, Q_SAVE.pending - 1);
+  if(Q_SAVE.pending > 0) return;
+  if(Q_SAVE.needRefresh){
+    Q_SAVE.needRefresh = false;
+    if(CLOUD.session){
+      qSavePill('saving');
+      var pr = null;
+      try{ pr = qLoad(true); }catch(e){}
+      if(pr && pr.then) pr.then(function(){ if(!qSaving()){ qSavePill('saved'); try{ toast('서버 상태로 되돌렸어요', 2400); }catch(e){} } });
+    }else qSavePill('synced');
+    return;
+  }
+  qSavePill('saved');
+}
+/* 서버 응답을 받았을 때 — 최신 상태일 때만 채택하고, 그린 화면과 달라졌을 때만 다시 그린다 */
+function qRenderAdopt(){
+  if(qDrawnSig !== qSig(QST.state, QST.err)) renderQuest();
+  else { qSyncAtLabel(); syncQuestBadge(); }
+}
+function qErrToast(e){
+  var msg = (e && e.message) || '저장하지 못했어요';
+  QST.err = msg; Q_SAVE.needRefresh = true;
+  if(CLOUD.session) toast('저장 실패 · ' + QST.err, 3200);
+  return msg;
+}
+/* ── 낙관적 상태 반영 — quest_mom_apply 의 머지 규칙을 브라우저에서 그대로 흉내 낸다 ── */
+function qOptAward(st, delta, label, idv){
+  delta = Math.round(Number(delta) || 0);
+  if(!delta) return;
+  st.points = Math.max(0, Math.round(Number(st.points) || 0) + delta);
+  st.earned = Math.round(Number(st.earned) || 0) + Math.max(delta, 0);
+  st.redeemed = Math.round(Number(st.redeemed) || 0) + Math.max(-delta, 0);
+  var hid = String(idv || '') || ('hopt' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+  var hist = Array.isArray(st.history) ? st.history : (st.history = []);
+  hist.unshift({id: hid, at: new Date().toISOString(), delta: delta, label: String(label || '')});
+}
+function qOptMissions(st, pl){
+  var src = (pl && Array.isArray(pl.missions)) ? pl.missions : [];
+  var cur = Array.isArray(st.missions) ? st.missions : [];
+  var by = {};
+  cur.forEach(function(m){ if(m && m.id != null) by[String(m.id)] = m; });
+  st.missions = src.map(function(i){
+    var s = (i && i.id != null) ? by[String(i.id)] : null;
+    var o = {};
+    if(s) for(var k in s) if(Object.prototype.hasOwnProperty.call(s, k)) o[k] = qCloneJSON(s[k]);
+    for(var k2 in i) if(Object.prototype.hasOwnProperty.call(i, k2)) o[k2] = qCloneJSON(i[k2]);
+    if(s){
+      if(!Object.prototype.hasOwnProperty.call(i, 'clearedAt')) o.clearedAt = s.clearedAt;
+      if(o.openAt === undefined) o.openAt = s.openAt;
+      if(!Object.prototype.hasOwnProperty.call(i, 'pendingAt')){ o.pendingAt = s.pendingAt; o.pendingTs = s.pendingTs; }
+      if(o.cancelTs === undefined) o.cancelTs = s.cancelTs;
+    }
+    return o;
+  });
+}
+function qOptWords(st, pl){
+  var src = (pl && Array.isArray(pl.words)) ? pl.words : [];
+  var cur = Array.isArray(st.words) ? st.words : [];
+  var by = {};
+  cur.forEach(function(w){ if(w && w.id != null) by[String(w.id)] = w; });
+  st.words = src.map(function(i){
+    var s = (i && i.id != null) ? by[String(i.id)] : null;
+    var o = qCloneJSON(i) || {};
+    if(s){
+      ['doneAt','boss','spokeAt','speakCount','wroteAt','writeCount'].forEach(function(k){
+        if(s[k] !== undefined && s[k] !== null && (o[k] === undefined || o[k] === null)) o[k] = qCloneJSON(s[k]);
+      });
+    }
+    return o;
+  });
+}
+function qOptRequest(st, pl){
+  var reqid = String((pl && pl.id) || ''), status = (pl && pl.status) || 'no';
+  var list = Array.isArray(st.pointRequests) ? st.pointRequests : [];
+  list.forEach(function(r){
+    if(!r || String(r.id) !== reqid) return;
+    r.status = status;
+    r.decidedAt = new Date().toISOString();
+    r.award = (status === 'ok') ? Math.round(Number(pl.award) || 0) : 0;
+    if(pl.say != null) r.say = String(pl.say);
+  });
+  if(status === 'ok'){
+    var d = Math.max(0, Math.round(Number(pl.award) || 0));
+    if(d) qOptAward(st, d, '💌 포인트 신청 승인 · ' + String(pl.memo || ''), '');
+  }
+}
+function qOptMissionOk(st, pl){
+  var id = String((pl && pl.id) || '');
+  var mis = null;
+  (Array.isArray(st.missions) ? st.missions : []).forEach(function(m){ if(!mis && m && String(m.id || '') === id) mis = m; });
+  if(!mis) return false;
+  mis.clearedAt = qKstDateStr();   /* 서버 _q_day() — KST 날짜 문자열 */
+  mis.pendingAt = null; mis.pendingTs = null;
+  var d = Math.round(Number(mis.pts) || 0);
+  if(d > 0) qOptAward(st, d, '✉️ 비밀미션 · ' + String(mis.title || ''), pl.historyId || '');
+  return true;
+}
+function qOptAppeal(st, pl){
+  var id = String((pl && pl.id) || ''), status = (pl && pl.status) || 'retry';
+  (Array.isArray(st.appeals) ? st.appeals : []).forEach(function(a){
+    if(a && String(a.id) === id){ a.status = status; a.decidedAt = new Date().toISOString(); if(pl.note != null) a.note = pl.note; }
+  });
+  if(status === 'ok'){
+    var d = Math.round(Number(pl.delta) || 0);
+    if(d) qOptAward(st, d, '🛡️ 항의 인정 · ' + String(pl.word || ''), '');
+  }
+}
+/* QST.state 에 낙관적으로 반영 — 반영했으면 true. (mutSeq 증가는 호출한 쪽에서) */
+function qOptimistic(op, payload){
+  var st = QST.state;
+  if(!st) return false;
+  payload = payload || {};
+  if(op === 'settings'){
+    if(Object.prototype.hasOwnProperty.call(payload, 'goal')) st.goal = qCloneJSON(payload.goal);
+    if(Object.prototype.hasOwnProperty.call(payload, 'momNote')) st.momNote = payload.momNote;
+    if(Object.prototype.hasOwnProperty.call(payload, 'wordPts')) st.wordPts = payload.wordPts;
+    return true;
+  }
+  if(op === 'missions'){ qOptMissions(st, payload); return true; }
+  if(op === 'words'){ qOptWords(st, payload); return true; }
+  if(op === 'award'){ qOptAward(st, payload.delta, payload.label, payload.id); return true; }
+  if(op === 'request'){ qOptRequest(st, payload); return true; }
+  if(op === 'mission_ok'){ return qOptMissionOk(st, payload); }
+  if(op === 'appeal'){ qOptAppeal(st, payload); return true; }
+  return false;
+}
+function qApply(op, payload, okMsg){
+  if(!QST.state) return Promise.resolve(null);
+  var handled = qOptimistic(op, payload);
+  var seq = qNextMutSeq();
+  var stRef = QST.state;
+  if(handled) renderQuest();
+  if(okMsg) toast(okMsg);
+  return qQueueTask(function(){
+    if(!CLOUD.session) return null;
+    return qRpc('quest_mom_apply', {p_op:op, p_payload:payload||{}}).then(function(j){
+      if(j && j.state && seq === (QST.mutSeq || 0) && QST.state === stRef){
+        QST.state = j.state; QST.rev = j.rev||0; QST.at = Date.now(); QST.err = '';
+        qRenderAdopt();
+      }else if(QST.state === stRef){ QST.err = ''; }
+      return j;
+    }, function(e){ qErrToast(e); });
+  });
 }
 async function qLoad(force){
   if(!force && qTyping()) return;   /* #158 입력 중엔 건너뛴다 — 직접 누른 ↻ 만 예외 */
   /* #166 길게 눌러 순서를 옮기는 중에 15초 폴링이 화면을 다시 그리면 잡고 있던 줄이 사라진다 */
   if(!force && typeof QDRAG !== 'undefined' && QDRAG && (QDRAG.active || QDRAG.row)) return;
+  /* #198 백그라운드 저장 중이면 폴링은 건너뛰고, 직접 누른 ↻ 는 큐가 빈 뒤에 새로 읽는다 */
+  if(qSaving()){
+    if(!force) return;
+    while(qSaving()){ try{ await Q_SAVE.chain; }catch(e){ break; } }
+  }
   if(!CLOUD.session){
     /* #193 비로그인 — 남아 있던 퀘스트 상태를 비우고 로그인 안내만 보여 준다 */
     QST.state = null; QST.at = 0; QST.rev = 0;
@@ -581,7 +790,9 @@ async function qLoad(force){
   QST.busy = true; QST.err = '';
   try{
     var j = await qRpc('quest_mom_get');
+    if(qSaving()){ QST.busy = false; return; }   /* 받아 오는 사이 새 저장이 시작됐으면 덮지 않는다 */
     if(j && j.state && Object.keys(j.state).length){
+      if(QST.state && QST.rev && typeof j.rev === 'number' && j.rev < QST.rev){ QST.busy = false; return; }
       QST.state = j.state; QST.rev = j.rev||0; QST.at = Date.now();
       try{ await qDeckSeed196(); }catch(e){}   /* #196 — 처음 한 번만 단어장 정리·Alaska/Race 시드 */
     }else if(!QST.state){
@@ -589,17 +800,10 @@ async function qLoad(force){
     }
   }catch(e){ QST.err = (e && e.message) || '불러오지 못했어요'; }
   QST.busy = false;
+  if(qSaving()) return;
   /* #158 받아 온 값이 이전과 같으면 다시 그리지 않는다(동기화 시각만 갱신) */
   if(force || qDrawnSig !== qSig(QST.state, QST.err)) renderQuest();
   else { qSyncAtLabel(); syncQuestBadge(); }
-}
-async function qApply(op, payload, okMsg){
-  try{
-    var j = await qRpc('quest_mom_apply', {p_op:op, p_payload:payload||{}});
-    if(j && j.state){ QST.state = j.state; QST.rev = j.rev||0; QST.at = Date.now(); QST.err = ''; }
-    if(okMsg) toast(okMsg);
-  }catch(e){ QST.err = (e && e.message) || '저장하지 못했어요'; toast('저장 실패 · ' + QST.err, 3200); }
-  renderQuest();
 }
 function qReqMemo(id){
   var list = (QST.state && QST.state.pointRequests) || [];
@@ -796,10 +1000,7 @@ async function qMisUndo(id){
                 : (String(m.id || '') + String(m.clearedAt || '')));
     var already = false;
     (Array.isArray(st.history) ? st.history : []).forEach(function(h){ if(h && String(h.id || '') === undoId) already = true; });
-    if(pts > 0 && !already){
-      await qApply('award', {delta:-pts, label:'↩️ 확인 취소 · ' + title, id:undoId});
-      if(QST.err){ toast('포인트를 되돌리지 못했어요 — 잠시 뒤 다시 눌러 주세요', 3200); return; }
-    }
+    var doAward = pts > 0 && !already;
     var upd = (Array.isArray(QST.state.missions) ? QST.state.missions : []).map(function(x){
       if(String((x && x.id) || '') !== String(id)) return x;
       var c = {}; for(var k in x) if(Object.prototype.hasOwnProperty.call(x, k)) c[k] = x[k];
@@ -809,10 +1010,30 @@ async function qMisUndo(id){
       delete c.paidPts; delete c.paidFrom; delete c.paidPend;
       return c;
     });
+    var msUpd = qMisOrdered(upd);
     QST.justPaid = (QST.justPaid || []).filter(function(x){ return String(x) !== String(id); });
     QST.noKeep = true;
-    await qApply('missions', {missions:qMisOrdered(upd)},
-      '↩️ ' + title + ' — 확인을 취소했어요' + (pts > 0 ? (' · 포인트 −' + qNum(pts) + 'P') : ''));
+    /* #198 낙관적 반영 — 화면에 바로 되돌리고 저장은 뒤에서(직렬 큐) */
+    var stRef = QST.state;
+    var awPayload = doAward ? {delta:-pts, label:'↩️ 확인 취소 · ' + title, id:undoId} : null;
+    if(awPayload) qOptAward(stRef, awPayload.delta, awPayload.label, awPayload.id);
+    qOptMissions(stRef, {missions: msUpd});
+    var seq = qNextMutSeq();
+    renderQuest();
+    toast('↩️ ' + title + ' — 확인을 취소했어요' + (pts > 0 ? (' · 포인트 −' + qNum(pts) + 'P') : ''));
+    await qQueueTask(function(){
+      if(!CLOUD.session) return null;
+      var chain = Promise.resolve();
+      if(awPayload) chain = chain.then(function(){ return qRpc('quest_mom_apply', {p_op:'award', p_payload:awPayload}); });
+      chain = chain.then(function(){ return qRpc('quest_mom_apply', {p_op:'missions', p_payload:{missions:msUpd}}); });
+      return chain.then(function(j){
+        if(j && j.state && seq === (QST.mutSeq || 0) && QST.state === stRef){
+          QST.state = j.state; QST.rev = j.rev || 0; QST.at = Date.now(); QST.err = '';
+          qRenderAdopt();
+        }
+        return j;
+      }, function(e){ qErrToast(e); });
+    });
   } finally { QST.misBusy = false; }
 }
 
@@ -1655,7 +1876,7 @@ function renderQuest(){
     + '<div class="qpts">' + qNum(pts) + '<small>P</small></div></div>'
     + '<div class="qbar"><i style="width:' + pct + '%"></i></div>'
     + '<div class="qrow"><span class="qchip">' + pct + '%</span><span class="qchip ok">오늘 +' + qNum(todayEarn) + 'P</span>'
-    + '<span style="flex:1"></span><span class="qsub" id="qSyncAt">' + (QST.at ? '☁️ ' + qWhen(QST.at) : '') + '</span>'
+    + '<span style="flex:1"></span><span class="qsub" id="qSyncAt">' + (qSaving() ? '⏳ 저장 중…' : (QST.at ? '☁️ ' + qWhen(QST.at) : '')) + '</span>'
     + '<button type="button" class="qgm"' + goalMoreAttr + '>⚙️ 한마디 · 목표 ' + (goalMore ? '▴' : '▾') + '</button>'
     + '<button class="qbtn sm" data-qact="refresh" aria-label="새로고침">↻</button></div>'
     + (QST.err ? '<div class="qerr">' + esc(QST.err) + '</div>' : '')
@@ -2914,8 +3135,9 @@ async function qTodayReset(){
   g.todayResetAt = now.toISOString();
   QST.resetBusy = true;
   try{
-    await qApply('settings', {goal:g}, '🔄 오늘 기록 리셋 — ' + hm + ' 이후 기록만 집계해요');
-    return !QST.err;
+    /* #198 — 화면에는 바로 반영하고 서버 저장은 직렬 큐로 뒤에서 */
+    qApply('settings', {goal:g}, '🔄 오늘 기록 리셋 — ' + hm + ' 이후 기록만 집계해요');
+    return true;
   } finally { QST.resetBusy = false; }
 }
 /* ── 동작 ── */
@@ -2936,14 +3158,10 @@ async function qAct(act, el){
   /* #192 💡 Reading Planet 한글 힌트 스위치 — goal.rpHintOff 를 뒤집어 저장한다(없음/false = 켜짐).
      goal 을 통째로 복사해 보내므로 한자 목록·misBin·misColors 등 다른 설정은 그대로 남는다. */
   if(act === 'rp-hint'){
-    if(QST.rpHintBusy) return;
     var rpWasOff = !!(QST.state && QST.state.goal && QST.state.goal.rpHintOff);
     var rpGoal = Object.assign({}, (QST.state && QST.state.goal) || {});
     rpGoal.rpHintOff = !rpWasOff;   /* true = 끔 · false = 켬 */
-    QST.rpHintBusy = true;
-    try{ await qApply('settings', {goal:rpGoal}, rpWasOff ? '힌트 켜짐' : '힌트 꺼짐'); }
-    finally{ QST.rpHintBusy = false; }
-    return;
+    return qApply('settings', {goal:rpGoal}, rpWasOff ? '힌트 켜짐' : '힌트 꺼짐');
   }
   /* 💌 지난 내역 접기/펼치기 — 화면만 바꾼다(다시 그리면 대기 중인 신청의 한마디 입력·스크롤이 날아간다) */
   if(act === 'req-past'){
@@ -3157,15 +3375,14 @@ async function qAct(act, el){
     if(QST.lifeBusy) return;
     QST.lifeBusy = true;
     try{
-      var totalP = 0, doneN = 0, sleepInfo = null;
+      var totalP = 0, sleepInfo = null;
+      var isOk = act === 'life-ok';
+      var reqJobs = [];
       for(var li = 0; li < lpend.length; li++){
         var lr = lpend[li];
         var lp = Math.max(0, Math.round(Number(lr.want) || 0));
-        var isOk = act === 'life-ok';
-        await qApply('request', {id:lr.id, status:isOk ? 'ok' : 'no', award:isOk ? lp : 0,
-                                 say:'', memo:lr.memo || qLifeLabel(lr)}, '');
-        if(QST.err) break;
-        doneN++;
+        reqJobs.push({id:lr.id, status:isOk ? 'ok' : 'no', award:isOk ? lp : 0,
+                      say:'', memo:lr.memo || qLifeLabel(lr)});
         if(isOk){
           totalP += lp;
           if(qLifeKind(lr) === 'sleep'){
@@ -3174,13 +3391,40 @@ async function qAct(act, el){
           }
         }
       }
-      if(sleepInfo && !QST.err) await qSleepAdd(sleepInfo.date, sleepInfo.time, sleepInfo.pts);
-      if(!QST.err && doneN){
-        toast(act === 'life-ok'
-          ? (totalP > 0 ? '✅ 생활 루틴 ' + doneN + '개 확인 · +' + qNum(totalP) + 'P'
-                        : '✅ 생활 루틴 ' + doneN + '개를 기록했어요')
-          : ('↩️ 생활 루틴 ' + doneN + '개를 넘겼어요 (포인트 없음)'));
+      /* #198 낙관적 반영 — 누르는 즉시 목록에서 빠지고 포인트가 반영된다. 서버 저장은 뒤에서 직렬로. */
+      var stRef = QST.state;
+      reqJobs.forEach(function(pl){ qOptRequest(stRef, pl); });
+      var sleepGoal = null;
+      if(isOk && sleepInfo){
+        var slog = qSleepLog().filter(function(x){ return x.date !== sleepInfo.date; });
+        slog.push({date:sleepInfo.date, time:sleepInfo.time, pts:sleepInfo.pts});
+        slog.sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); });
+        if(slog.length > 400) slog = slog.slice(slog.length - 400);
+        sleepGoal = Object.assign({}, stRef.goal || {});
+        sleepGoal.sleepLog = slog;
+        stRef.goal = qCloneJSON(sleepGoal);
       }
+      var lseq = qNextMutSeq();
+      renderQuest();
+      toast(isOk
+        ? (totalP > 0 ? '✅ 생활 루틴 ' + reqJobs.length + '개 확인 · +' + qNum(totalP) + 'P'
+                      : '✅ 생활 루틴 ' + reqJobs.length + '개를 기록했어요')
+        : ('↩️ 생활 루틴 ' + reqJobs.length + '개를 넘겼어요 (포인트 없음)'));
+      qQueueTask(function(){
+        if(!CLOUD.session) return null;
+        var chain = Promise.resolve();
+        reqJobs.forEach(function(pl){
+          chain = chain.then(function(){ return qRpc('quest_mom_apply', {p_op:'request', p_payload:pl}); });
+        });
+        if(sleepGoal) chain = chain.then(function(){ return qRpc('quest_mom_apply', {p_op:'settings', p_payload:{goal:sleepGoal}}); });
+        return chain.then(function(j){
+          if(j && j.state && lseq === (QST.mutSeq || 0) && QST.state === stRef){
+            QST.state = j.state; QST.rev = j.rev || 0; QST.at = Date.now(); QST.err = '';
+            qRenderAdopt();
+          }
+          return j;
+        }, function(e){ qErrToast(e); });
+      });
     } finally { QST.lifeBusy = false; }
     return;
   }
@@ -3219,12 +3463,29 @@ async function qAct(act, el){
       var undoId = 'undolife' + urid;
       var alreadyU = false;
       (Array.isArray(QST.state.history) ? QST.state.history : []).forEach(function(h){ if(h && String(h.id || '') === undoId) alreadyU = true; });
-      if(upts > 0 && !alreadyU){
-        await qApply('award', {delta:-upts, label:'↩️ 생활 루틴 취소 · ' + ulab, id:undoId}, '');
-        if(QST.err){ toast('포인트를 되돌리지 못했어요 — 잠시 뒤 다시 눌러 주세요', 3200); return; }
-      }
-      await qApply('request', {id:urid, status:'no', award:0, say:'', memo:ur.memo || ulab},
-                   '↩️ ' + ulab + ' 완료 취소' + (upts > 0 ? ' · 포인트 −' + qNum(upts) + 'P' : ''));
+      var doAw = upts > 0 && !alreadyU;
+      var awJob = doAw ? {delta:-upts, label:'↩️ 생활 루틴 취소 · ' + ulab, id:undoId} : null;
+      var reqJob = {id:urid, status:'no', award:0, say:'', memo:ur.memo || ulab};
+      /* #198 낙관적 반영 — 화면에서 바로 빼고 포인트 차감, 저장은 뒤에서 직렬로 */
+      var stRef = QST.state;
+      if(awJob) qOptAward(stRef, awJob.delta, awJob.label, awJob.id);
+      qOptRequest(stRef, reqJob);
+      var useq = qNextMutSeq();
+      renderQuest();
+      toast('↩️ ' + ulab + ' 완료 취소' + (upts > 0 ? ' · 포인트 −' + qNum(upts) + 'P' : ''));
+      qQueueTask(function(){
+        if(!CLOUD.session) return null;
+        var chain = Promise.resolve();
+        if(awJob) chain = chain.then(function(){ return qRpc('quest_mom_apply', {p_op:'award', p_payload:awJob}); });
+        chain = chain.then(function(){ return qRpc('quest_mom_apply', {p_op:'request', p_payload:reqJob}); });
+        return chain.then(function(j){
+          if(j && j.state && useq === (QST.mutSeq || 0) && QST.state === stRef){
+            QST.state = j.state; QST.rev = j.rev || 0; QST.at = Date.now(); QST.err = '';
+            qRenderAdopt();
+          }
+          return j;
+        }, function(e){ qErrToast(e); });
+      });
     } finally { QST.lifeBusy = false; }
     return;
   }
@@ -3494,13 +3755,37 @@ async function qAct(act, el){
           keepMs.push(o2);
         });
         QST.misOrder = null;
-        await qApply('missions', {missions:keepMs});
-        if(QST.err) return;
       }
       QST.open.bin = true;   /* 내린 미션이 보관함에 보이게 */
+      /* #198 낙관적 반영 — 화면에서 바로 옮기고 서버 저장은 뒤에서(직렬 큐: missions → settings) */
+      var bGoal = Object.assign({}, (QST.state && QST.state.goal) || {});
+      bGoal.misBin = (binNext || []).map(function(x){
+        return {id:String(x.id), title:String(x.title || '').slice(0, 60),
+                pts:Math.max(1, Math.min(999, Math.round(Number(x.pts) || MIS_PTS_DEFAULT))),
+                color:qMisColNorm(x.color) || 'purple'};
+      });
       /* #180 — 내린 미션은 misColors 에서도 빠지게 함께 보낸다(남은 미션 색은 그대로) */
-      await qBinSave(binNext, '📦 ‘' + bTitle + '’ — 미션 임시보관함으로 내렸어요', true,
-                     keepMs ? {misColors:qMisColorsFrom(keepMs)} : null);
+      if(keepMs) bGoal.misColors = qMisColorsFrom(keepMs);
+      var bStRef = QST.state;
+      if(keepMs) qOptMissions(bStRef, {missions: keepMs});
+      bStRef.goal = qCloneJSON(bGoal);
+      QST.binDrafts = []; QST.binDirty = false; QST.binColOv = {};
+      var bSeq = qNextMutSeq();
+      renderQuest();
+      toast('📦 ‘' + bTitle + '’ — 미션 임시보관함으로 내렸어요');
+      qQueueTask(function(){
+        if(!CLOUD.session) return null;
+        var chain = Promise.resolve();
+        if(keepMs) chain = chain.then(function(){ return qRpc('quest_mom_apply', {p_op:'missions', p_payload:{missions:keepMs}}); });
+        chain = chain.then(function(){ return qRpc('quest_mom_apply', {p_op:'settings', p_payload:{goal:bGoal}}); });
+        return chain.then(function(j){
+          if(j && j.state && bSeq === (QST.mutSeq || 0) && QST.state === bStRef){
+            QST.state = j.state; QST.rev = j.rev || 0; QST.at = Date.now(); QST.err = '';
+            qRenderAdopt();
+          }
+          return j;
+        }, function(e){ qErrToast(e); });
+      });
     } finally { QST.misBusy = false; }
     return;
   }
@@ -3512,15 +3797,13 @@ async function qAct(act, el){
     if(!mmDone){ toast('미션을 찾지 못했어요 — ↻ 로 새로 받아 볼게요'); return qLoad(true); }
     if(mmDone.clearedAt){ toast('이미 완료된 미션이에요'); return; }
     if(QST.misBusy) return;
-    QST.misBusy = true;
-    try{
-      /* #165 historyId — 나중에 '↩️ 확인 취소'할 때 지급한 그 줄을 정확히 찾아 빼기 위한 표.
-         'mok' + d(엄마 직접) + 미션id + 시각 */
-      var hidDone = 'mokd' + String(mmDone.id || '') + Date.now().toString(36);
-      await qApply('mission_ok', {id: mmDone.id, direct: true, historyId: hidDone},
-        '✅ ' + (mmDone.title||'미션') + ' · +' + qNum(Math.round(Number(mmDone.pts)||0)) + 'P — 클리어(회색)로 남겼어요 · 🔄 완료 리셋 전까지 그대로');
-      if(!QST.err){ qMisJustPaid(mmDone.id); renderQuest(); }
-    } finally { QST.misBusy = false; }
+    /* #165 historyId — 나중에 '↩️ 확인 취소'할 때 지급한 그 줄을 정확히 찾아 빼기 위한 표.
+       'mok' + d(엄마 직접) + 미션id + 시각 */
+    var hidDone = 'mokd' + String(mmDone.id || '') + Date.now().toString(36);
+    /* #198 — 화면에 바로(낙관적) 반영하고 저장은 직렬 큐로. 응답 뒤 편지함 ‘확인함’ 줄만 붙인다 */
+    var pDone = qApply('mission_ok', {id: mmDone.id, direct: true, historyId: hidDone},
+      '✅ ' + (mmDone.title||'미션') + ' · +' + qNum(Math.round(Number(mmDone.pts)||0)) + 'P — 클리어(회색)로 남겼어요 · 🔄 완료 리셋 전까지 그대로');
+    pDone && pDone.then && pDone.then(function(){ if(!QST.err){ qMisJustPaid(mmDone.id); renderQuest(); } });
     return;
   }
   /* ✅ 확인 — 아이가 누른 확인 대기 미션을 엄마가 최종 승인한다.
@@ -3533,13 +3816,11 @@ async function qAct(act, el){
     var mmOk = (QST.state.missions||[]).filter(function(m){ return String(m.id||'') === String(id) && qMisPend(m); })[0];
     if(!mmOk){ toast('이미 처리된 미션이에요 — ↻ 로 새로 받아 볼게요'); return qLoad(true); }
     if(QST.misBusy) return;
-    QST.misBusy = true;
-    try{
-      var hidOk = 'mokk' + String(mmOk.id || '') + Date.now().toString(36);   /* #165 k = 아이가 올린 확인 */
-      await qApply('mission_ok', {id: mmOk.id, historyId: hidOk},
-        '✅ ' + (mmOk.title||'미션') + ' · +' + qNum(Math.round(Number(mmOk.pts)||0)) + 'P — 클리어(회색)로 남겼어요 · 🔄 완료 리셋 전까지 그대로');
-      if(!QST.err){ qMisJustPaid(mmOk.id); renderQuest(); }
-    } finally { QST.misBusy = false; }
+    var hidOk = 'mokk' + String(mmOk.id || '') + Date.now().toString(36);   /* #165 k = 아이가 올린 확인 */
+    /* #198 — 화면에 바로(낙관적) 반영하고 저장은 직렬 큐로. 응답 뒤 편지함 ‘확인함’ 줄만 붙인다 */
+    var pOk = qApply('mission_ok', {id: mmOk.id, historyId: hidOk},
+      '✅ ' + (mmOk.title||'미션') + ' · +' + qNum(Math.round(Number(mmOk.pts)||0)) + 'P — 클리어(회색)로 남겼어요 · 🔄 완료 리셋 전까지 그대로');
+    pOk && pOk.then && pOk.then(function(){ if(!QST.err){ qMisJustPaid(mmOk.id); renderQuest(); } });
     return;
   }
   /* ══ #166 📦 미션 임시보관함 — 담아 두기·고치기·지우기·오늘로 올리기 ══ */
@@ -3611,11 +3892,34 @@ async function qAct(act, el){
       var restBin = allBin.filter(function(x){ return String(x.id) !== bmv; });
       QST.misOrder = null;
       QST.open.mis = true;
-      await qApply('missions', {missions:msB});
-      if(QST.err) return;
+      /* #198 낙관적 반영 — 화면에서 바로 올리고 저장은 뒤에서(직렬 큐: missions → settings) */
+      var mGoal = Object.assign({}, (QST.state && QST.state.goal) || {});
+      mGoal.misBin = (restBin || []).map(function(x){
+        return {id:String(x.id), title:String(x.title || '').slice(0, 60),
+                pts:Math.max(1, Math.min(999, Math.round(Number(x.pts) || MIS_PTS_DEFAULT))),
+                color:qMisColNorm(x.color) || 'purple'};
+      });
       /* #180 — 올린 미션의 색을 goal.misColors 에 넣어 아이 앱까지 전달 */
-      await qBinSave(restBin, '📦 → 📋 ‘' + pick.title + '’ 오늘의 미션에 올렸어요', true,
-                     {misColors:qMisColorsFrom(msB)});
+      mGoal.misColors = qMisColorsFrom(msB);
+      var mStRef = QST.state;
+      qOptMissions(mStRef, {missions: msB});
+      mStRef.goal = qCloneJSON(mGoal);
+      QST.binDrafts = []; QST.binDirty = false; QST.binColOv = {};
+      var mSeq = qNextMutSeq();
+      renderQuest();
+      toast('📦 → 📋 ‘' + pick.title + '’ 오늘의 미션에 올렸어요');
+      qQueueTask(function(){
+        if(!CLOUD.session) return null;
+        return qRpc('quest_mom_apply', {p_op:'missions', p_payload:{missions:msB}})
+          .then(function(){ return qRpc('quest_mom_apply', {p_op:'settings', p_payload:{goal:mGoal}}); })
+          .then(function(j){
+            if(j && j.state && mSeq === (QST.mutSeq || 0) && QST.state === mStRef){
+              QST.state = j.state; QST.rev = j.rev || 0; QST.at = Date.now(); QST.err = '';
+              qRenderAdopt();
+            }
+            return j;
+          }, function(e){ qErrToast(e); });
+      });
     } finally { QST.misBusy = false; }
     return;
   }
@@ -3659,24 +3963,20 @@ async function qAct(act, el){
     var mmNo = (QST.state.missions||[]).filter(function(m){ return String(m.id||'') === String(id) && qMisPend(m); })[0];
     if(!mmNo){ toast('이미 처리된 미션이에요 — ↻ 로 새로 받아 볼게요'); return qLoad(true); }
     if(QST.misBusy) return;
-    QST.misBusy = true;
-    try{
-      var nowTs = Date.now();
-      var msNo = qMisOrdered(QST.state.missions||[]).map(function(m){
-        if(String(m.id||'') !== String(id)) return m;
-        var c = {}; for(var k in m) if(Object.prototype.hasOwnProperty.call(m,k)) c[k] = m[k];
-        /* 확인 대기만 취소 — 클리어 기록은 그대로.
-           #160 아이 폰이 아직 옛 pendingAt 을 들고 다시 올려도 되살아나지 않게
-           되돌린 시각(rejectedAt)을 남긴다. 서버(quest_kid_push)는 아이의 pendingTs 가
-           rejectedAt 보다 클 때만 새 대기를 받는다. */
-        c.pendingAt = null;
-        c.pendingTs = null;
-        c.rejectedAt = nowTs;
-        return c;
-      });
-      await qApply('missions', {missions:msNo}, '↩️ ' + (mmNo.title||'미션') + ' — 다시 하기로 보냈어요 (포인트 없음)');
-    } finally { QST.misBusy = false; }
-    return;
+    var nowTs = Date.now();
+    var msNo = qMisOrdered(QST.state.missions||[]).map(function(m){
+      if(String(m.id||'') !== String(id)) return m;
+      var c = {}; for(var k in m) if(Object.prototype.hasOwnProperty.call(m,k)) c[k] = m[k];
+      /* 확인 대기만 취소 — 클리어 기록은 그대로.
+         #160 아이 폰이 아직 옛 pendingAt 을 들고 다시 올려도 되살아나지 않게
+         되돌린 시각(rejectedAt)을 남긴다. 서버(quest_kid_push)는 아이의 pendingTs 가
+         rejectedAt 보다 클 때만 새 대기를 받는다. */
+      c.pendingAt = null;
+      c.pendingTs = null;
+      c.rejectedAt = nowTs;
+      return c;
+    });
+    return qApply('missions', {missions:msNo}, '↩️ ' + (mmNo.title||'미션') + ' — 다시 하기로 보냈어요 (포인트 없음)');
   }
   /* 🔄 완료 리셋 — 같은 미션들을 아이와 함께 다시 도전하게. 서버·아이 앱까지 함께 풀린다.
      #186 — 아이 앱은 새벽 2시에 저절로 완료를 풀지 않으므로, 이 버튼(clearedAt:null · pendingAt:null)이
@@ -3705,19 +4005,27 @@ async function qAct(act, el){
       rG.manualResetAt = new Date().toISOString();
       rG.manualResetSeq = qManualResetSeq() + 1;
       delete rG.affirm;                           /* 오늘 골라 보낸 문장은 비워 자동 순환 다음 문구로 */
-      var jR1 = await qRpc('quest_mom_apply', {p_op:'settings', p_payload:{goal:rG}});
-      if(jR1 && jR1.state){ QST.state = jR1.state; QST.rev = jR1.rev || 0; QST.at = Date.now(); QST.err = ''; }
-      /* ② missions — 미션 완료 표시를 모두 비운다 */
-      var jR2 = await qRpc('quest_mom_apply', {p_op:'missions', p_payload:{missions:resetList}});
-      if(jR2 && jR2.state){ QST.state = jR2.state; QST.rev = jR2.rev || 0; QST.at = Date.now(); QST.err = ''; }
+      /* #198 낙관적 반영 — 화면에 바로 리셋하고 저장은 뒤에서(직렬 큐: settings → missions) */
+      var rStRef = QST.state;
+      rStRef.goal = qCloneJSON(rG);
+      qOptMissions(rStRef, {missions: resetList});
+      if(QST.misUn) QST.misUn = {};   /* #191 🔄 완료 리셋은 포인트를 절대 건드리지 않는다 — 해제 예정 표시만 비운다 */
+      var rSeq = qNextMutSeq();
+      renderQuest();
       toast('🔄 완료 리셋 — 미션 · 생활 루틴 · 오늘 N개 · 오늘의 한 마디를 새로 시작해요');
-      /* #191 🔄 완료 리셋은 포인트를 절대 건드리지 않는다 — 해제 예정 표시만 비운다 */
-      if(!QST.err && QST.misUn) QST.misUn = {};
-    }catch(e){
-      QST.err = (e && e.message) || '저장하지 못했어요';
-      toast('저장 실패 · ' + QST.err, 3200);
+      qQueueTask(function(){
+        if(!CLOUD.session) return null;
+        return qRpc('quest_mom_apply', {p_op:'settings', p_payload:{goal:rG}})
+          .then(function(){ return qRpc('quest_mom_apply', {p_op:'missions', p_payload:{missions:resetList}}); })
+          .then(function(j){
+            if(j && j.state && rSeq === (QST.mutSeq || 0) && QST.state === rStRef){
+              QST.state = j.state; QST.rev = j.rev || 0; QST.at = Date.now(); QST.err = '';
+              qRenderAdopt();
+            }
+            return j;
+          }, function(e){ qErrToast(e); });
+      });
     } finally { QST.misBusy = false; }
-    renderQuest();
     return;
   }
   /* 🧹 완료 정리 — 이미 클리어된(clearedAt 있는) 미션을 목록에서 지운다. 포인트 내역은 그대로 */
@@ -3726,10 +4034,8 @@ async function qAct(act, el){
     if(!doneMis.length){ toast('정리할 완료 미션이 없어요'); return; }
     if(!window.confirm('완료된 미션 ' + doneMis.length + '개를 목록에서 지울까요?\n포인트 내역(📜)은 그대로 남아요.')) return;
     var keepMis = (QST.state.missions||[]).filter(function(m){ return !(!!m.clearedAt && !qMisPend(m)); });
-    var cleanP = qApply('missions', {missions:qMisOrdered(keepMis)}, doneMis.length + '개 완료된 미션을 지웠어요');
-    await cleanP;
-    if(!QST.err && QST.misUn){ QST.misUn = {}; renderQuest(); }   /* #191 완료 정리는 포인트를 건드리지 않는다 */
-    return;
+    if(QST.misUn) QST.misUn = {};   /* #191 완료 정리는 포인트를 건드리지 않는다 */
+    return qApply('missions', {missions:qMisOrdered(keepMis)}, doneMis.length + '개 완료된 미션을 지웠어요');
   }
   if(act === 'mis-add'){
     /* #161 ‘＋ 미션’은 서버로 안 보낸다 — 이 기기에 빈 초안 줄만 넣고, ‘저장’을 눌렀을 때 한 번에 보낸다. */
@@ -3814,6 +4120,7 @@ async function qAct(act, el){
     QST.err = '';
     /* #191 완료 해제 예정 미션 — 지급 포인트부터 회수(award -pts · undo id 가 이미 있으면 건너뜀) → 그다음 missions 저장 */
     var unUndo = [];
+    var awardJobs = [];
     for(var ui = 0; ui < unListSv.length; ui++){
       var um = unListSv[ui];
       var uinfo = qMisPaidInfo(um);
@@ -3825,45 +4132,60 @@ async function qAct(act, el){
       /* 오늘 완료한 미션만 포인트를 회수한다 — 어제 이전 완료는 완료 표시만 풀고 포인트는 그대로 */
       var uToday = qMisUnToday(um);
       if(uToday && upts > 0 && !uAlready){
-        QST.noKeep = true;
-        await qApply('award', {delta:-upts, label:'↩️ 미션 완료 취소 · ' + (um.title || '미션'), id:uUndoId});
-        if(QST.err) break;
+        awardJobs.push({delta:-upts, label:'↩️ 미션 완료 취소 · ' + (um.title || '미션'), id:uUndoId});
       }
       unUndo.push({id:um.id, title:um.title || '미션', pts:(uToday && !uAlready) ? upts : 0, old:!uToday});
     }
-    if(!QST.err){
-      var unPtsSv = 0;
-      unUndo.forEach(function(x){ unPtsSv += x.pts; });
-      var saveMsg = skippedDrafts ? ('미션을 저장했어요 · 빈 칸 ' + skippedDrafts + '개는 넣지 않았어요') : '미션을 저장했어요';
-      if(unUndo.length){
-        var unOldSv = 0; unUndo.forEach(function(x){ if(x.old) unOldSv++; });
-        saveMsg = '미션을 저장했어요 · 완료 ' + unUndo.length + '개 해제'
-                + (unPtsSv > 0 ? ' · 포인트 −' + qNum(unPtsSv) + 'P' : '')
-                + (unOldSv > 0 ? ' · 예전 완료 ' + unOldSv + '개는 포인트 그대로' : '');
-      }
-      QST.misUn = {};
-      QST.noKeep = true;
-      await qApply('missions', {missions:ms3}, saveMsg);
+    var unPtsSv = 0;
+    unUndo.forEach(function(x){ unPtsSv += x.pts; });
+    var saveMsg = skippedDrafts ? ('미션을 저장했어요 · 빈 칸 ' + skippedDrafts + '개는 넣지 않았어요') : '미션을 저장했어요';
+    if(unUndo.length){
+      var unOldSv = 0; unUndo.forEach(function(x){ if(x.old) unOldSv++; });
+      saveMsg = '미션을 저장했어요 · 완료 ' + unUndo.length + '개 해제'
+              + (unPtsSv > 0 ? ' · 포인트 −' + qNum(unPtsSv) + 'P' : '')
+              + (unOldSv > 0 ? ' · 예전 완료 ' + unOldSv + '개는 포인트 그대로' : '');
     }
-    if(!QST.err && colChanged){   /* #180 색이 바뀐 것이 있을 때만 설정도 한 번 더 저장 */
-      QST.noKeep = true;
-      var gCol = Object.assign({}, (QST.state && QST.state.goal) || {});
+    var gCol = null;
+    if(colChanged){   /* #180 색이 바뀐 것이 있을 때만 설정도 한 번 더 저장 */
+      gCol = Object.assign({}, (QST.state && QST.state.goal) || {});
       gCol.misColors = colMapNew;
-      await qApply('settings', {goal:gCol});
     }
-    if(!QST.err){
-      QST.colorOv = {};   /* 저장한 색은 이제 서버 값(goal.misColors)으로 보여 준다 */
-    }else{
-      QST.misDirty = true;
-    }
-    if(QST.err){   /* 저장 실패 — 적던 초안·순서·해제 예정을 잃지 않게 되돌린다 */
-      QST.draftMissions = keepDrafts;
-      QST.draftVals = typedVals;
-      QST.misOrder = keepOrder;
-      QST.misUn = keepUnSv || {};
-      QST.misDirty = true;
-      renderQuest();
-    }
+    /* #198 낙관적 반영 — 누르는 즉시 화면에 반영하고, 서버 저장은 뒤에서 직렬 큐로
+       (award(들) → missions → 색이 바뀌었으면 settings) */
+    var stRef = QST.state;
+    awardJobs.forEach(function(a){ qOptAward(stRef, a.delta, a.label, a.id); });
+    qOptMissions(stRef, {missions: ms3});
+    if(gCol) stRef.goal = qCloneJSON(gCol);
+    QST.misUn = {};
+    QST.colorOv = {};   /* 저장한 색은 이제 서버 값(goal.misColors)으로 보여 준다 */
+    var seq = qNextMutSeq();
+    renderQuest();
+    toast(saveMsg);
+    qQueueTask(function(){
+      if(!CLOUD.session) return null;
+      var chain = Promise.resolve();
+      awardJobs.forEach(function(a){
+        chain = chain.then(function(){ return qRpc('quest_mom_apply', {p_op:'award', p_payload:a}); });
+      });
+      chain = chain.then(function(){ return qRpc('quest_mom_apply', {p_op:'missions', p_payload:{missions:ms3}}); });
+      if(gCol) chain = chain.then(function(){ return qRpc('quest_mom_apply', {p_op:'settings', p_payload:{goal:gCol}}); });
+      return chain.then(function(j){
+        if(j && j.state && seq === (QST.mutSeq || 0) && QST.state === stRef){
+          QST.state = j.state; QST.rev = j.rev || 0; QST.at = Date.now(); QST.err = '';
+          qRenderAdopt();
+        }
+        return j;
+      }, function(e){
+        qErrToast(e);
+        /* 저장 실패 — 적던 초안·순서·해제 예정을 잃지 않게 되돌린다 */
+        QST.draftMissions = keepDrafts;
+        QST.draftVals = typedVals;
+        QST.misOrder = keepOrder;
+        QST.misUn = keepUnSv || {};
+        QST.misDirty = true;
+        renderQuest();
+      });
+    });
     return;
     } finally { QST.misBusy = false; }
   }
