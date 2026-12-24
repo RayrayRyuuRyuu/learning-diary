@@ -173,6 +173,12 @@ const Q_HANJA_BASE = [
 var Q_MIS_COLORS = ['purple','blue','orange','teal','pink','yellow'];   /* 누를 때마다 이 순서로 */
 var Q_MIS_COLHEX = {purple:'#6f4be8', blue:'#2b7fff', orange:'#f58220', teal:'#0fa3b1', pink:'#eb4d8a', yellow:'#f2c230'};
 var Q_MIS_COLNAME = {purple:'보라', blue:'파랑', orange:'주황', teal:'청록', pink:'분홍', yellow:'노랑'};
+/* ══ #202 🎨 영역 이름 — 색 동그라미(팝오버) 아래에 작게 보여 주는 이름. “색 고를때 영역 이름 써줘 헷갈려 ㅜ”
+   사용자 확정: 여섯 영역은 영어·학교·학원·집·보스·일반 — 청록=영어 · 파랑=학교 · 분홍=학원 · 주황=일반.
+   ⚠ 보라/노랑 중 어느 쪽이 집·보스인지는 사용자 답을 기다리는 중 — 잠정으로 보라=집 · 노랑=보스.
+   바꿀 때는 아래 한 줄만 고치면 팝오버 라벨·aria/title·토스트가 모두 따라 바뀐다. */
+var Q_MIS_COLAREA = {teal:'영어', blue:'학교', pink:'학원', orange:'일반', purple:'집', yellow:'보스'};
+function qMisAreaName(c){ c = qMisColNorm(c) || 'purple'; return Q_MIS_COLAREA[c] || '일반'; }
 function qMisColNorm(c){ c = String(c || '').toLowerCase(); return Q_MIS_COLHEX[c] ? c : ''; }
 function qMisColorKey(m, idx){ return String((m && m.id) || ('idx' + ((idx || 0) < 0 ? 0 : (idx || 0)))); }
 /* 그 줄의 지금 색 — ① 저장 전에 고른 색 ② 서버 goal.misColors ③ 그 객체의 color ④ 보라(기본) */
@@ -195,7 +201,7 @@ function qMisColorNext(c){ return Q_MIS_COLORS[(Q_MIS_COLORS.indexOf(qMisColNorm
 function qMisColDotHTML(key, color, act, attrs){
   var c = qMisColNorm(color) || 'purple';
   return '<button type="button" class="qmiscol c-' + c + '" data-qact="' + act + '" data-colkey="' + esc(String(key || '')) + '" data-col="' + c + '"'
-    + (attrs || '') + ' aria-label="색깔 ' + Q_MIS_COLNAME[c] + ' — 누르면 색 고르기" title="색깔: ' + Q_MIS_COLNAME[c] + ' · 누르면 6색 중에서 골라요"></button>';
+    + (attrs || '') + ' aria-label="색깔 ' + Q_MIS_COLNAME[c] + ' (' + qMisAreaName(c) + ') — 누르면 색 고르기" title="색깔: ' + Q_MIS_COLNAME[c] + ' · ' + qMisAreaName(c) + ' 영역 · 누르면 6색 중에서 골라요"></button>';
 }
 
 /* ══ #181 🎨 동그라미를 누르면 6색 팔레트 팝오버 (#58859)
@@ -231,7 +237,7 @@ function qColApply(key, act, color){
   }
   qColPopClose();
   renderQuest();          /* 적던 이름·포인트는 qKeepIn 이 그대로 되살린다 */
-  toast('색깔 ' + Q_MIS_COLNAME[color]);
+  toast('색깔 ' + qMisAreaName(color));   /* #202 색 이름 대신 영역 이름으로 — “색깔 영어” */
 }
 function qColPopOpen(btn){
   if(!btn) return;
@@ -249,12 +255,16 @@ function qColPopOpen(btn){
   pop.__key = key;
   pop.__act = act;
   pop.setAttribute('role', 'group');
-  pop.setAttribute('aria-label', '미션 색깔 고르기');
+  pop.setAttribute('aria-label', '미션 색깔 고르기 — 색마다 영역 이름이 있어요');
   var h = '<span class="qcolpop-lab">색깔</span>';
   Q_MIS_COLORS.forEach(function(c){
-    h += '<button type="button" class="qcolpop-dot' + (c === cur ? ' on' : '') + '" data-colpick="' + c + '"'
-       + ' style="--c:' + Q_MIS_COLHEX[c] + '" aria-label="' + Q_MIS_COLNAME[c] + (c === cur ? ' (지금 색)' : '') + '"'
-       + ' title="' + Q_MIS_COLNAME[c] + '"' + (c === cur ? ' aria-pressed="true"' : ' aria-pressed="false"') + '></button>';
+    var area = qMisAreaName(c);   /* #202 동그라미 아래 한 단어 영역 이름(영어·학교·학원·집·보스·일반) */
+    h += '<div class="qcolpop-it' + (c === cur ? ' on' : '') + '" data-colpick="' + c + '" style="--c:' + Q_MIS_COLHEX[c] + '">'
+       + '<button type="button" class="qcolpop-dot' + (c === cur ? ' on' : '') + '" style="--c:' + Q_MIS_COLHEX[c] + '"'
+       + ' aria-label="' + esc(area + ' — ' + Q_MIS_COLNAME[c]) + (c === cur ? ' (지금 색)' : '') + '"'
+       + ' title="' + esc(area + ' — ' + Q_MIS_COLNAME[c]) + '"' + (c === cur ? ' aria-pressed="true"' : ' aria-pressed="false"') + '></button>'
+       + '<span class="qcolpop-area" aria-hidden="true">' + esc(area) + '</span>'
+       + '</div>';
   });
   pop.innerHTML = h;
   pop.addEventListener('click', function(e){
@@ -1453,7 +1463,25 @@ function qBinFoldersState(){
   var g = (QST.state && QST.state.goal) || {};
   return {custom: qBinNormFolders(g.misFolders), daysOff: qBinNormDaysOff(g.misDaysOff)};
 }
-function qBinFoldersList(){
+/* #202 ↕ 폴더 순서 — “이거 순서도 조정할수있게해죠”
+   goal.misFolderOrder = ['mon','tue',...,'sun','etc', 사용자폴더id...] (저장 전에는 QST.binFoldOrderEdit).
+   저장된 순서에 없는 폴더(새 폴더·꺼 둔 요일 뒤에 생긴 것 등)는 기본 순서 그대로 뒤에 붙인다. */
+function qBinNormFolderOrder(arr){
+  var out = [], seen = {};
+  (Array.isArray(arr) ? arr : []).forEach(function(id){
+    id = String(id == null ? '' : id).trim();
+    if(!id || seen[id]) return;
+    seen[id] = 1; out.push(id);
+  });
+  return out;
+}
+function qBinFolderOrderState(){
+  if(Array.isArray(QST.binFoldOrderEdit)) return QST.binFoldOrderEdit;
+  var g = (QST.state && QST.state.goal) || {};
+  return qBinNormFolderOrder(g.misFolderOrder);
+}
+/* 기본 순서: 월~일(꺼 둔 요일 빼고) → 사용자 폴더 → 미정 */
+function qBinFoldersDefaultList(){
   var fs = qBinFoldersState();
   var out = [];
   Q_BIN_DAYS.forEach(function(d){
@@ -1465,6 +1493,17 @@ function qBinFoldersList(){
   });
   out.push({id:'etc', name:'미정', emoji:'📥', kind:'etc', style:Q_BIN_FSTYLE.etc});
   return out;
+}
+function qBinFoldersList(){
+  var out = qBinFoldersDefaultList();
+  var ord = qBinFolderOrderState();
+  if(!ord.length) return out;
+  var idx = {};
+  ord.forEach(function(id, i){ if(idx[id] === undefined) idx[id] = i; });
+  var base = ord.length;
+  return out.map(function(f, i){ return {f:f, k:(idx[f.id] !== undefined ? idx[f.id] : base + i)}; })
+    .sort(function(a, b){ return a.k - b.k; })
+    .map(function(x){ return x.f; });
 }
 function qBinFolderById(fid){
   var l = qBinFoldersList(); fid = String(fid || '');
@@ -1549,6 +1588,8 @@ function qBinApplyFoldersToGoal(g){
     .filter(function(x){ return !!x.id && !!x.name; });
   if(fs.daysOff.length) g.misDaysOff = fs.daysOff.slice(); else delete g.misDaysOff;
   g.misFoldMig = 1;
+  /* #202 ↕ 지금 화면의 폴더 순서를 그대로 저장한다(새 폴더·꺼 둔 요일·미정 포함) */
+  g.misFolderOrder = qBinFoldersList().map(function(x){ return x.id; });
   return g;
 }
 function qBinSave(list, okMsg, keepTyped, goalExtra){
@@ -1566,6 +1607,7 @@ function qBinSave(list, okMsg, keepTyped, goalExtra){
   QST.binDirty = false;
   QST.binFoldOv = {};
   QST.binFoldEdit = null;
+  QST.binFoldOrderEdit = null;
   if(!keepTyped) QST.noKeep = true;   /* 저장한 값은 서버 값 그대로 보여 준다 */
   return qApply('settings', {goal:g}, okMsg || '보관함을 저장했어요').then(function(){
     if(!QST.err) QST.binColOv = {};   /* 저장된 색은 서버 값으로 보여 준다 */
@@ -1674,10 +1716,13 @@ function qBinFolderDelete(fid){
   renderQuest();
   toast('🗑 ‘' + f.name + '’ 폴더를 지웠어요' + (cnt ? ' · 미션 ' + cnt + '개는 📥 미정으로 옮겼어요' : ''), 2800);
 }
-/* #201 📋 폴더째 오늘의 미션으로 복사 — “폴더째로 한 번에 올리는것도 가능해? 복사해서 보내는거야. 폴더내용이 사라지지x”
-   · 폴더 머리글의 ⬆⬆ 버튼 → 확인 시트 → 그 폴더 미션 전부를 오늘의 미션에 새 id 로 복사한다(보관함 원본은 그대로).
-   · 이미 오늘의 미션에 같은 제목(공백 정리·대소문자 무시)이 있으면 그건 빼고 복사한다.
-   · #201 폴더 옮기기 시트(📁 칩)는 없애고 드래그앤드롭(qBinSetFolder)이 메인이 됐다. */
+/* #202 📋 폴더째 오늘의 미션으로 옮기기 — “폴더에서 보낼때 복사말고 이동으로 해줘라앙”
+   · #201 은 복사(보관함에 그대로 남김)였는데, 이제 그 폴더의 미션을 📋 오늘의 미션으로 옮기고 **보관함에서는 뺀다**.
+     개별 ‘⬆ 오늘로’(bin-move)와 같은 결과를 한 번에 하는 것.
+   · 폴더 머리글의 ⬆⬆ 버튼 → 확인 시트(실수 방지) → 옮기기. 오늘의 미션에 새 id 로 추가(색·점수 유지, goal.misColors 반영).
+   · 이미 오늘의 미션에 같은 제목(공백 정리·대소문자 무시)이 있으면 그 항목은 옮기지 않고 보관함에 그대로 둔다(중복을 만들지 않음).
+   · #201 폴더 옮기기 시트(📁 칩)는 없애고 드래그앤드롭(qBinSetFolder)이 메인이 됐다.
+   · #202 폴더 순서 바꾸기(goal.misFolderOrder)는 이 함수들과 별개다. */
 function qBinTitleKey(t){ return String(t == null ? '' : t).replace(/\s+/g, ' ').trim().toLowerCase(); }
 /* 화면에 적힌 값 그대로의 오늘의 미션 목록(bin-move 와 같은 규칙) */
 function qMisScreenList(){
@@ -1707,8 +1752,8 @@ function qBinTitleKeys(msList){
   });
   return seen;
 }
-/* 그 폴더에서 복사할 것(새 제목)과 이미 있어 건너뛸 것(중복) 가르기 */
-function qBinCopyPlan(fid){
+/* 그 폴더에서 옮길 것(새 제목)과 이미 있어 보관함에 남길 것(중복) 가르기 */
+function qBinMovePlan(fid){
   var all = qBinCollect();
   var picks = all.filter(function(x){ return qBinEffFolder(x.id, x.folder) === fid; });
   var seen = qBinTitleKeys(qMisScreenList());
@@ -1721,11 +1766,11 @@ function qBinCopyPlan(fid){
   });
   return {all:all, picks:picks, add:add, dup:dup};
 }
-function qBinFolderCopySheet(fid){
+function qBinFolderMoveSheet(fid){
   fid = String(fid || '');
   var f = qBinFolderById(fid);
   if(!f || QST.misBusy) return;
-  var plan = qBinCopyPlan(fid);
+  var plan = qBinMovePlan(fid);
   if(!plan.picks.length){ toast('이 폴더에 미션이 없어요'); return; }
   if(!plan.add.length){ toast('이미 오늘의 미션에 다 있어요'); return; }
   var dupKeys = {};
@@ -1735,34 +1780,34 @@ function qBinFolderCopySheet(fid){
     return '<div class="qbinfcp-row' + (isDup ? ' dup' : '') + '">'
       + '<span class="qbinfcp-t">' + esc(x.title) + '</span>'
       + '<span class="qbinfcp-p">' + qNum(x.pts) + 'P</span>'
-      + '<span class="qbinfcp-tag' + (isDup ? '' : ' new') + '">' + (isDup ? '이미 있음' : '복사') + '</span>'
+      + '<span class="qbinfcp-tag' + (isDup ? '' : ' new') + '">' + (isDup ? '이미 있음' : '옮김') + '</span>'
       + '</div>';
   }).join('');
   var html = '<div class="grab"></div>'
-    + '<div class="sheet-head"><h2>📋 오늘의 미션으로 복사</h2><button class="x" data-close aria-label="닫기">✕</button></div>'
+    + '<div class="sheet-head"><h2>📋 오늘의 미션으로 옮기기</h2><button class="x" data-close aria-label="닫기">✕</button></div>'
     + '<div class="sheet-block">'
-    +   '<div class="qbinpick-title">‘' + esc(f.name) + '’ 폴더 미션 ' + plan.picks.length + '개를 오늘의 미션에 복사할까요?</div>'
-    +   '<div class="qbinpick-sub">보관함에는 그대로 남아요'
-    +     (plan.dup.length ? ' · 이미 오늘의 미션에 있는 ' + plan.dup.length + '개는 빼고 ' + plan.add.length + '개만 복사해요' : '') + '</div>'
+    +   '<div class="qbinpick-title">‘' + esc(f.name) + '’ 폴더 미션 ' + plan.picks.length + '개를 오늘의 미션으로 옮길까요?</div>'
+    +   '<div class="qbinpick-sub">보관함에서는 빠져요'
+    +     (plan.dup.length ? ' · 이미 오늘의 미션에 있는 ' + plan.dup.length + '개는 빼고 ' + plan.add.length + '개만 옮겨요' : '') + '</div>'
     +   '<div class="qbinfcp-list">' + rows + '</div>'
     + '</div>'
     + '<div class="qrow"><button type="button" class="qbtn" data-close>취소</button>'
-    + '<button type="button" class="qbtn pri" data-fcopy-ok>복사 (' + plan.add.length + '개)</button></div>';
+    + '<button type="button" class="qbtn pri" data-fmove-ok>옮기기 (' + plan.add.length + '개)</button></div>';
   openSheet(html, function(b){
     b.addEventListener('click', function(e){
-      var ok = e.target && e.target.closest ? e.target.closest('[data-fcopy-ok]') : null;
+      var ok = e.target && e.target.closest ? e.target.closest('[data-fmove-ok]') : null;
       if(!ok) return;
       e.preventDefault();
       closeSheet(true);
-      qBinFolderCopyDo(fid);
+      qBinFolderMoveDo(fid);
     });
-  }, 'binfcopy');
+  }, 'binfmove');
 }
-function qBinFolderCopyDo(fid){
+function qBinFolderMoveDo(fid){
   fid = String(fid || '');
   var f = qBinFolderById(fid);
   if(!f || QST.misBusy) return;
-  var plan = qBinCopyPlan(fid);
+  var plan = qBinMovePlan(fid);
   if(!plan.picks.length){ toast('이 폴더에 미션이 없어요'); return; }
   if(!plan.add.length){ toast('이미 오늘의 미션에 다 있어요'); return; }
   QST.misBusy = true;
@@ -1778,24 +1823,28 @@ function qBinFolderCopyDo(fid){
     }
     QST.misOrder = null;
     QST.open.mis = true;
-    /* #198 낙관적 반영 — 화면에 바로 복사하고 저장은 뒤에서(직렬 큐: missions → settings) */
+    /* 옮긴 항목은 보관함에서 빼고, 중복(dup)은 보관함에 그대로 남긴다 */
+    var moved = {};
+    plan.add.forEach(function(x){ moved[String(x.id)] = 1; });
+    var restBin = (plan.all || []).filter(function(x){ return !moved[String(x.id)]; });
+    /* #198 낙관적 반영 — 화면에 바로 옮기고 저장은 뒤에서(직렬 큐: missions → settings) */
     var cGoal = Object.assign({}, (QST.state && QST.state.goal) || {});
     qBinApplyFoldersToGoal(cGoal);
-    cGoal.misBin = (plan.all || []).map(function(x){
+    cGoal.misBin = (restBin || []).map(function(x){
       return {id:String(x.id), title:String(x.title || '').slice(0, 60),
               pts:Math.max(1, Math.min(999, Math.round(Number(x.pts) || MIS_PTS_DEFAULT))),
               color:qMisColNorm(x.color) || 'purple',
               folder:qBinCleanFolder(x.folder, cGoal.misFolders, cGoal.misDaysOff || [])};
     });
-    cGoal.misColors = qMisColorsFrom(msC);   /* 복사한 미션의 색까지 아이 앱으로 */
+    cGoal.misColors = qMisColorsFrom(msC);   /* 옮긴 미션의 색까지 아이 앱으로 */
     var cStRef = QST.state;
     qOptMissions(cStRef, {missions: msC});
     cStRef.goal = qCloneJSON(cGoal);
-    QST.binDrafts = []; QST.binDirty = false; QST.binColOv = {}; QST.binFoldOv = {}; QST.binFoldEdit = null;
+    QST.binDrafts = []; QST.binDirty = false; QST.binColOv = {}; QST.binFoldOv = {}; QST.binFoldEdit = null; QST.binFoldOrderEdit = null;
     var cSeq = qNextMutSeq();
     renderQuest();
-    toast('📋 ‘' + f.name + '’ 폴더 ' + (plan.dup.length ? '이미 오늘의 미션에 있는 ' + plan.dup.length + '개는 빼고 ' + plan.add.length + '개만' : plan.add.length + '개를')
-      + ' 오늘의 미션에 복사했어요 · 보관함에 그대로 남아요', 3200);
+    toast('📋 ' + f.name + ' ' + (plan.dup.length ? '· 이미 오늘의 미션에 있는 ' + plan.dup.length + '개는 빼고 ' + plan.add.length + '개만' : '미션 ' + plan.add.length + '개를')
+      + ' 오늘의 미션으로 옮겼어요 · 보관함에서 뺐어요', 3200);
     qQueueTask(function(){
       if(!CLOUD.session) return null;
       return qRpc('quest_mom_apply', {p_op:'missions', p_payload:{missions:msC}})
@@ -1905,7 +1954,6 @@ function qBinHTML(){
     /* #176 — 접힘 상태에서는 미리보기 칩과 ‘펼쳐서 ⬆ 오늘로…’ 안내를 보여 주지 않는다 */
     return h + '</div>';
   }
-  h += '<div class="qsub" style="margin-top:6px">요일별 폴더로 나눠 담았어요. 줄을 <b>길게 누르거나 ⠿를 잡고</b> 다른 폴더 위에 놓으면 옮겨지고, <b>⬆ 오늘로</b>는 📋 오늘의 미션으로 옮겨요 · 폴더 머리글 <b>⬆⬆</b>는 통째로 복사해요.</div>';
   var fl = qBinFoldersList();
   h += '<div class="qbinfolders">';
   fl.forEach(function(f){
@@ -1915,12 +1963,13 @@ function qBinHTML(){
     var fopen = qBinFoldIsOpen(f.id, count);
     h += '<div class="qbinfolder qbinf-' + f.kind + '" data-binfolder="' + esc(f.id) + '" style="--fc:' + f.style.c + ';--fbg:' + f.style.bg + ';--fbd:' + f.style.bd + ';--ftc:' + (f.style.tc || '#3f3423') + '">'
       + '<div class="qbinfhd">'
+      +   '<button type="button" class="qbinfgrip" data-fingrip="1" aria-label="' + esc(f.name + ' 폴더 순서 바꾸기 — 길게 누르거나 잡고 위아래로 끌어요') + '" title="길게(0.35초) 누르거나 잡고 위아래로 끌어 폴더 순서를 바꿔요">↕</button>'
       +   '<button type="button" class="qbinftog" data-qact="bin-tfold" data-f="' + esc(f.id) + '" aria-expanded="' + (fopen ? 'true' : 'false') + '"'
       +     ' aria-label="' + esc(f.name + ' 폴더 ' + (fopen ? '접기' : '펼치기') + ' · ' + count + '개') + '">'
       +     '<span class="qbinfname">' + f.emoji + ' <span class="qbinfday">' + esc(f.name) + '</span> <b class="qbinfn">(' + count + ')</b></span>'
       +     '<span class="qbinfarr">' + (fopen ? '▾' : '▸') + '</span>'
       +   '</button>'
-      +   '<button type="button" class="qbinfic qbinfcopy" data-qact="bin-fcopy" data-f="' + esc(f.id) + '" aria-label="' + esc(f.name + ' 폴더 미션 모두 오늘의 미션으로 복사') + '" title="' + esc(f.name + ' 폴더 미션 모두 📋 오늘의 미션으로 복사 — 보관함에는 그대로 남아요') + '">⬆⬆</button>'
+      +   '<button type="button" class="qbinfic qbinfmove" data-qact="bin-fmove" data-f="' + esc(f.id) + '" aria-label="' + esc(f.name + ' 폴더 미션 모두 오늘의 미션으로 옮기기') + '" title="' + esc(f.name + ' 폴더 미션 모두 📋 오늘의 미션으로 옮기기 — 보관함에서는 빠져요') + '">⬆⬆</button>'
       +   '<button type="button" class="qbinfic qbinfadd" data-qact="bin-add" data-f="' + esc(f.id) + '" aria-label="' + esc(f.name + ' 폴더에 미션 추가') + '" title="' + esc(f.name + ' 폴더에 추가') + '">＋</button>'
       +   (f.kind !== 'etc' ? '<button type="button" class="qbinfic qbinfdel" data-qact="bin-fdel" data-f="' + esc(f.id) + '" aria-label="' + esc(f.name + ' 폴더 삭제') + '" title="' + esc(f.name + ' 폴더 삭제') + '">🗑</button>' : '')
       + '</div>';
@@ -1936,9 +1985,7 @@ function qBinHTML(){
   h += '<div class="qrow" style="margin-top:10px"><button type="button" class="qbtn" data-qact="bin-add">＋ 보관함에 추가</button>'
     + '<button type="button" class="qbtn" data-qact="bin-fadd-open">＋ 폴더 추가</button>'
     + '<button type="button" class="qbtn pri" data-qact="bin-save">' + (dirty ? '저장 *' : '저장') + '</button></div>'
-    + (dirty ? '<div class="qhint qbindirty">✏️ 아직 저장 안 됐어요 — <b>저장</b>을 눌러야 폴더 위치가 남아요</div>' : '')
-    + '<div class="qhint">보관함은 클라우드에 저장돼 폰·PC 어디서 열어도 그대로예요.</div>'
-    + '<div class="qhint2">빈 폴더는 눌러서 펼쳐요 · 비어 있는 새 줄은 저장할 때 넣지 않아요 · 개수 제한 없이 담을 수 있어요</div>';
+    + (dirty ? '<div class="qhint qbindirty">✏️ 아직 저장 안 됐어요 — <b>저장</b>을 눌러야 위치·순서가 남아요</div>' : '');
   return h + '</div>';
 }
 /* #201 드래그앤드롭으로 폴더 옮기기 — 줄을 길게(0.35초) 누르거나 왼쪽 ⠿ 손잡이를 잡고 끌어
@@ -2045,13 +2092,154 @@ document.addEventListener('pointercancel', function(){ if(QBDRAG.id || QBDRAG.ac
 window.addEventListener('blur', function(){ if(QBDRAG.id || QBDRAG.active) qBDragFinish(true); });
 /* 길게 누를 때 브라우저의 ‘복사·선택’ 메뉴가 드래그를 가로채지 않게 */
 document.addEventListener('contextmenu', function(e){
-  if(e.target && e.target.closest && e.target.closest('#view-quest .qbinrow')) e.preventDefault();
+  if(e.target && e.target.closest && (e.target.closest('#view-quest .qbinrow') || e.target.closest('#view-quest .qbinfhd'))) e.preventDefault();
 }, true);
 document.addEventListener('click', function(e){
   if(!QBDRAG.suppress || Date.now() > QBDRAG.suppress) return;
   var inRow = e.target && e.target.closest ? e.target.closest('#view-quest .qbinrow') : null;
   if(!inRow) return;
   QBDRAG.suppress = 0;
+  e.preventDefault(); e.stopPropagation();
+}, true);
+
+
+/* ══ #202 ↕ 폴더 순서 바꾸기 — “이거 순서도 조정할수있게해죠”
+   머리글 왼쪽 ↕ 손잡이를 잡고(마우스는 바로 · 터치는 손잡이 바로/머리글은 0.35초 길게 눌러)
+   위아래로 끌어 다른 폴더 위·아래에 놓으면 순서가 바뀐다.
+   · 줄(미션)을 끌면 지금처럼 다른 폴더로 옮기기(qBinSetFolder), 머리글을 끌면 폴더 순서(qBinFolderReorder) — 서로 다른 끌기.
+   · 끌고 있는 폴더는 .qbin-fdragging, 놓일 자리 폴더에 .qbin-fdrop-before / .qbin-fdrop-after 삽입선.
+   · 놓으면 goal.misFolderOrder(QST.binFoldOrderEdit)에 담고 미저장(저장 *) — 저장을 눌러야 남는다.
+   · ⬆⬆ · ＋ · 🗑 버튼은 누르는 동작 그대로(끌기에서 뺀다). 마우스로 머리글을 그냥 누르면 접기/펼치기. */
+var QFDRAG = {fid:'', fold:null, over:'', overEl:null, pos:'', timer:null, x0:0, y0:0, lastX:0, lastY:0, active:false, armedMouse:false, moved:false, suppress:0, raf:0};
+function qFDragMark(fid, el, pos){
+  if(fid === QFDRAG.over && pos === QFDRAG.pos) return;
+  if(QFDRAG.overEl){ QFDRAG.overEl.classList.remove('qbin-fdrop-before'); QFDRAG.overEl.classList.remove('qbin-fdrop-after'); }
+  QFDRAG.over = fid || ''; QFDRAG.overEl = el || null; QFDRAG.pos = pos || '';
+  if(el && pos) el.classList.add(pos === 'before' ? 'qbin-fdrop-before' : 'qbin-fdrop-after');
+}
+function qFDragClear(){
+  if(QFDRAG.timer){ clearTimeout(QFDRAG.timer); QFDRAG.timer = null; }
+  if(QFDRAG.raf){ try{ cancelAnimationFrame(QFDRAG.raf); }catch(e){} QFDRAG.raf = 0; }
+  if(QFDRAG.fold) QFDRAG.fold.classList.remove('qbin-fdragging');
+  if(QFDRAG.overEl){ QFDRAG.overEl.classList.remove('qbin-fdrop-before'); QFDRAG.overEl.classList.remove('qbin-fdrop-after'); }
+  document.body.classList.remove('qbind-fdragmode');
+  QFDRAG.fid = ''; QFDRAG.fold = null; QFDRAG.over = ''; QFDRAG.overEl = null; QFDRAG.pos = '';
+  QFDRAG.active = false; QFDRAG.armedMouse = false; QFDRAG.moved = false;
+}
+function qFDragStart(){
+  if(!QFDRAG.fold || QFDRAG.active) return;
+  QFDRAG.active = true;
+  QFDRAG.fold.classList.add('qbin-fdragging');
+  document.body.classList.add('qbind-fdragmode');
+  try{ var sel = window.getSelection(); if(sel && sel.removeAllRanges) sel.removeAllRanges(); }catch(e){}
+  try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
+  qFDragScrollTick();
+}
+function qFDragOver(x, y){
+  var el = document.elementFromPoint(x, y);
+  var f = el && el.closest ? el.closest('#view-quest .qbinfolder') : null;
+  if(!f || f === QFDRAG.fold){ qFDragMark('', null, ''); return; }
+  var fid = f.getAttribute('data-binfolder') || '';
+  if(!fid || fid === QFDRAG.fid){ qFDragMark('', null, ''); return; }
+  var hd = f.querySelector('.qbinfhd');
+  var r = (hd || f).getBoundingClientRect();
+  var pos = (y < r.top + r.height / 2) ? 'before' : 'after';
+  qFDragMark(fid, f, pos);
+}
+function qFDragScrollTick(){
+  if(!QFDRAG.active){ QFDRAG.raf = 0; return; }
+  var y = QFDRAG.lastY, vh = window.innerHeight, moved = false;
+  if(y > vh - 56){ window.scrollBy(0, 8); moved = true; }
+  else if(y && y < 62){ window.scrollBy(0, -8); moved = true; }
+  if(moved) qFDragOver(QFDRAG.lastX, QFDRAG.lastY);
+  QFDRAG.raf = requestAnimationFrame(qFDragScrollTick);
+}
+/* 드래그를 마치고 새 순서를 화면에 반영한다(저장 전 — 저장을 눌러야 goal.misFolderOrder 로 남는다) */
+function qBinFolderReorder(dragId, overId, pos){
+  var cur = qBinFoldersList().map(function(x){ return x.id; });
+  var from = cur.indexOf(String(dragId)), to = cur.indexOf(String(overId));
+  if(from < 0 || to < 0 || String(dragId) === String(overId)) return false;
+  var ids = cur.slice();
+  ids.splice(from, 1);
+  to = ids.indexOf(String(overId));
+  if(to < 0) return false;
+  ids.splice(pos === 'after' ? to + 1 : to, 0, String(dragId));
+  if(ids.join('|') === cur.join('|')) return false;   /* 같은 자리 = 바뀐 것 없음 */
+  var fd = qBinFolderById(dragId), fo = qBinFolderById(overId);
+  QST.binFoldOrderEdit = ids;
+  QST.binDirty = true;
+  renderQuest();
+  toast('↕ ‘' + (fd ? fd.name : '폴더') + '’ 폴더를 ' + (fo ? fo.name : '') + ' ' + (pos === 'before' ? '위' : '아래') + '로 옮겼어요 · 저장을 누르면 남아요', 2600);
+  return true;
+}
+function qFDragFinish(cancel){
+  var wasActive = QFDRAG.active, fid = QFDRAG.fid, over = QFDRAG.over, pos = QFDRAG.pos, wasMoved = QFDRAG.moved;
+  qFDragClear();
+  if(!wasActive) return;
+  QFDRAG.suppress = Date.now() + 450;
+  if(cancel) return;
+  if(!over || over === fid){
+    renderQuest();   /* 들린 모습·삽입선을 원래대로 */
+    if(wasMoved) toast('폴더 순서 옮기기를 취소했어요 — 다른 폴더 위/아래에 놓아야 바뀌어요', 2400);
+    return;
+  }
+  if(!qBinFolderReorder(fid, over, pos)) renderQuest();
+}
+document.addEventListener('pointerdown', function(e){
+  if(QFDRAG.fid || QFDRAG.active || QBDRAG.id || QBDRAG.active) return;
+  if(e.pointerType === 'mouse' && e.button !== 0) return;
+  var hd = e.target && e.target.closest ? e.target.closest('#view-quest .qbinfhd') : null;
+  if(!hd) return;
+  var fold = hd.closest ? hd.closest('.qbinfolder') : null;
+  if(!fold) return;
+  var grip = e.target.closest ? e.target.closest('.qbinfgrip') : null;
+  var btn = e.target.closest ? e.target.closest('button') : null;
+  var isTog = !!(btn && btn.classList && btn.classList.contains('qbinftog'));
+  if(btn && !grip && !isTog) return;             /* ⬆⬆ · ＋ · 🗑 버튼은 누르는 동작 그대로 */
+  var fid = fold.getAttribute('data-binfolder') || '';
+  if(!fid) return;
+  QFDRAG.fid = fid; QFDRAG.fold = fold; QFDRAG.over = ''; QFDRAG.overEl = null; QFDRAG.pos = '';
+  QFDRAG.x0 = e.clientX; QFDRAG.y0 = e.clientY; QFDRAG.lastX = e.clientX; QFDRAG.lastY = e.clientY;
+  if(grip){
+    qFDragStart();                               /* ↕ 손잡이는 기다리지 않고 바로 잡힌다 */
+  }else if(e.pointerType === 'mouse'){
+    QFDRAG.armedMouse = true;                    /* 마우스는 머리글(접기 버튼 포함)을 6px 넘게 끌면 시작 — 그냥 누르면 접기/펼치기 */
+  }else{
+    QFDRAG.timer = setTimeout(function(){ QFDRAG.timer = null; if(!QFDRAG.active) qFDragStart(); }, 350);   /* 터치는 0.35초 길게 */
+  }
+}, true);
+document.addEventListener('pointermove', function(e){
+  if(!QFDRAG.fid) return;
+  if(!QFDRAG.active){
+    var dx = Math.abs(e.clientX - QFDRAG.x0), dy = Math.abs(e.clientY - QFDRAG.y0);
+    if(QFDRAG.armedMouse){
+      if(dx > 6 || dy > 6){ QFDRAG.armedMouse = false; qFDragStart(); }
+      else return;
+    }else{
+      if(dx > 8 || dy > 8){ qFDragClear(); return; }   /* 스크롤하려는 손 — 롱프레스 취소 */
+      return;
+    }
+  }
+  if(!QFDRAG.moved){ QFDRAG.moved = true; toast('위아래 다른 폴더 위/아래에 놓으면 폴더 순서가 바뀌어요', 1800); }
+  QFDRAG.lastX = e.clientX; QFDRAG.lastY = e.clientY;
+  if(e.cancelable) e.preventDefault();
+  qFDragOver(e.clientX, e.clientY);
+}, {passive:false});
+document.addEventListener('touchmove', function(e){
+  if(QFDRAG.active && e.cancelable) e.preventDefault();
+}, {passive:false});
+document.addEventListener('pointerup', function(){
+  if(!QFDRAG.fid) return;
+  if(!QFDRAG.active){ qFDragClear(); return; }   /* 그냥 누르기 — 접기/펼치기 원래 동작 그대로 */
+  qFDragFinish(false);
+}, true);
+document.addEventListener('pointercancel', function(){ if(QFDRAG.fid || QFDRAG.active) qFDragFinish(true); }, true);
+window.addEventListener('blur', function(){ if(QFDRAG.fid || QFDRAG.active) qFDragFinish(true); });
+document.addEventListener('click', function(e){
+  if(!QFDRAG.suppress || Date.now() > QFDRAG.suppress) return;
+  var inHd = e.target && e.target.closest ? e.target.closest('#view-quest .qbinfhd') : null;
+  if(!inHd) return;
+  QFDRAG.suppress = 0;
   e.preventDefault(); e.stopPropagation();
 }, true);
 
@@ -4398,8 +4586,8 @@ async function qAct(act, el){
     QST.binFoldOpen[tf] = (el.getAttribute('aria-expanded') !== 'true');
     return renderQuest();
   }
-  /* #201 📋 폴더째 오늘의 미션으로 복사(⬆⬆) · #201 📁 칩 시트(bin-fpick)는 없앴다 — 폴더 옮기기는 드래그앤드롭 */
-  if(act === 'bin-fcopy'){ qBinFolderCopySheet(String(el.dataset.f || '')); return; }
+  /* #202 📋 폴더째 오늘의 미션으로 옮기기(⬆⬆) · #201 📁 칩 시트(bin-fpick)는 없앴다 — 폴더 옮기기는 드래그앤드롭 */
+  if(act === 'bin-fmove'){ qBinFolderMoveSheet(String(el.dataset.f || '')); return; }
   if(act === 'bin-fdel'){ qBinFolderDelete(String(el.dataset.f || '')); return; }
   if(act === 'bin-fadd-open'){ qBinFolderAddSheet(); return; }
   if(act === 'bin-del'){

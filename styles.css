@@ -2464,12 +2464,14 @@ body.bx-dragging,body.bx-dragging *{user-select:none !important;-webkit-user-sel
 #view-quest .qbinrow .qmiscol{margin-right:1px}
 /* #181 🎨 동그라미를 누르면 그 옆에 뜨는 6색 팔레트 — 크림색 알약.
    카드 안이 아니라 화면(body)에 fixed 로 붙여 카드 밖으로 떠도 잘리지 않고,
-   좌우는 6px 안으로 당겨 360px 화면에서도 가로로 넘치지 않는다. */
-.qcolpop{position:fixed;z-index:121;display:flex;align-items:center;gap:8px;padding:8px 11px 8px 12px;
-  background:#fffdf7;border:1px solid var(--line);border-radius:999px;
+   좌우는 6px 안으로 당겨 360px 화면에서도 가로로 넘치지 않는다.
+   #202 — 동그라미 아래에 영역 이름 한 단어(영어·학교·학원·집·보스·일반)를 9.5px 로 작게 — 알약 모서리를 둥글게 열어 둔다. */
+.qcolpop{position:fixed;z-index:121;display:flex;align-items:flex-start;gap:7px;padding:8px 10px 6px 11px;
+  background:#fffdf7;border:1px solid var(--line);border-radius:16px;
   box-shadow:0 12px 30px -14px rgba(40,30,10,.5),0 2px 6px rgba(40,30,10,.08);
   animation:cpopIn .12s ease;max-width:calc(100vw - 12px);box-sizing:border-box}
-.qcolpop .qcolpop-lab{flex:0 0 auto;font-size:10px;font-weight:800;color:var(--muted);letter-spacing:-.02em;white-space:nowrap}
+.qcolpop .qcolpop-lab{flex:0 0 auto;font-size:10px;font-weight:800;color:var(--muted);letter-spacing:-.02em;white-space:nowrap;padding-top:7px}
+.qcolpop .qcolpop-it{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:25px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .qcolpop .qcolpop-dot{flex:0 0 auto;position:relative;width:25px;height:25px;padding:0;border:0;border-radius:50%;
   background:var(--c,#6f4be8);cursor:pointer;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(120,100,60,.24);
   transition:transform .1s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
@@ -2479,6 +2481,8 @@ body.bx-dragging,body.bx-dragging *{user-select:none !important;-webkit-user-sel
 .qcolpop .qcolpop-dot.on::after{content:"✓";position:absolute;left:0;top:0;width:100%;height:100%;
   display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#fff;
   text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.qcolpop .qcolpop-area{font-size:9.5px;font-weight:800;line-height:1.05;letter-spacing:-.04em;color:#5a4a30;white-space:nowrap}
+.qcolpop .qcolpop-it.on .qcolpop-area{color:#3a2c14;font-weight:900}
 #view-quest .qmisrow .qmisline input.qin{flex:1 1 auto;min-width:58px}
 #view-quest .qmisline input.qnum{width:46px;flex:0 0 auto;padding:8px 4px;text-align:right}
 #view-quest .qmisck{flex:0 0 auto;width:30px;height:30px;padding:0;border:2px solid #d9cfbe;border-radius:10px;
@@ -2521,8 +2525,11 @@ body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior
 #view-quest .qbincard .qbindirty{color:#a35a00;font-weight:900;margin-top:4px}
 /* #200 📦 요일별 폴더 — 머리글은 폴더 색 띠·연한 배경·개수 알약으로 또렷하게 */
 #view-quest .qbinfolders{display:flex;flex-direction:column;gap:8px;margin-top:9px}
-#view-quest .qbinfolder{--fc:#8a7b68;--fbg:#f7f3ec;--fbd:#e4d9c6;transition:transform .12s}
-#view-quest .qbinfhd{display:flex;align-items:center;gap:4px;padding:4px 5px 4px 4px;border:1px solid var(--fbd);border-left:5px solid var(--fc);background:var(--fbg);border-radius:12px}
+#view-quest .qbinfolder{--fc:#8a7b68;--fbg:#f7f3ec;--fbd:#e4d9c6;transition:transform .12s;position:relative}
+/* #202 ↕ 폴더 순서 손잡이 — 머리글 왼쪽의 작은 손잡이를 잡고 위아래로 끌면 폴더 순서가 바뀐다 */
+#view-quest .qbinfgrip{flex:0 0 auto;width:20px;height:26px;padding:0;border:0;background:transparent;color:#b3956a;font:inherit;font-size:14px;font-weight:900;line-height:1;display:inline-grid;place-items:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#view-quest .qbinfgrip:active,#view-quest .qbinfolder.qbin-fdragging .qbinfgrip{cursor:grabbing;color:#c77f16}
+#view-quest .qbinfhd{display:flex;align-items:center;gap:4px;padding:4px 5px 4px 2px;border:1px solid var(--fbd);border-left:5px solid var(--fc);background:var(--fbg);border-radius:12px}
 #view-quest .qbinftog{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;background:none;border:0;padding:4px 3px 4px 5px;font:inherit;font-size:13px;font-weight:900;color:#3f3423;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
 #view-quest .qbinfname{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #view-quest .qbinfday{color:var(--ftc,#3f3423)}   /* #201 토·일 요일 이름 글씨 색(띠·배경·알약은 그대로) */
@@ -2532,7 +2539,14 @@ body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior
 #view-quest .qbinfic:active{transform:scale(.94)}
 #view-quest .qbinfadd{color:#2e7d55;border-color:#bfe0cc;background:#f4fbf7}
 #view-quest .qbinfdel{color:#b5483f;border-color:#f0c9c4;background:#fff7f6;font-size:11px}
-#view-quest .qbinfcopy{width:auto;min-width:28px;padding:0 4px;font-size:10.5px;letter-spacing:-.5px;color:#1f5fb8;border-color:#c6daf7;background:#eff5ff}
+#view-quest .qbinfmove{width:auto;min-width:28px;padding:0 4px;font-size:10.5px;letter-spacing:-.5px;color:#1f5fb8;border-color:#c6daf7;background:#eff5ff}
+/* #202 폴더 순서 끌기 — 들린 폴더 · 놓일 자리 삽입선(미션 끌기와 다른 표시) */
+body.qbind-fdragmode{-webkit-user-select:none;user-select:none;overscroll-behavior:contain}
+#view-quest .qbinfolder.qbin-fdragging > .qbinfhd{box-shadow:0 8px 18px rgba(120,80,20,.22),0 0 0 2px #e8a33c;opacity:.92;transform:scale(1.01)}
+#view-quest .qbinfolder.qbin-fdragging{opacity:.82}
+#view-quest .qbinfolder.qbin-fdrop-before::before,#view-quest .qbinfolder.qbin-fdrop-after::after{content:"";position:absolute;left:4px;right:4px;height:3px;border-radius:99px;background:#e08a1e;box-shadow:0 0 0 1.5px #fff;z-index:4;pointer-events:none}
+#view-quest .qbinfolder.qbin-fdrop-before::before{top:-5px}
+#view-quest .qbinfolder.qbin-fdrop-after::after{bottom:-5px}
 #view-quest .qbinfbody{margin-top:4px;padding:0 2px}
 #view-quest .qbinempty{font-size:11.5px;font-weight:800;color:#9a8a6f;padding:7px 6px;border:1px dashed var(--fbd);border-radius:10px;text-align:center;background:#fffdf9}
 #view-quest .qbinfolder.qbin-dropon .qbinfhd{box-shadow:0 0 0 2px var(--fc),0 6px 14px rgba(90,60,20,.16);transform:scale(1.015)}
