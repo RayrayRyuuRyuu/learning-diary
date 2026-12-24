@@ -4119,6 +4119,40 @@ function renderHeader(){
   document.title = (nm && CLOUD.session) ? nm+(gr?' ('+gr+')':'')+' · 학습 · 성장 다이어리' : '학습 · 성장 다이어리';
 }
 
+/* ────────────────────────────── 공휴일(빨간날) 데이터 ────────────────────────────── */
+/* #199 대한민국 법정 공휴일 · 대체공휴일 · 임시공휴일 · 선거일 (2022~2028)
+   출처 — 국가법령정보센터 「관공서의 공휴일에 관한 규정」(대통령령 제36290호, 2026-04-30 개정 · 2026-05-01 시행)
+        · 우주항공청·한국천문연구원 월력요항(2022~2027년도 공식 발표) · 2028년은 한국천문연구원 달력자료(2026-06-30 생성, 월력요항 발표 전)
+        · 인사혁신처 보도자료 「올해부터 노동절, 제헌절 공휴일로」(2026-04-28 국무회의 의결)
+   규칙 메모 —
+     · 2026년부터 노동절(5-1) · 제헌절(7-17)이 공휴일(대체공휴일도 적용)
+     · 2023년부터 부처님오신날 · 성탄절 대체공휴일 적용 → 2022-05-08 · 2022-12-25(일요일)은 대체 없음
+     · 신정(1-1) · 현충일(6-6) · 선거일은 주말과 겹쳐도 대체공휴일 없음
+     · 설날·추석 연휴는 일요일과 겹칠 때만 대체공휴일 · 토요일 겹침은 대체 없음(예: 2026-09-26)
+     · 임시공휴일 — 2023-10-02 · 2024-10-01(국군의 날) · 2025-01-27 · 2025-06-03(제21대 대통령선거, 궐위 선거로 임시공휴일 지정)
+     · 2026-12-24 기준 2026년에 따로 지정된 임시공휴일은 없음 · 2028년 4-12 국회의원선거일은 달력자료의 예정일 */
+var KR_HOLIDAYS = (function(){
+  var src = {
+    2022: ['01-01 신정','01-31 설날 연휴','02-01 설날','02-02 설날 연휴','03-01 삼일절','03-09 대통령선거일','05-05 어린이날','05-08 부처님오신날','06-01 지방선거일','06-06 현충일','08-15 광복절','09-09 추석 연휴','09-10 추석','09-11 추석 연휴','09-12 추석 대체공휴일','10-03 개천절','10-09 한글날','10-10 한글날 대체공휴일','12-25 성탄절'],
+    2023: ['01-01 신정','01-21 설날 연휴','01-22 설날','01-23 설날 연휴','01-24 설날 대체공휴일','03-01 삼일절','05-05 어린이날','05-27 부처님오신날','05-29 부처님오신날 대체공휴일','06-06 현충일','08-15 광복절','09-28 추석 연휴','09-29 추석','09-30 추석 연휴','10-02 임시공휴일','10-03 개천절','10-09 한글날','12-25 성탄절'],
+    2024: ['01-01 신정','02-09 설날 연휴','02-10 설날','02-11 설날 연휴','02-12 설날 대체공휴일','03-01 삼일절','04-10 국회의원선거일','05-05 어린이날','05-06 어린이날 대체공휴일','05-15 부처님오신날','06-06 현충일','08-15 광복절','09-16 추석 연휴','09-17 추석','09-18 추석 연휴','10-01 국군의 날 임시공휴일','10-03 개천절','10-09 한글날','12-25 성탄절'],
+    2025: ['01-01 신정','01-27 임시공휴일','01-28 설날 연휴','01-29 설날','01-30 설날 연휴','03-01 삼일절','03-03 삼일절 대체공휴일','05-05 어린이날·부처님오신날','05-06 부처님오신날 대체공휴일','06-03 대통령선거일','06-06 현충일','08-15 광복절','10-03 개천절','10-05 추석 연휴','10-06 추석','10-07 추석 연휴','10-08 추석 대체공휴일','10-09 한글날','12-25 성탄절'],
+    2026: ['01-01 신정','02-16 설날 연휴','02-17 설날','02-18 설날 연휴','03-01 삼일절','03-02 삼일절 대체공휴일','05-01 노동절','05-05 어린이날','05-24 부처님오신날','05-25 부처님오신날 대체공휴일','06-03 지방선거일','06-06 현충일','07-17 제헌절','08-15 광복절','08-17 광복절 대체공휴일','09-24 추석 연휴','09-25 추석','09-26 추석 연휴','10-03 개천절','10-05 개천절 대체공휴일','10-09 한글날','12-25 성탄절'],
+    2027: ['01-01 신정','02-06 설날 연휴','02-07 설날','02-08 설날 연휴','02-09 설날 대체공휴일','03-01 삼일절','05-01 노동절','05-03 노동절 대체공휴일','05-05 어린이날','05-13 부처님오신날','06-06 현충일','07-17 제헌절','07-19 제헌절 대체공휴일','08-15 광복절','08-16 광복절 대체공휴일','09-14 추석 연휴','09-15 추석','09-16 추석 연휴','10-03 개천절','10-04 개천절 대체공휴일','10-09 한글날','10-11 한글날 대체공휴일','12-25 성탄절','12-27 성탄절 대체공휴일'],
+    2028: ['01-01 신정','01-26 설날 연휴','01-27 설날','01-28 설날 연휴','03-01 삼일절','04-12 국회의원선거일','05-01 노동절','05-02 부처님오신날','05-05 어린이날','06-06 현충일','07-17 제헌절','08-15 광복절','10-02 추석 연휴','10-03 추석·개천절','10-04 추석 연휴','10-05 개천절·추석 대체공휴일','10-09 한글날','12-25 성탄절']
+  };
+  var map = {};
+  Object.keys(src).forEach(function(y){
+    src[y].forEach(function(item){
+      var i = item.indexOf(' ');
+      map[y+'-'+item.slice(0,i)] = item.slice(i+1);
+    });
+  });
+  return map;
+})();
+/* 날짜(YYYY-MM-DD)의 공휴일 이름 — 공휴일이 아니면 '' */
+function holidayName(ds){ return KR_HOLIDAYS[ds] || ''; }
+
 /* ────────────────────────────── render: calendar ────────────────────────────── */
 function renderCalendar(){
   var t=parseYmd(selected);
@@ -4140,12 +4174,14 @@ function renderCalendar(){
     var dow=d.getDay();
     var cls='cal-cell';
     if(!inMonth) cls+=' out';
+    var hol=holidayName(ds), rec=dayHasRecord(ds);
     if(dow===0) cls+=' sun';
     if(dow===6) cls+=' sat';
-    if(dayHasRecord(ds)) cls+=' has';
+    if(hol) cls+=' hol';
+    if(rec) cls+=' has';
     if(ds===today) cls+=' today';
     if(ds===selected) cls+=' sel';
-    cells.push('<button class="'+cls+'" data-date="'+ds+'" aria-label="'+fmtFull(ds)+(dayHasRecord(ds)?' 기록 있음':'')+'"><span class="num">'+d.getDate()+'</span></button>');
+    cells.push('<button class="'+cls+'" data-date="'+ds+'"'+(hol?' title="'+esc(hol)+'"':'')+' aria-label="'+esc(fmtFull(ds)+(hol?' · '+hol:'')+(rec?' · 기록 있음':''))+'"><span class="num">'+d.getDate()+'</span></button>');
   }
   $('calGrid').innerHTML=cells.join('');
   var collapsed=!!state.settings.calCollapsed;
@@ -4178,13 +4214,15 @@ function miniCalHTML(){
     else if(offset>=daysInMonth){ d=new Date(viewY, viewM+1, offset-daysInMonth+1); inMonth=false; }
     else d=new Date(viewY, viewM, offset+1);
     var ds=ymd(d), dow=d.getDay(), cls='mc-c';
+    var hol=holidayName(ds), rec=dayHasRecord(ds);
     if(!inMonth) cls+=' out';
     if(dow===0) cls+=' sun';
     if(dow===6) cls+=' sat';
-    if(dayHasRecord(ds)) cls+=' has';
+    if(hol) cls+=' hol';
+    if(rec) cls+=' has';
     if(ds===today) cls+=' today';
     if(ds===selected) cls+=' sel';
-    cells.push('<button class="'+cls+'" type="button" data-mcdate="'+ds+'" aria-label="'+fmtFull(ds)+(dayHasRecord(ds)?' 기록 있음':'')+'">'+d.getDate()+'</button>');
+    cells.push('<button class="'+cls+'" type="button" data-mcdate="'+ds+'"'+(hol?' title="'+esc(hol)+'"':'')+' aria-label="'+esc(fmtFull(ds)+(hol?' · '+hol:'')+(rec?' · 기록 있음':''))+'">'+d.getDate()+'</button>');
   }
   return head+'<div class="mc-grid">'+cells.join('')+'</div>';
 }
@@ -4203,9 +4241,10 @@ function setHTMLIfChanged(el, html){
 function pcSideDatebarHTML(){
   var draft=(current && current.isDraft)? '<span class="badge">임시저장본</span>' : '';
   var st=dayStarred(selected);
+  var hnm=holidayName(selected);   /* #199 PC 사이드바 날짜 이동 바 — 공휴일이면 날짜 빨강 + hover 이름 */
   return '<button class="wt-today" type="button" data-pctoday>오늘로</button>'
     +'<button class="dnav" type="button" data-pcprev aria-label="전날">‹</button>'
-    +'<span class="pcs-dt"><b>'+fmtMD(selected)+'</b><span class="wd">('+DOW[parseYmd(selected).getDay()]+')</span></span>'
+    +'<span class="pcs-dt"><b'+(hnm?' class="hol-b" title="'+esc(hnm)+'"':'')+'>'+fmtMD(selected)+'</b><span class="wd">('+DOW[parseYmd(selected).getDay()]+')</span></span>'
     +'<button class="dnav" type="button" data-pcnext aria-label="다음날">›</button>'
     +'<button class="dnav pcs-star'+(st?' on':'')+'" type="button" data-pcstar aria-pressed="'+(st?'true':'false')+'" aria-label="이 날 하이라이트" title="⭐ 이 날 하이라이트">⭐</button>'
     +draft;
@@ -4916,6 +4955,8 @@ function updateWtInfo(){
 function renderWrite(){
   $('writeDate').textContent=fmtMD(selected);
   $('writeWeekday').textContent='('+DOW[parseYmd(selected).getDay()]+')';
+  var whEl=$('writeHoliday'), whTxt=holidayName(selected);
+  if(whEl){ whEl.hidden=!whTxt; whEl.textContent=whTxt; whEl.title=whTxt; }
   var wstar=$('wtStar');
   if(wstar){
     var on=dayStarred(selected);
@@ -6088,7 +6129,10 @@ function syncVtFold(){
     btn.title=active? '검색·기간·영역·⭐ 필터가 켜져 있어요' : '검색·기간·⭐ 하이라이트·복사 / PDF';
   }
   var dt=$('rvTopDate');
-  if(dt) dt.textContent=fmtFull(selected);
+  if(dt){
+    var hn=holidayName(selected);
+    dt.innerHTML=esc(fmtFull(selected))+(hn?' <span class="hol-tag" title="'+esc(hn)+'">'+esc(hn)+'</span>':'');
+  }
   syncReadStarBtn();
   syncReadToolsPlacement();
 }

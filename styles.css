@@ -183,6 +183,16 @@ main{padding:12px 13px 8px;display:flex;flex-direction:column;gap:12px}
   width:3px;height:3px;border-radius:50%;background:var(--amber);opacity:.9;
 }
 .cal-cell.sel .dot{background:#fff}
+/* ══════════ #199 빨간날(대한민국 공휴일) — 달력 숫자 빨간색 · 날짜 옆 이름표 ══════════ */
+.cal-cell.hol .num{color:#d92d20;font-weight:800}
+.cal-cell.has.hol .num{background:var(--sun);color:#a3211a}
+.cal-cell.sel.hol .num{background:linear-gradient(160deg,#3f9db1,#236f80);color:#fff}
+.cal-cell.sel.hol .dot{background:#fff}
+.legend .lg-hol{width:auto;height:auto;border-radius:0;background:none;color:#d92d20;font-size:9.5px;font-weight:900;font-style:normal;line-height:1;letter-spacing:-.04em}
+.hol-tag{display:inline-block;max-width:14em;padding:1px 6px;border-radius:999px;background:#fdecea;color:#c0281f;font-size:10px;font-weight:900;letter-spacing:-.02em;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;flex:0 1 auto;min-width:0}
+.wt-datebar .hol-tag{font-size:9.5px;padding:0 5px}
+#view-read .rv-head-row b .hol-tag{font-size:10px;margin-left:2px}
+.pcs-dt b.hol-b{color:#c0281f}
 .cal-foot{
   display:flex;align-items:center;gap:8px;padding:4px 2px 0;margin-top:2px;
   border-top:1px dashed var(--line);font-size:10px;font-weight:700;color:var(--muted);
@@ -1273,6 +1283,9 @@ body.kb-open .actionbar{bottom:var(--kb,0px)}
 .mc-c.today{box-shadow:inset 0 0 0 1.5px var(--teal-2)}
 .mc-c.sel{background:linear-gradient(160deg,#3f9db1,#236f80);color:#fff;box-shadow:none}
 .mc-c:active{transform:scale(.92)}
+.mc-c.hol{color:#d92d20;font-weight:900}
+.mc-c.has.hol{background:var(--sun);color:#a3211a}
+.mc-c.sel.hol{background:linear-gradient(160deg,#3f9db1,#236f80);color:#fff}
 .vt-right{display:flex;flex-direction:column;gap:5px;min-width:0}
 .vt-right .search-box{height:30px;border-radius:9px;padding:0 8px;overflow:hidden;gap:5px}
 .vt-right .search-box input{font-size:12px;min-width:0;flex:1 1 0;width:100%}
