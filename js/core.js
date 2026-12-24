@@ -1530,6 +1530,7 @@ var QST = {state:null, rev:0, at:0, err:'', busy:false, misBusy:false, draftMiss
   mutSeq:0,   /* #198 낙관적 반영이 일어날 때마다 +1 — 뒤늦은 서버 응답이 최신 화면을 덮지 않게 */
   misOrder:null, justPaid:[],   /* #165 ↑↓ 로 바꾼 순서(저장 전) · 이번에 확인한 미션(편지함에 ↩️ 바로 보이게) */
   binDrafts:[], binDirty:false,   /* #166 📦 미션 임시보관함 — 저장 전 새 줄 · 저장 안 된 변경 */
+  binFoldOv:{}, binFoldEdit:null, binFoldOpen:{}, binMigBusy:false,   /* #200 📦 요일별 폴더 — 저장 전 옮긴 위치 · 폴더 추가/삭제 · 접기 상태 · 마이그레이션 */
   colorOv:{}, binColOv:{},   /* #180 🎨 미션별 6색 — 아직 저장 전에 고른 색(서버 값을 다시 받아도 지킨다) */
   lifeBusy:false,   /* #175 🌿 생활 루틴 확인 처리 중 */
   rpHintBusy:false, /* #192 💡 Reading Planet 한글 힌트 스위치 저장 중 */
@@ -1550,6 +1551,7 @@ function qResetMem(){
     QST.mutSeq = 0;   /* #198 뒤늦은 서버 응답 채택 방지 */
     QST.misBusy = false; QST.draftMissions = []; QST.draftVals = {}; QST.misDirty = false;
     QST.misOrder = null; QST.justPaid = []; QST.binDrafts = []; QST.binDirty = false;
+    QST.binFoldOv = {}; QST.binFoldEdit = null; QST.binFoldOpen = {}; QST.binMigBusy = false;   /* #200 */
     QST.colorOv = {}; QST.binColOv = {}; QST.lifeBusy = false; QST.rpHintBusy = false;
     QST.mealPick = {}; QST.misUn = {}; QST.noKeep = false; QST.affTheme = 0; QST.affPick = '';
     QST.open.mis = true; QST.open.hist = false; QST.open.deck = false; QST.open.bin = false;   /* #195 기본 펼침 */

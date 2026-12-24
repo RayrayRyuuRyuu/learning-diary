@@ -2518,12 +2518,53 @@ body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior
 #view-quest .qcard.qbincard{border-left:5px solid #8a6a35;border-color:#e8dcc2;background:#fffdf7}
 #view-quest .qbincard .qfold{font-size:14px;color:#6f5320}
 #view-quest .qbincard .qsub,#view-quest .qbincard .qhint,#view-quest .qbincard .qhint2{color:#7a6234}
-#view-quest .qbinrow{display:flex;align-items:center;gap:5px;padding:3px 0}
+#view-quest .qbincard .qbindirty{color:#a35a00;font-weight:900;margin-top:4px}
+/* #200 📦 요일별 폴더 — 머리글은 폴더 색 띠·연한 배경·개수 알약으로 또렷하게 */
+#view-quest .qbinfolders{display:flex;flex-direction:column;gap:8px;margin-top:9px}
+#view-quest .qbinfolder{--fc:#8a7b68;--fbg:#f7f3ec;--fbd:#e4d9c6}
+#view-quest .qbinfhd{display:flex;align-items:center;gap:4px;padding:4px 5px 4px 4px;border:1px solid var(--fbd);border-left:5px solid var(--fc);background:var(--fbg);border-radius:12px}
+#view-quest .qbinftog{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;background:none;border:0;padding:4px 3px 4px 5px;font:inherit;font-size:13px;font-weight:900;color:#3f3423;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
+#view-quest .qbinfname{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-quest .qbinfn{flex:0 0 auto;display:inline-block;background:var(--fc);color:#fff;font-size:10.5px;font-weight:900;border-radius:99px;padding:1px 6px;line-height:1.35;letter-spacing:0}
+#view-quest .qbinfarr{flex:0 0 auto;font-size:11px;color:#6b5a3c}
+#view-quest .qbinfic{flex:0 0 auto;width:26px;height:26px;padding:0;border:1px solid var(--fbd);border-radius:8px;background:#fff;color:#6b5a3c;font:inherit;font-size:12px;font-weight:900;line-height:1;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#view-quest .qbinfic:active{transform:scale(.94)}
+#view-quest .qbinfadd{color:#2e7d55;border-color:#bfe0cc;background:#f4fbf7}
+#view-quest .qbinfdel{color:#b5483f;border-color:#f0c9c4;background:#fff7f6;font-size:11px}
+#view-quest .qbinfbody{margin-top:4px;padding:0 2px}
+#view-quest .qbinempty{font-size:11.5px;font-weight:800;color:#9a8a6f;padding:7px 6px;border:1px dashed var(--fbd);border-radius:10px;text-align:center;background:#fffdf9}
+#view-quest .qbinfolder.qbin-dropon .qbinfhd{box-shadow:0 0 0 2px var(--fc);transform:scale(1.01)}
+#view-quest .qbinrow{display:flex;flex-direction:column;gap:4px;padding:5px 0}
 #view-quest .qbinrow + .qbinrow{border-top:1px dashed #eee3cc}
+#view-quest .qbinline{display:flex;align-items:center;gap:5px}
+#view-quest .qbinline2{display:flex;align-items:center;gap:6px}
 #view-quest .qbinrow input.qin{flex:1 1 auto;min-width:52px}
 #view-quest .qbinrow input.qnum{width:50px;flex:0 0 auto;padding:8px 5px;text-align:right}
 #view-quest .qbinrow .qbtn{flex:0 0 auto}
-#view-quest .qbinrow.qbindraft{background:#fffaf0;border:1px dashed #efc98a;border-radius:10px;padding:4px 6px;margin:3px 0}
+#view-quest .qbinrow.qbindraft{background:#fffaf0;border:1px dashed #efc98a;border-radius:10px;padding:5px 6px;margin:3px 0}
+#view-quest .qbinrow.qbin-dragging{opacity:.55;background:#fff8ec;border-radius:10px}
+#view-quest .qbinfoldbtn{flex:0 1 auto;display:inline-flex;align-items:center;gap:3px;border:1px solid var(--fbd);background:var(--fbg);color:#5b4a2e;border-radius:99px;padding:4px 9px;font:inherit;font-size:11px;font-weight:900;cursor:pointer;line-height:1.25;white-space:nowrap;touch-action:none;-webkit-tap-highlight-color:transparent;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#view-quest .qbinfoldbtn:active{transform:scale(.96)}
+#view-quest .qbinfoldbtn .car{font-size:9px;opacity:.7;margin-left:1px}
+#view-quest .qbin-grow{flex:1 1 auto}
+/* 넓은 화면(PC)에서는 한 줄로 더 알차게 — 제목·점수·✕ 옆에 📁 폴더칩·⬆ 오늘로 */
+@media (min-width:1000px){
+  #view-quest .qbinrow{flex-direction:row;align-items:center;flex-wrap:nowrap}
+  #view-quest .qbinline{flex:1 1 auto;min-width:0}
+  #view-quest .qbinline2{flex:0 0 auto}
+  #view-quest .qbin-grow{display:none}
+}
+/* #200 폴더 고르기 · 폴더 추가 시트 */
+.qbinpick-title{font-size:14.5px;font-weight:900;color:var(--ink);line-height:1.35;word-break:break-word}
+.qbinpick-sub{font-size:11.5px;font-weight:800;color:var(--muted);margin-top:3px;line-height:1.4}
+.qbinpick-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.qbinpick-chip{border:1.5px solid var(--fbd,#e4d9c6);background:var(--fbg,#f7f3ec);color:#4a3a22;border-radius:99px;padding:8px 13px;font:inherit;font-size:13px;font-weight:900;cursor:pointer;line-height:1.2;-webkit-tap-highlight-color:transparent}
+.qbinpick-chip.on{border-color:var(--fc,#8a7b68);box-shadow:0 0 0 2px var(--fc,#8a7b68) inset}
+.qbinpick-chip:active{transform:scale(.97)}
+.qbinpick-foot{margin-top:11px}
+.qbinfaddin{margin-top:8px;font-size:14.5px;font-weight:700;padding:10px 11px}
+.qbinpick-sugg{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.qbinpick-sg{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;color:var(--ink-2);cursor:pointer}
 #view-quest .qbin-prev{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 #view-quest .qbin-prev span{font-size:11.5px;font-weight:800;color:#6f5320;background:#fff;border:1px solid #eadfc6;border-radius:99px;padding:2px 8px}
 /* ══ #175 🌿 매일 생활 루틴 확인 · 🌙 취침 기록 ══ */
