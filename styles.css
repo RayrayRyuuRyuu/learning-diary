@@ -1083,7 +1083,8 @@ body.kb-open .actionbar{bottom:var(--kb,0px)}
   .read-sec .txt{font-size:9.6pt;line-height:1.55;color:#1b1b1b !important}
   .read-sec .txt a{color:#1b1b1b !important;text-decoration:underline}
   .private-tag{background:transparent !important;border:1px solid #c9c4b6;color:#666 !important;font-size:7.5pt}
-  /* #203 사진 — 인쇄(PDF)에서는 2열 그리드. 한 장이 A4 한 쪽을 다 차지하지 않게 높이 상한(64mm — 백업 PDF build_pdf.py 와 같은 크기)과
+  /* #203 사진 — 인쇄(PDF)에서는 2열 그리드. #204 높이 상한을 64mm → 120mm 로 키워 세로 사진(0.75 등)이 2열 칸 폭(약 89mm)을
+     거의 꽉 채우게 한다(0.75 비율 = 약 89×119mm, 0.68 = 약 82×120mm). 가로 사진은 칸 폭을 이미 채우므로 그대로.
      object-fit:contain(원본 비율 유지·자르지 않음). 카드·줄이 쪽 경계에서 반으로 잘리지 않게 break-inside:avoid */
   #printArea .photo-grid{
     display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;
@@ -1099,14 +1100,14 @@ body.kb-open .actionbar{bottom:var(--kb,0px)}
   #printArea .photo-grid img,
   #printArea .read-sec .txt .photo-grid .txt-photo img{
     display:block !important;width:auto !important;height:auto !important;
-    max-width:100% !important;max-height:64mm !important;
+    max-width:100% !important;max-height:120mm !important;
     object-fit:contain !important;object-position:center !important;margin:0 auto !important;
     border:1px solid #e3ded1 !important;background:#fff !important;
   }
   #printArea .read-sec .txt .photo-grid .txt-photo{margin:0 !important;width:100% !important;max-width:none !important}
   #printArea .read-sec.has-photos{break-inside:auto !important;page-break-inside:auto !important}
   #printArea .read-sec .rh{break-after:avoid;page-break-after:avoid}
-  /* 본문 속 한 장짜리 큰 사진도 같은 높이 상한 — 쪽 전체를 차지하지 않는다 */
+  /* 본문 속 한 장짜리 큰 사진도 같은 높이 상한(120mm) — 쪽 전체를 차지하지 않는다 */
   #printArea .read-sec .txt .txt-photo{
     display:block !important;width:auto !important;max-width:100% !important;margin:2mm auto 2.5mm !important;
     padding:0 !important;border:0 !important;background:transparent !important;box-shadow:none !important;
@@ -1114,7 +1115,7 @@ body.kb-open .actionbar{bottom:var(--kb,0px)}
   }
   #printArea .read-sec .txt .txt-photo img{
     display:block !important;width:auto !important;height:auto !important;max-width:100% !important;
-    max-height:64mm !important;object-fit:contain !important;margin:0 auto !important;
+    max-height:120mm !important;object-fit:contain !important;margin:0 auto !important;
     border:1px solid #e3ded1 !important;background:#fff !important;
   }
   /* 썸네일(책 표지·영화 포스터·유튜브)은 인쇄에서도 작게 나란히 — 비율·크기 그대로 */
