@@ -1055,78 +1055,75 @@ body.kb-open .actionbar{bottom:var(--kb,0px)}
   #printArea .pa-title{font-size:16pt;font-weight:900;letter-spacing:-.02em;margin:0;color:#141414;line-height:1.3}
   #printArea .pa-sub{font-size:8.5pt;color:#555;margin-top:1mm}
 
-  /* 날짜 블록 */
-  #printArea .pa-day{margin:0 0 4mm;break-inside:auto}
+  /* 날짜 블록 — 백업 PDF(build_pdf.py)와 같은 민트 머리글 */
+  #printArea .pa-day{margin:0 0 4.5mm;break-inside:auto}
   #printArea .rv-day{display:block !important}
   #printArea .rv-day-head{
-    display:flex;align-items:center;gap:3mm;background:#e9f7fa !important;
-    border:1px solid #b0dfeb !important;border-radius:1.5mm;padding:1.6mm 2.6mm;margin:0 0 2mm;
-    break-after:avoid;page-break-after:avoid;
+    display:flex;align-items:center;gap:3mm;background:#e9f6f3 !important;
+    border:1px solid #9ad2ca !important;border-radius:1.5mm;padding:1.5mm 2.6mm;margin:0 0 2mm;
+    break-inside:avoid;break-after:avoid;page-break-after:avoid;
   }
-  #printArea .rv-day-date{flex:1;min-width:0;font-size:11pt;font-weight:900;color:#1b5f6f;white-space:normal}
+  #printArea .rv-day-date{flex:1;min-width:0;font-size:10.6pt;font-weight:900;color:#0d4f47;white-space:normal}
   #printArea .rv-day-sub{
-    flex:0 0 auto;font-size:8.5pt;font-weight:800;color:#1f6b7c;
-    background:#fff;border:1px solid #c9e9f1;border-radius:1mm;padding:.5mm 2mm;white-space:nowrap;
+    flex:0 0 auto;font-size:8.4pt;font-weight:800;color:#0b5f59;
+    background:#fff;border:1px solid #b7ddd6;border-radius:1mm;padding:.3mm 2mm;white-space:nowrap;
   }
 
   /* 영역 카드 — 화면의 .read-sec을 그대로 인쇄한다 */
   .read-sec{
-    border:1px solid #e2d7c9 !important;border-radius:2mm !important;background:#fff !important;
+    border:1px solid #ddd8cb !important;border-radius:1.6mm !important;background:#fff !important;
     margin:0 0 2mm !important;break-inside:avoid;page-break-inside:avoid;
   }
-  .read-sec .rh{background:#f6f1e8 !important;border-bottom:1px solid #dbe6f2 !important;padding:1.8mm 3mm !important}
-  .read-sec .rh .nm{font-size:10.5pt;color:#141414 !important}
-  .read-sec .rh .nm .pre{color:#6b7a8d !important;font-size:8.5pt}
-  .read-sec .rh .tm{background:#eaf3f3 !important;color:#1f6b7c !important;font-size:8.5pt;padding:.8mm 2mm !important;border-radius:1.5mm}
+  .read-sec .rh{background:#f5f3ec !important;border-bottom:1px solid #e5e0d3 !important;padding:1.4mm 2.6mm !important}
+  .read-sec .rh .nm{font-size:9.8pt;color:#141414 !important}
+  .read-sec .rh .nm .pre{color:#6b7a8d !important;font-size:8.4pt}
+  .read-sec .rh .tm{background:#eaf1ee !important;color:#0b5f59 !important;font-size:8.2pt;padding:.4mm 1.8mm !important;border-radius:1mm}
   .read-sec .rh .tm.none{background:#f5efe6 !important;color:#6f6f68 !important}
-  .read-sec .body{padding:2.2mm 3mm 2.6mm !important}
-  .read-sec .txt{font-size:10pt;line-height:1.62;color:#1b1b1b !important}
+  .read-sec .body{padding:1.9mm 2.6mm 2.2mm !important}
+  .read-sec .txt{font-size:9.6pt;line-height:1.55;color:#1b1b1b !important}
   .read-sec .txt a{color:#1b1b1b !important;text-decoration:underline}
   .private-tag{background:transparent !important;border:1px solid #c9c4b6;color:#666 !important;font-size:7.5pt}
-  /* 사진은 인쇄에서도 한 장씩 아래로 쌓아 크게 — 글씨가 읽히도록 */
-  .photo-grid{display:flex !important;flex-direction:column !important;gap:2.5mm !important;margin-top:2mm !important}
-  .photo-grid button{
-    display:block !important;width:100% !important;aspect-ratio:auto !important;
-    background:#fff !important;border:1px solid #e8ded1;
-    border-radius:1.5mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;
+  /* #203 사진 — 인쇄(PDF)에서는 2열 그리드. 한 장이 A4 한 쪽을 다 차지하지 않게 높이 상한(64mm — 백업 PDF build_pdf.py 와 같은 크기)과
+     object-fit:contain(원본 비율 유지·자르지 않음). 카드·줄이 쪽 경계에서 반으로 잘리지 않게 break-inside:avoid */
+  #printArea .photo-grid{
+    display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    align-items:start;gap:2.2mm !important;margin:2mm 0 1.2mm !important;
   }
-  .photo-grid img{
-    display:block !important;width:auto !important;height:auto !important;max-width:100% !important;
-    max-height:205mm !important;object-fit:contain !important;margin:0 auto;
-  }
-  /* #93 📌 그리드 고정을 켠 영역만 인쇄에서도 그리드를 유지한다(나머지는 위 규칙대로 1열 큰 사진) */
-  #printArea .read-sec.pg-pin .photo-grid.pgg{
-    display:grid !important;grid-template-columns:repeat(6,1fr) !important;gap:1.6mm !important;margin-top:2mm !important;
-  }
-  #printArea .read-sec.pg-pin .photo-grid.pgg button{
-    display:block !important;width:100% !important;aspect-ratio:auto !important;height:40mm;
-    overflow:hidden !important;border-radius:1mm !important;break-inside:avoid;page-break-inside:avoid;
-  }
-  #printArea .read-sec.pg-pin .photo-grid.pgg button[data-span="3"]{height:56mm}
-  #printArea .read-sec.pg-pin .photo-grid.pgg button[data-span="6"]{height:70mm}
-  #printArea .read-sec.pg-pin .photo-grid.pgg img{
-    display:block !important;width:100% !important;height:100% !important;max-height:none !important;
-    object-fit:cover !important;object-position:center 20% !important;margin:0 !important;
-  }
-  /* #99 글 속 그리드도 고정 인쇄에서 같은 모양으로 */
-  #printArea .read-sec.pg-pin .photo-grid.pgg .txt-photo{margin:0 !important;border-radius:1mm !important}
-  .read-sec.has-photos{break-inside:auto !important;page-break-inside:auto !important}
-  .read-sec .txt .txt-photo{
-    display:block !important;width:100% !important;margin:2mm 0 2.5mm !important;
-    border:1px solid #e8ded1 !important;border-radius:1.5mm !important;box-shadow:none !important;
+  #printArea .photo-grid button{
+    display:block !important;width:100% !important;height:auto !important;min-width:0 !important;
+    aspect-ratio:auto !important;grid-column:auto !important;margin:0 !important;padding:0 !important;
+    background:#fff !important;border:0 !important;box-shadow:none !important;overflow:visible !important;
     break-inside:avoid;page-break-inside:avoid;
   }
-  .read-sec .txt .txt-photo img{
-    display:block !important;width:auto !important;height:auto !important;max-width:100% !important;
-    max-height:205mm !important;object-fit:contain !important;margin:0 auto;
+  #printArea .photo-grid button:only-child{grid-column:1 / -1 !important}
+  #printArea .photo-grid img,
+  #printArea .read-sec .txt .photo-grid .txt-photo img{
+    display:block !important;width:auto !important;height:auto !important;
+    max-width:100% !important;max-height:64mm !important;
+    object-fit:contain !important;object-position:center !important;margin:0 auto !important;
+    border:1px solid #e3ded1 !important;background:#fff !important;
   }
-  /* 썸네일은 인쇄에서도 작게 나란히 */
-  .read-sec .txt .txt-thumbs{display:flex !important;flex-wrap:wrap !important;gap:2mm !important;margin:2mm 0 !important}
-  .read-sec .txt .txt-thumbs .txt-photo{width:20mm !important;margin:0 !important;border-radius:1mm !important}
-  .read-sec .txt .txt-thumbs .txt-photo img{width:100% !important;max-height:none !important;margin:0 !important}
-  .photo-thumbs{display:flex !important;flex-wrap:wrap !important;gap:2mm !important;margin-top:2mm !important}
-  .photo-thumbs button{width:20mm !important;border-radius:1mm !important}
-  .photo-thumbs button img{width:100% !important;max-height:none !important;margin:0 !important}
+  #printArea .read-sec .txt .photo-grid .txt-photo{margin:0 !important;width:100% !important;max-width:none !important}
+  #printArea .read-sec.has-photos{break-inside:auto !important;page-break-inside:auto !important}
+  #printArea .read-sec .rh{break-after:avoid;page-break-after:avoid}
+  /* 본문 속 한 장짜리 큰 사진도 같은 높이 상한 — 쪽 전체를 차지하지 않는다 */
+  #printArea .read-sec .txt .txt-photo{
+    display:block !important;width:auto !important;max-width:100% !important;margin:2mm auto 2.5mm !important;
+    padding:0 !important;border:0 !important;background:transparent !important;box-shadow:none !important;
+    break-inside:avoid;page-break-inside:avoid;
+  }
+  #printArea .read-sec .txt .txt-photo img{
+    display:block !important;width:auto !important;height:auto !important;max-width:100% !important;
+    max-height:64mm !important;object-fit:contain !important;margin:0 auto !important;
+    border:1px solid #e3ded1 !important;background:#fff !important;
+  }
+  /* 썸네일(책 표지·영화 포스터·유튜브)은 인쇄에서도 작게 나란히 — 비율·크기 그대로 */
+  #printArea .read-sec .txt .txt-thumbs{display:flex !important;flex-wrap:wrap !important;gap:2mm !important;margin:2mm 0 !important}
+  #printArea .read-sec .txt .txt-thumbs .txt-photo{width:20mm !important;max-width:none !important;margin:0 !important;border:0 !important;background:transparent !important}
+  #printArea .read-sec .txt .txt-thumbs .txt-photo img{width:100% !important;max-height:none !important;margin:0 !important;border:1px solid #e3ded1 !important}
+  #printArea .photo-thumbs{display:flex !important;flex-wrap:wrap !important;gap:2mm !important;margin-top:2mm !important}
+  #printArea .photo-thumbs button{display:block !important;width:20mm !important;height:auto !important;aspect-ratio:auto !important;margin:0 !important;padding:0 !important;border:0 !important;background:transparent !important}
+  #printArea .photo-thumbs button img{display:block !important;width:100% !important;height:auto !important;max-height:none !important;margin:0 !important;border:1px solid #e3ded1 !important}
   /* #50 인쇄에서도 체크박스 모양 그대로 */
   .cb-g{border-color:#5b6d76 !important;background:#fff !important}
   .cb-g[data-v="1"]{background:#2b8396 !important;border-color:#2b8396 !important}
