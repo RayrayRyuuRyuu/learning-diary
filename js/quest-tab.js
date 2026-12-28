@@ -1687,6 +1687,7 @@ function qBinSetFolder(id, fid){
   QST.binDirty = true;
   QST.binFoldOpen = QST.binFoldOpen || {};
   QST.binFoldOpen[fid] = true;   /* 옮긴 폴더는 펼쳐서 확인되게 */
+  qBinUiWrite();   /* #205 펼쳐진 상태도 최근에 본 상태로 기억 */
   renderQuest();
   toast('📁 ‘' + (title || '미션') + '’ → ' + qBinFolderById(fid).name + ' 폴더로 옮겼어요 · 저장을 누르면 남아요', 2600);
 }
@@ -1885,6 +1886,7 @@ function qBinFolderAddSheet(){
       closeSheet(true);
       QST.binFoldOpen = QST.binFoldOpen || {};
       QST.binFoldOpen[nf.id] = true;
+      qBinUiWrite();   /* #205 새 폴더가 펼쳐진 상태를 기억 */
       renderQuest();
       toast('📂 ‘' + name + '’ 폴더를 만들었어요 · 저장을 누르면 남아요', 2600);
     }
@@ -1900,11 +1902,44 @@ function qBinFolderAddSheet(){
     }
   }, 'binfadd');
 }
-var qBinDrawn = false;   /* 열려 있는 동안만 접힘 기본값 계산에 쓴다 */
+/* #205 (2026-12-28) 📦 미션 임시보관함 접힘 상태 기억 — “이거 기본 접힌 상태나, 내가 최근에 본 상태가 기본이 되게 해줘”
+   · 박스(📦 미션 임시보관함)와 안의 폴더(월요일…·사용자 폴더·미정) 모두 저장된 값이 없으면 **접힘**으로 시작한다.
+     (예전에는 항목이 있는 폴더가 기본 펼침이었다)
+   · 사용자가 펼치거나 접으면(또는 ＋·📦 내리기·드래그로 옮겨 펼쳐지면) 그 상태를 이 기기의 localStorage['ld_quest_bin_ui'] 에 남긴다
+     — 새로고침·다시 열기에서도 최근에 본 그대로 연다. {box:true|false, f:{폴더id:true|false}}
+   · 로그아웃·캐시 정리(qClearCache) 때 ld_quest* 키와 함께 지워진다. */
+var Q_BIN_UI_KEY = 'ld_quest_bin_ui';
+function qBinUiRead(){
+  var o = null;
+  try{ o = JSON.parse(localStorage.getItem(Q_BIN_UI_KEY) || 'null'); }catch(e){ o = null; }
+  if(!o || typeof o !== 'object') o = {};
+  var f = {};
+  if(o.f && typeof o.f === 'object'){
+    for(var k in o.f) if(Object.prototype.hasOwnProperty.call(o.f, k)) f[String(k)] = !!o.f[k];
+  }
+  return {box:(typeof o.box === 'boolean' ? o.box : null), f:f};
+}
+function qBinUiWrite(){
+  var ov = QST.binFoldOpen || {}, f = {}, valid = {};
+  try{ qBinFoldersList().forEach(function(x){ valid[x.id] = 1; }); }catch(e){}
+  for(var k in ov){
+    if(!Object.prototype.hasOwnProperty.call(ov, k)) continue;
+    if(valid[k]) f[k] = !!ov[k];   /* 지운 폴더의 예전 값은 남기지 않는다 */
+  }
+  try{ localStorage.setItem(Q_BIN_UI_KEY, JSON.stringify({box:!!QST.open.bin, f:f})); }catch(e){}
+}
+/* 저장된 최근 상태를 메모리(QST)에 되살린다 — 저장된 값이 없으면 박스·폴더 모두 접힘 */
+function qBinUiRestore(){
+  var u = qBinUiRead();
+  QST.open.bin = (u.box === true);
+  QST.binFoldOpen = {};
+  for(var k in u.f) if(Object.prototype.hasOwnProperty.call(u.f, k)) QST.binFoldOpen[k] = !!u.f[k];
+  return u;
+}
 function qBinFoldIsOpen(fid, count){
   var ov = QST.binFoldOpen || {};
   if(Object.prototype.hasOwnProperty.call(ov, fid)) return !!ov[fid];
-  return count > 0;   /* 항목이 있는 폴더는 펼침 · 빈 폴더는 접힘(눌러서 펴면 ‘아직 없어요’) */
+  return false;   /* #205 기본은 접힘 — 펼친 적·펼쳐 본 상태는 qBinUiWrite()로 기억해 둔다 */
 }
 function qBinRowHTML(x){
   var bid = esc(x.id);
@@ -3892,6 +3927,7 @@ async function qAct(act, el){
     var k = el.dataset.k;
     if(k === 'appeals') QST.open.appeals = !qAppealsOpen();
     else QST.open[k] = !QST.open[k];
+    if(k === 'bin') qBinUiWrite();   /* #205 📦 박스 접힘/펼침을 최근에 본 상태로 기억 */
     return renderQuest();
   }
   /* #192 💡 Reading Planet 한글 힌트 스위치 — goal.rpHintOff 를 뒤집어 저장한다(없음/false = 켜짐).
@@ -4496,6 +4532,8 @@ async function qAct(act, el){
         QST.misOrder = null;
       }
       QST.open.bin = true;   /* 내린 미션이 보관함에 보이게 */
+      QST.binFoldOpen = QST.binFoldOpen || {}; QST.binFoldOpen.etc = true;   /* #205 기본 접힘이라 내린 미션이 들어간 📥 미정 폴더도 펼쳐 둔다 */
+      qBinUiWrite();
       /* #198 낙관적 반영 — 화면에서 바로 옮기고 서버 저장은 뒤에서(직렬 큐: missions → settings) */
       var bGoal = Object.assign({}, (QST.state && QST.state.goal) || {});
       qBinApplyFoldersToGoal(bGoal);
@@ -4573,6 +4611,7 @@ async function qAct(act, el){
     var nbid = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
     bl.push({id:nbid, title:'', pts:MIS_PTS_DEFAULT, folder:addF});
     if(addF !== 'etc' || QST.binFoldOpen){ QST.binFoldOpen = QST.binFoldOpen || {}; QST.binFoldOpen[addF] = true; }
+    qBinUiWrite();   /* #205 박스·폴더 펼침 상태를 최근에 본 상태로 기억 */
     renderQuest();
     var nb = $('qbin-t-' + nbid);
     if(nb){ try{ nb.focus(); nb.select(); }catch(e){} try{ nb.scrollIntoView({block:'center'}); }catch(e){} }
@@ -4584,6 +4623,7 @@ async function qAct(act, el){
     if(!tf) return;
     QST.binFoldOpen = QST.binFoldOpen || {};
     QST.binFoldOpen[tf] = (el.getAttribute('aria-expanded') !== 'true');
+    qBinUiWrite();   /* #205 폴더 접힘/펼침을 최근에 본 상태로 기억 */
     return renderQuest();
   }
   /* #202 📋 폴더째 오늘의 미션으로 옮기기(⬆⬆) · #201 📁 칩 시트(bin-fpick)는 없앴다 — 폴더 옮기기는 드래그앤드롭 */
@@ -4948,3 +4988,6 @@ async function qAct(act, el){
     } finally { QST.misBusy = false; }
   }
 }
+
+/* #205 (2026-12-28) 📦 미션 임시보관함 접힘 상태 — 화면을 그리기 전에 이 기기에 저장한 최근 상태(없으면 접힘)를 되살린다 */
+try{ qBinUiRestore(); }catch(e){}

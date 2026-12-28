@@ -1543,7 +1543,7 @@ var QST = {state:null, rev:0, at:0, err:'', busy:false, misBusy:false, draftMiss
    - QST.state(포인트·미션·내역·단어장…)를 null 로 되돌리고, localStorage 의 퀘스트 캐시 키(⭐ 즐겨찾기 등)도 지운다.
    - 로그아웃(이 기기·모든 기기)·로그인 만료·계정 전환(clearLocalData)에서 함께 불리고,
      비로그인 상태로 퀘스트 탭을 그릴 때도 한 번 더 비운 뒤 ‘로그인하면 퀘스트를 불러올 수 있어요’ 카드만 보여 준다. */
-var Q_CACHE_KEYS = ['ld_quest_favs'];
+var Q_CACHE_KEYS = ['ld_quest_favs', 'ld_quest_bin_ui'];
 /* 메모리(QST)와 퀘스트 화면만 비운다 — 저장된 세션이 아직 안 읽힌 첫 화면(부트)에서는 로컬 캐시는 건드리지 않는다 */
 function qResetMem(){
   try{
@@ -1559,6 +1559,8 @@ function qResetMem(){
     QST.open.done = false; QST.open.hj = false; QST.open.hjEdit = ''; QST.open.hjAdd = false; QST.open.hjDel = false;
     QST.open.appeals = null; QST.open.reqPastGive = '';
   }catch(e){}
+  /* #205 📦 미션 임시보관함 접힘 상태(박스·폴더)는 이 기기에 저장한 최근에 본 상태로 — 저장이 없으면 접힘 */
+  try{ if(typeof qBinUiRestore === 'function') qBinUiRestore(); }catch(e){}
   try{ var qb = $('qBody'); if(qb) qb.innerHTML = ''; }catch(e){}
   try{ qDrawnSig = null; }catch(e){}
   try{ syncQuestBadge(); }catch(e){}
