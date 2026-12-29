@@ -1361,6 +1361,20 @@ function qMisLabel(lb){
   }
   return lb;
 }
+/* ══ #206 (2026-12-29) 📜 포인트 내역은 최신 줄이 맨 위 — 화면에 그릴 때만 시간 내림차순으로 정렬한다 ══
+   서버 quest_kid_push 는 history 를 _q_union(합집합)으로 합치며, 아이 폰이 새로 올린 줄을
+   배열 **끝**에 이어 붙인다(ord = 100000 + 위치). 그래서 서버 history 배열은 시간 순서가 아니다.
+   · 라이브 12/29 읽기 확인: 1689줄 중 맨 앞 = 12/29 22:51 엄마 승인 1줄 → 그 뒤 12/27·12/25… 옛 줄 →
+     오늘 생활 루틴 +P·취소 줄은 1655~1688번째(맨 아래)라, 📜 포인트 내역을 펼쳐도 위에는 옛 줄만 보였다.
+     (아이 앱 raehyun-quest 는 applyServer 에서 시간 내림차순으로 sort 해서 자기 내역은 바로 보인다.)
+   · 저장 데이터(st.history)는 건드리지 않고 표시용 복사본만 정렬한다 — 같은 시각이면 원래 순서(안정 정렬).
+     at 은 '…Z'(아이 폰) 와 '…+00:00'(서버 award, 마이크로초) 두 형식이 섞여 있어 Date.parse 로 시각을 견준다. */
+function qHistNewestFirst(list){
+  return (Array.isArray(list) ? list : []).map(function(x, i){
+    var ms = Date.parse(String((x && x.at) || ''));
+    return {x:x, i:i, t:isFinite(ms) ? ms : 0};
+  }).sort(function(a, b){ return (b.t - a.t) || (a.i - b.i); }).map(function(o){ return o.x; });
+}
 
 /* ── #152 퀘스트 탭 N 배지 — 아이 보낸 신청·항의(#159 부터는 확인 대기 미션까지)가 기다리면 👾 퀘스트 글자 옆에 작은 빨간 N ── */
 function questPending(){
@@ -2993,7 +3007,9 @@ function renderQuest(){
   h += '<div class="qcard qhistcard"><button class="qfold" data-qact="toggle" data-k="hist"><span>📜 포인트 내역 (' + hist.length + ')</span><span>' + (QST.open.hist ? '▴' : '▾') + '</span></button>';
   if(QST.open.hist){
     /* #161 전체 내역을 다 보여 준다 — 전에는 60건에서 잘려 밑이 안 보였다 */
-    h += '<div class="qlist qhistlist">' + (hist.length ? hist.map(function(x){
+    /* #206 최신 줄이 맨 위 — 서버 history 배열 순서는 시간 순서가 아니다(표시용 복사본만 정렬) */
+    var histShow = qHistNewestFirst(hist);
+    h += '<div class="qlist qhistlist">' + (histShow.length ? histShow.map(function(x){
       var d = Number(x.delta)||0;
       return '<div class="qhist">'
         + '<span class="qhp ' + (d>0 ? 'plus' : 'minus') + '">' + (d>0?'+':'−') + Math.abs(d) + 'P</span>'
@@ -3338,15 +3354,20 @@ function qSendMissionsToday(){
   return out;
 }
 
-/* #179 오늘 쌓인 포인트(적립 합계) — 포인트 카드의 `오늘 +1,764P` 와 같은 기준.
-   류류님(2026-12-13): “하루 포인트 얼마쌓였는지고 기록에 같이 들어가면 잼나겠다 ㅎㅎ” */
+/* #179 오늘 쌓인 포인트 — 포인트 카드의 `오늘 +NP` · 📤 오늘 기록으로 보내기 요약의 `🪙 오늘 획득 포인트` 와 같은 기준.
+   류류님(2026-12-13): “하루 포인트 얼마쌓였는지고 기록에 같이 들어가면 잼나겠다 ㅎㅎ”
+   #206 (2026-12-29) — 전에는 `Number(h.delta) > 0` 인 줄만 더해 취소(↩️ 생활 루틴 취소 · ↩️ 미션 완료 취소 = delta 음수)를
+   건너뛰었다. 그래서 완료→취소를 반복하면 오늘 +NP 가 부풀었다(라이브 12/29: 양수 합 1,725P 인데 취소 −50×3 을 빼면 순증 1,575P).
+   오늘(cutoff 이후) 기록의 delta 를 **부호 그대로 합산(순증)** 하고 0 아래로는 내려가지 않게 Math.max(0, …) 로 자른다.
+   지갑 총 포인트(st.points) · 누적 earned · 뱃지는 그대로(여기서는 state 를 바꾸지 않는다). */
 function qTodayEarn(today){
   var st = QST.state || {};
   var t = today || qIsoDay(Date.now());
-  return (Array.isArray(st.history) ? st.history : []).reduce(function(a, h){
-    /* #194 오늘 기록 리셋 이후(cutoff 이후) 적립만 센다 */
-    return (h && qIsoDay(h.at) === t && qAfterCutoff(h.at, t) && Number(h.delta) > 0) ? a + Number(h.delta || 0) : a;
+  var sum = (Array.isArray(st.history) ? st.history : []).reduce(function(a, h){
+    /* #194 오늘 기록 리셋(cutoff) 이후 기록만 · #206 취소(delta<0)도 그대로 더한다(순증) */
+    return (h && qIsoDay(h.at) === t && qAfterCutoff(h.at, t)) ? a + Math.round(Number(h.delta) || 0) : a;
   }, 0);
+  return Math.max(0, sum);
 }
 /* 오늘 학습 수치 — Pathways 말하기 통과 · Reading Planet 쓰기 · 한자 맞힘/틀림 (📊 오늘과 같은 기준)
    #165 — 단어의 spokeAt·wroteAt 만 보면 반복 연습이 빠져 0 으로 보이므로 📊 오늘과 같은 집계를 쓴다. */
