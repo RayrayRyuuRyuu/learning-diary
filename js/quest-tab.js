@@ -2932,7 +2932,7 @@ function renderQuest(){
         + ck
         + '<input class="qin" id="qmis-t-' + kid + '" maxlength="60" value="' + esc(m.title||'') + '" placeholder="미션 내용 입력" aria-label="미션 이름">'
         + '<input class="qin qnum" id="qmis-p-' + kid + '" type="number" min="1" max="999" step="5" value="' + (Number(m.pts)||20) + '" aria-label="미션 포인트">'
-        + '<button type="button" class="qmisgrip" data-misgrip="1" aria-label="' + esc(mtitle + ' 길게 눌러 순서 바꾸기') + '" title="길게(0.35초) 누른 채 위아래로 옮기기">⠿</button>'
+        + '<button type="button" class="qmisgrip" data-misgrip="1" aria-label="' + esc(mtitle + ' 잡고 위아래로 옮기기') + '" title="⠿ 를 잡고 위아래로 끌어 순서를 바꿔요">⠿</button>'
         /* #171 📦 — 오늘의 미션을 미션 임시보관함으로 내린다(내일·주말로 미룰 때) */
         + '<button type="button" class="qbtn sm qmisbin" data-qact="mis-bin" data-id="' + esc(mid0) + '" data-ord="' + sIdx + '" aria-label="' + esc(mtitle + ' 보관함으로 내리기') + '" title="📦 미션 임시보관함으로 내리기">📦</button>'
         + '<button class="qbtn sm dn qmisx" data-qact="mis-del" data-id="' + esc(mid0) + '" data-ord="' + sIdx + '" aria-label="' + esc(mtitle + ' 지우기') + '">✕</button>'

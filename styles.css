@@ -2500,8 +2500,10 @@ body.bx-dragging,body.bx-dragging *{user-select:none !important;-webkit-user-sel
 #view-quest .qmisrow.qmispend input.qin{background:#fffdf8;border-color:#f0dcbc;color:#7a5316}
 #view-quest .qmidone .qmisck.on{animation:qmispop .4s cubic-bezier(.2,1.5,.5,1)}
 @keyframes qmispop{0%{transform:scale(.55)}100%{transform:scale(1)}}
-#view-quest .qmisgrip{flex:0 0 auto;width:18px;height:30px;padding:0;border:0;background:transparent;color:#c9b394;
-  font:inherit;font-size:15px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+/* #207 ⠿ 손잡이 — 손가락으로 잡기 쉽게 터치 영역 32×36(좌우 -6px 여백으로 줄너비는 거의 그대로) */
+#view-quest .qmisgrip{flex:0 0 auto;width:32px;height:36px;margin:0 -6px;padding:0;border:0;background:transparent;color:#b89a70;
+  display:grid;place-items:center;font:inherit;font-size:16px;line-height:1;cursor:grab;touch-action:none;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #view-quest .qmisgrip:active{cursor:grabbing;color:#a8814a}
 #view-quest .qmisline .qbtn.qmisx{flex:0 0 auto;width:26px;height:28px;padding:0;line-height:1;font-size:11.5px}
 /* #171 📦 — 오늘의 미션 줄에서 임시보관함으로 내리기 (✕ 왼쪽, 같은 크기) */
@@ -2511,11 +2513,20 @@ body.bx-dragging,body.bx-dragging *{user-select:none !important;-webkit-user-sel
 /* 오늘 날짜 줄 (📅 12월 11일 금요일) */
 #view-quest .qmis-date{font-size:11.5px;font-weight:800;color:#8a6a35;margin:1px 2px 0;letter-spacing:.1px}
 #view-quest .qmis-date b{color:#8a4d09}
-/* 길게 눌러 드래그 — 들린 느낌 + 그 사이 스크롤·글자 선택 잠금 */
-body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior:contain}
-#view-quest .qmisrow.qmis-dragging{background:#fff8ec;border-radius:12px;
-  box-shadow:0 10px 22px rgba(120,80,20,.22),0 0 0 2px #e8a33c inset;transform:scale(1.012);position:relative;z-index:5}
+/* #207 미션 순서 끌기 — 끄는 동안 스크롤·글자 선택 잠금 · 손가락을 따라 떠오르는 사본(.qmis-float) ·
+   비어 있는 원래 자리(점선 홈 .qmis-dragging)가 놓일 자리를 보여 준다 */
+body.qmis-dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior:contain;cursor:grabbing}
+body.qmis-dragmode #view-quest .qmisrow.qmis-dragging > .qmisline{opacity:.12}
+#view-quest .qmisrow.qmis-dragging{background:#fff6e3;border-radius:12px;
+  outline:2px dashed #e08a1e;outline-offset:-2px;position:relative;z-index:1}
 #view-quest .qmisrow.qmis-dragging .qmisgrip{color:#e08a1e;cursor:grabbing}
+#view-quest .qmisrow.qmis-float{position:fixed;z-index:140;margin:0;display:flex;align-items:center;transform:scale(1.02);
+  background:#fff8ec;border-radius:12px;pointer-events:none;opacity:.97;
+  box-shadow:0 16px 30px rgba(120,80,20,.30),0 0 0 2px #e8a33c;
+  animation:qmisfloat .12s ease-out}
+#view-quest .qmisrow.qmis-float > .qmisline{width:100%}
+#view-quest .qmisrow.qmis-float .qmisgrip{color:#e08a1e}
+@keyframes qmisfloat{from{transform:scale(.98);opacity:.6}to{transform:scale(1.02);opacity:.97}}
 /* ══ #166 ② 📦 미션 임시보관함 — 다다음날·주말 미션을 담아 두고 ‘⬆ 오늘로’ ══ */
 #view-quest .qcard.qbincard{border-left:5px solid #8a6a35;border-color:#e8dcc2;background:#fffdf7}
 #view-quest .qbincard .qfold{font-size:14px;color:#6f5320}

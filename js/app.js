@@ -125,51 +125,98 @@ document.addEventListener('input', function(e){
   var hint = document.getElementById('qMisDirtyHint');
   if(hint) hint.style.display = '';
 });
-/* ══ #166 ③ 미션 줄을 길게 눌러(0.35초) 위아래로 옮기기 — 터치·마우스 공통, ↑↓ 버튼 없이.
-   ① 누르고 0.35초 안에 8px 넘게 움직이면 롱프레스 취소(그대로 스크롤)
-   ② 발동하면 줄이 들리고(그림자·살짝 확대) body 글자 선택·스크롤을 잠근다
+/* ══ #166 ③ → #207 미션 줄 순서 바꾸기 — 터치·마우스 공통, ↑↓ 버튼 없이.
+   ① ⠿ 손잡이는 ‘잡는 즉시’ 들려서 바로 위아래로 끌 수 있다(터치 영역 32×36).
+      마우스는 줄의 빈 곳을 6px 넘게 끌어도 바로, 터치는 줄을 0.35초 길게 눌러서도 잡힌다.
+   ② 끄는 동안 줄이 손가락을 따라 떠오르고(.qmis-float 고정 사본), 비어 있는 원래 자리가
+      점선 홈(.qmis-dragging)으로 놓일 자리를 보여 준다 — 그 홈이 다른 줄 사이를 지날 때마다
+      순서가 바뀐다.
    ③ 손을 떼면 화면 순서를 QST.misOrder 에 담고 ‘저장 *’ — 저장을 누르면 서버·아이 앱 순서.
-   이미 쓰고 있는 입력칸(포커스)은 글자 선택을 위해 건드리지 않고, ⠿ 손잡이는 언제나 잡힌다. */
-var QDRAG = { row:null, timer:null, x0:0, y0:0, lastY:0, active:false, suppress:false };
+   이미 쓰고 있는 입력칸(포커스)은 글자 선택을 위해 건드리지 않는다. */
+var QDRAG = { row:null, pid:null, timer:null, x0:0, y0:0, lastY:0, grabDy:0, active:false, suppress:false,
+              clone:null, raf:0, moved:false, armedMouse:false };
 function qDragRows(){ return [].slice.call(document.querySelectorAll('#view-quest .qmisrow[data-misrow]')); }
 function qDragClearTimer(){ if(QDRAG.timer){ clearTimeout(QDRAG.timer); QDRAG.timer = null; } }
+function qDragRemoveClone(){
+  if(QDRAG.clone && QDRAG.clone.parentNode) QDRAG.clone.parentNode.removeChild(QDRAG.clone);
+  QDRAG.clone = null;
+}
 function qDragStart(){
   var row = QDRAG.row;
-  if(!row) return;
-  QDRAG.active = true;
+  if(!row || QDRAG.active) return;
+  QDRAG.active = true; QDRAG.moved = false;
+  qDragRemoveClone();
+  var rect = row.getBoundingClientRect();
+  QDRAG.grabDy = Math.max(4, Math.min(rect.height - 4, QDRAG.lastY - rect.top));
+  var clone = row.cloneNode(true);
+  clone.removeAttribute('data-misrow');
+  clone.removeAttribute('data-key');
+  clone.classList.add('qmis-float');
+  clone.classList.remove('qmis-dragging');
+  clone.setAttribute('aria-hidden', 'true');
+  [].slice.call(clone.querySelectorAll('[id]')).forEach(function(n){ n.removeAttribute('id'); });
+  [].slice.call(clone.querySelectorAll('[data-qact],[data-misgrip]')).forEach(function(n){ n.removeAttribute('data-qact'); n.removeAttribute('data-misgrip'); });
+  [].slice.call(clone.querySelectorAll('input,button')).forEach(function(n){ n.setAttribute('tabindex', '-1'); });
+  var oIn = row.querySelectorAll('input'), cIn = clone.querySelectorAll('input');
+  for(var i = 0; i < cIn.length && i < oIn.length; i++){ try{ cIn[i].value = oIn[i].value; }catch(err){} }
+  clone.style.left = rect.left + 'px';
+  clone.style.top = rect.top + 'px';
+  clone.style.width = rect.width + 'px';
+  clone.style.height = rect.height + 'px';
+  var host = document.getElementById('view-quest') || document.body;
+  host.appendChild(clone);
+  QDRAG.clone = clone;
   row.classList.add('qmis-dragging');
   document.body.classList.add('qmis-dragmode');
+  try{ if(QDRAG.pid != null && row.setPointerCapture) row.setPointerCapture(QDRAG.pid); }catch(e){}
   try{ var sel = window.getSelection(); if(sel && sel.removeAllRanges) sel.removeAllRanges(); }catch(e){}
   try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
-  if(!QDRAG.hinted){ QDRAG.hinted = true; toast('길게 눌렀어요 — 위아래로 옮겨 보세요'); }
+  if(!QDRAG.hinted){ QDRAG.hinted = true; toast('위아래로 옮겨 보세요'); }
   qDragScrollTick();
+}
+/* 손가락 위치에 맞춰 떠 있는 사본을 옮기고, 놓일 자리(홈)를 다른 줄 사이로 지나가게 한다 */
+function qDragMoveTo(y){
+  QDRAG.lastY = y;
+  if(QDRAG.clone){ QDRAG.clone.style.top = (y - QDRAG.grabDy) + 'px'; }
+  qDragOver(y);
 }
 function qDragOver(y){
   var row = QDRAG.row;
   if(!row) return;
-  var rows = qDragRows();
+  var rows = qDragRows(), last = null;
   for(var i = 0; i < rows.length; i++){
     var r = rows[i];
     if(r === row) continue;
+    last = r;
     var b = r.getBoundingClientRect();
-    if(y < b.top || y > b.bottom) continue;
-    if(y < b.top + b.height / 2) r.parentNode.insertBefore(row, r);
-    else r.parentNode.insertBefore(row, r.nextSibling);
-    return;
+    if(y < b.top + b.height / 2){
+      if(row.nextElementSibling !== r){
+        r.parentNode.insertBefore(row, r);
+        QDRAG.moved = true;
+      }
+      return;
+    }
+  }
+  if(last && row.previousElementSibling !== last){
+    last.parentNode.insertBefore(row, last.nextSibling);
+    QDRAG.moved = true;
   }
 }
 function qDragScrollTick(){
-  if(!QDRAG.active) return;
-  var y = QDRAG.lastY, vh = window.innerHeight;
-  if(y > vh - 56) window.scrollBy(0, 9);
-  else if(y && y < 62) window.scrollBy(0, -9);
-  requestAnimationFrame(qDragScrollTick);
+  if(!QDRAG.active){ QDRAG.raf = 0; return; }
+  var y = QDRAG.lastY, vh = window.innerHeight, moved = false;
+  if(y > vh - 64){ window.scrollBy(0, 10); moved = true; }
+  else if(y && y < 72){ window.scrollBy(0, -10); moved = true; }
+  if(moved) qDragOver(y);
+  QDRAG.raf = requestAnimationFrame(qDragScrollTick);
 }
 function qDragFinish(cancel){
   qDragClearTimer();
-  var row = QDRAG.row;
-  var wasActive = QDRAG.active;
-  QDRAG.active = false; QDRAG.row = null;
+  if(QDRAG.raf){ try{ cancelAnimationFrame(QDRAG.raf); }catch(e){} QDRAG.raf = 0; }
+  var row = QDRAG.row, wasActive = QDRAG.active;
+  try{ if(row && QDRAG.pid != null && row.hasPointerCapture && row.hasPointerCapture(QDRAG.pid)) row.releasePointerCapture(QDRAG.pid); }catch(e){}
+  QDRAG.active = false; QDRAG.row = null; QDRAG.pid = null; QDRAG.armedMouse = false;
+  qDragRemoveClone();
   if(row) row.classList.remove('qmis-dragging');
   document.body.classList.remove('qmis-dragmode');
   if(!wasActive) return;
@@ -177,7 +224,8 @@ function qDragFinish(cancel){
   setTimeout(function(){ QDRAG.suppress = false; }, 400);
   var keys = qDragRows().map(function(r){ return r.getAttribute('data-key') || ''; });
   var oldIds = qMisOrderIds(qMisOrdered((QST.state && QST.state.missions) || []));
-  if(cancel || keys.join('|') === oldIds.join('|')){ renderQuest(); return; }
+  if(cancel){ renderQuest(); return; }                          /* 끊긴 끌기 — 원래 순서로 */
+  if(keys.join('|') === oldIds.join('|')) return;              /* 그냥 눌렀다 뗀 것 — 바뀐 것 없음 */
   QST.misOrder = keys;
   QST.misDirty = true;
   renderQuest();
@@ -192,34 +240,53 @@ document.addEventListener('pointerdown', function(e){
   var btn = e.target.closest ? e.target.closest('button') : null;
   if(btn && !grip) return;                       /* 체크박스·✕ 는 누르는 동작 그대로 */
   var field = e.target.closest ? e.target.closest('input,textarea,select') : null;
-  if(field && document.activeElement === field) return;   /* 이미 쓰던 칸은 글자 선택 */
-  QDRAG.row = row; QDRAG.x0 = e.clientX; QDRAG.y0 = e.clientY; QDRAG.lastY = e.clientY;
+  if(field && document.activeElement === field && !grip) return;   /* 이미 쓰던 칸은 글자 선택 */
+  QDRAG.row = row; QDRAG.pid = (e.pointerId != null ? e.pointerId : null);
+  QDRAG.x0 = e.clientX; QDRAG.y0 = e.clientY; QDRAG.lastY = e.clientY;
+  QDRAG.armedMouse = (e.pointerType === 'mouse' && !field && !btn && !grip);
   qDragClearTimer();
-  QDRAG.timer = setTimeout(function(){ QDRAG.timer = null; qDragStart(); }, 350);
+  if(grip){
+    qDragStart();                                 /* #207 ⠿ 손잡이는 기다리지 않고 바로 잡힌다 */
+  }else if(e.pointerType === 'mouse'){
+    /* 마우스: 입력칸 위에서는 글자 선택을 위해 드래그를 시작하지 않는다(빈 곳은 6px 넘게 끌면 시작) */
+  }else{
+    QDRAG.timer = setTimeout(function(){ QDRAG.timer = null; QDRAG.armedMouse = false; qDragStart(); }, 350);
+  }
 }, true);
 document.addEventListener('pointermove', function(e){
   if(!QDRAG.row) return;
+  if(QDRAG.pid != null && e.pointerId != null && e.pointerId !== QDRAG.pid) return;
   if(!QDRAG.active){
-    if(Math.abs(e.clientY - QDRAG.y0) > 8 || Math.abs(e.clientX - QDRAG.x0) > 8){
-      qDragClearTimer();
-      QDRAG.row = null;   /* 스크롤하려는 손 — 롱프레스 취소 */
-    }
-    return;
+    var dx = Math.abs(e.clientX - QDRAG.x0), dy = Math.abs(e.clientY - QDRAG.y0);
+    if(QDRAG.armedMouse){
+      if(dx > 6 || dy > 6){ QDRAG.armedMouse = false; QDRAG.lastY = e.clientY; qDragStart(); }
+      else return;
+    }else if(QDRAG.timer){
+      if(dy > 8 || dx > 8){ qDragClearTimer(); QDRAG.row = null; QDRAG.pid = null; }   /* 스크롤하려는 손 — 롱프레스 취소 */
+      return;
+    }else return;
   }
-  QDRAG.lastY = e.clientY;
   if(e.cancelable) e.preventDefault();
-  qDragOver(e.clientY);
+  qDragMoveTo(e.clientY);
 }, {passive:false});
 document.addEventListener('touchmove', function(e){
   if(QDRAG.active && e.cancelable) e.preventDefault();   /* 드래그 중 페이지 스크롤 잠금 */
 }, {passive:false});
-document.addEventListener('pointerup', function(){ if(QDRAG.row) qDragFinish(false); }, true);
-document.addEventListener('pointercancel', function(){ if(QDRAG.row) qDragFinish(true); }, true);
+document.addEventListener('pointerup', function(e){
+  if(!QDRAG.row) return;
+  if(QDRAG.pid != null && e.pointerId != null && e.pointerId !== QDRAG.pid) return;
+  qDragFinish(false);
+}, true);
+document.addEventListener('pointercancel', function(e){
+  if(!QDRAG.row && !QDRAG.active) return;
+  if(QDRAG.pid != null && e.pointerId != null && e.pointerId !== QDRAG.pid) return;
+  qDragFinish(true);
+}, true);
 /* 길게 누를 때 브라우저의 ‘복사·선택’ 메뉴가 드래그를 가로채지 않게 */
 document.addEventListener('contextmenu', function(e){
-  if(QDRAG.active && e.target && e.target.closest && e.target.closest('#view-quest .qmisrow')) e.preventDefault();
+  if((QDRAG.active || QDRAG.row) && e.target && e.target.closest && e.target.closest('#view-quest .qmisrow')) e.preventDefault();
 }, true);
-window.addEventListener('blur', function(){ if(QDRAG.row) qDragFinish(true); });
+window.addEventListener('blur', function(){ if(QDRAG.row || QDRAG.active) qDragFinish(true); });
 /* 드래그 끝에 손을 뗀 자리가 그 줄의 버튼·입력칸 위여도 ‘누르기’로 새지 않게 — 줄 안의 클릭만 한 번 막는다(저장 버튼은 그대로) */
 document.addEventListener('click', function(e){
   if(!QDRAG.suppress) return;
